@@ -4,6 +4,7 @@ import { loadCatalog, type Catalog, type Track } from './catalog';
 import { LatestCommit } from './flow/latest';
 import { distance, rank, type MapPoint } from './flow/map';
 import { FlowMap } from './ui/flowmap';
+import { useNativeEngineIfAvailable } from './audio/native';
 
 interface Saved {
   v: 1;
@@ -75,6 +76,13 @@ async function main() {
     return pick.track;
   };
 
+  /** Next n ranked tracks for the native queue, without touching playback state. */
+  const upcomingList = (n: number): Track[] => {
+    const cur = engine?.current?.id;
+    return rank(catalog.tracks, saved.target, rankCtx()).ranked.map((r) => r.track).filter((t) => t.id !== cur).slice(0, n);
+  };
+  useNativeEngineIfAvailable(upcomingList);
+
   const ensureEngine = async () => {
     if (engine) return engine;
     engine = await createEngine({
@@ -125,6 +133,7 @@ async function main() {
   const steer = new LatestCommit<MapPoint>(async (p, isCurrent) => {
     saved.target = p;
     save();
+    engine?.setUpcoming?.(upcomingList(5));
     const e = engine;
     if (!e || e.paused || !e.current) {
       // Idle view: a committed point explicitly starts radio (needs a gesture the first time).
