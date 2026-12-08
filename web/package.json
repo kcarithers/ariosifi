@@ -9,8 +9,8 @@
     "preview": "vite preview --port 4173",
     "test": "vitest run",
     "test:browser": "playwright test",
-    "dev:r2": "VITE_MEDIA_BASE=https://pub-d2fa6d1c290d40c29ca5098107e19ef1.r2.dev/spike/ vite",
-    "build:r2": "tsc --noEmit && VITE_MEDIA_BASE=https://pub-d2fa6d1c290d40c29ca5098107e19ef1.r2.dev/spike/ vite build"
+    "dev:r2": "VITE_MEDIA_BASE=/r2/spike/ vite",
+    "build:r2": "tsc --noEmit && VITE_MEDIA_BASE=/r2/spike/ vite build"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.1186.0",

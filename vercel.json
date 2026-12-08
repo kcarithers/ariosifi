@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/r2/:path*", "destination": "https://pub-d2fa6d1c290d40c29ca5098107e19ef1.r2.dev/:path*" }]
+}
