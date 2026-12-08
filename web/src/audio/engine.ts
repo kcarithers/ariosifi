@@ -16,11 +16,10 @@
 
 import type { AmbientAsset, Track, Tier } from '../catalog';
 import { equalPowerCurves, healLoopSeam, rampParam, sliderToGain } from './curves';
+import { LAYER_CAP, MAX_LAYERS, type EngineEvents, type EngineSnapshot, type Mode, type PlaybackEngine } from './contract';
+export { LAYER_CAP, MAX_LAYERS, type EngineEvents, type EngineSnapshot, type Mode };
 import workletUrl from './worklets.js?url';
 
-export type Mode = 'music' | 'soundscapes' | 'fusion';
-export const MAX_LAYERS = 4;
-export const LAYER_CAP: Record<Tier, number> = { free: 1, plus: 4 };
 
 interface Voice {
   el: HTMLAudioElement;
@@ -40,25 +39,8 @@ interface Layer {
   startCount: number;
 }
 
-export interface EngineEvents {
-  onTrackChange?: (t: Track | null) => void;
-  onStatus?: (msg: string, kind: 'info' | 'warn' | 'error') => void;
-}
 
-export interface EngineSnapshot {
-  contextState: AudioContextState | 'interrupted';
-  mode: Mode;
-  tier: Tier;
-  transitioning: boolean;
-  transitions: number;
-  failedLoads: number;
-  stalls: number;
-  music: { id: string | null; time: number; gain: number; paused: boolean }[];
-  activeVoice: number;
-  layers: ({ id: string; playhead: number; startCount: number; gainPos: number; muted: boolean; suspendedByTier: boolean } | null)[];
-}
-
-export class AudioEngine {
+export class AudioEngine implements PlaybackEngine {
   readonly ctx: AudioContext;
   readonly master: GainNode;
   readonly limiter: DynamicsCompressorNode;

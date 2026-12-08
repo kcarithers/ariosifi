@@ -1,5 +1,5 @@
 import './style.css';
-import { AudioEngine, MAX_LAYERS, type Mode } from './audio/engine';
+import { createEngine, MAX_LAYERS, type Mode, type PlaybackEngine } from './audio/contract';
 import { loadCatalog, type Catalog, type Track } from './catalog';
 import { LatestCommit } from './flow/latest';
 import { distance, rank, type MapPoint } from './flow/map';
@@ -46,7 +46,7 @@ async function main() {
     $('#status').textContent = `Catalog failed to load (${(e as Error).message}). Reload to try again.`;
     return;
   }
-  let engine: AudioEngine | null = null;
+  let engine: PlaybackEngine | null = null;
   const recent: string[] = [];
   const status = (msg: string, kind = 'info') => {
     const el = $('#status');
@@ -77,7 +77,7 @@ async function main() {
 
   const ensureEngine = async () => {
     if (engine) return engine;
-    engine = await AudioEngine.create({
+    engine = await createEngine({
       onTrackChange: (t) => {
         $('#now').textContent = t ? `${t.title} · ${t.station}` : 'Nothing playing';
         map.setActual(t ? { attention: t.attention, energy: t.energy } : null);
@@ -155,7 +155,7 @@ async function main() {
 
   // ---- transport, modes, tier ----
   $('#play').addEventListener('click', async () => {
-    if (engine && !engine.paused && engine.ctx.state === 'running') {
+    if (engine && !engine.paused && engine.snapshot().contextState === 'running') {
       await engine.pause();
       $('#play').textContent = 'Play';
       status('Paused.', 'info');
@@ -197,7 +197,7 @@ async function main() {
   });
 
   // ---- quick mixer ----
-  const bindVol = (sel: string, key: keyof Saved['vol'], fn: (e: AudioEngine, v: number) => void) => {
+  const bindVol = (sel: string, key: keyof Saved['vol'], fn: (e: PlaybackEngine, v: number) => void) => {
     const s = $<HTMLInputElement>(sel);
     s.value = String(saved.vol[key]);
     s.addEventListener('input', () => {

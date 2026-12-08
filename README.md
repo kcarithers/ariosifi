@@ -2,6 +2,8 @@
 
 Voice-free listening for focus and everyday listening: continuous instrumental radio steered by a two-axis Flow Map, independent ambient layers, and full-screen environments. Spec: [`docs/spec.md`](docs/spec.md). Plan: [`docs/p0-plan.md`](docs/p0-plan.md). Spike findings: [`docs/spike-report.md`](docs/spike-report.md).
 
+Platforms: desktop browsers use the Web Audio engine; the iOS and Android apps use native engines behind the same contract ([`docs/native-audio-contract.md`](docs/native-audio-contract.md)).
+
 ## Web audio spike
 
 ```bash
