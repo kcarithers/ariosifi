@@ -1,11 +1,7 @@
 name: iOS
 
+# Paused 2026-12-08 (Android and browser first): manual runs only, to save macOS minutes.
 on:
-  push:
-    branches: [main]
-    paths: ['web/**', '.github/workflows/ios.yml']
-  pull_request:
-    paths: ['web/**', '.github/workflows/ios.yml']
   workflow_dispatch:
     inputs:
       testflight:
