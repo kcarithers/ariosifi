@@ -1,0 +1,153 @@
+{
+ "schemaVersion": 1,
+ "tracks": [
+  {
+   "id": "trk-velvet-01",
+   "title": "Brushed Lamplight",
+   "genre": "jazz",
+   "station": "velvet-room",
+   "bpm": 80,
+   "energy": 0.35,
+   "attention": 0.62,
+   "durationSec": 45.0,
+   "url": "media/music/trk-velvet-01.m4a",
+   "tier": "free"
+  },
+  {
+   "id": "trk-velvet-02",
+   "title": "Late Set Blue",
+   "genre": "jazz",
+   "station": "velvet-room",
+   "bpm": 92,
+   "energy": 0.55,
+   "attention": 0.78,
+   "durationSec": 45.0,
+   "url": "media/music/trk-velvet-02.m4a",
+   "tier": "free"
+  },
+  {
+   "id": "trk-velvet-03",
+   "title": "Quiet Standards",
+   "genre": "jazz",
+   "station": "velvet-room",
+   "bpm": 68,
+   "energy": 0.22,
+   "attention": 0.4,
+   "durationSec": 45.0,
+   "url": "media/music/trk-velvet-03.m4a",
+   "tier": "free"
+  },
+  {
+   "id": "trk-cloud-01",
+   "title": "Slow Horizon",
+   "genre": "ambient",
+   "station": "cloud-drift",
+   "bpm": null,
+   "energy": 0.1,
+   "attention": 0.1,
+   "durationSec": 45.0,
+   "url": "media/music/trk-cloud-01.m4a",
+   "tier": "free"
+  },
+  {
+   "id": "trk-cloud-02",
+   "title": "Thermal Layer",
+   "genre": "ambient",
+   "station": "cloud-drift",
+   "bpm": null,
+   "energy": 0.25,
+   "attention": 0.2,
+   "durationSec": 45.0,
+   "url": "media/music/trk-cloud-02.m4a",
+   "tier": "free"
+  },
+  {
+   "id": "trk-ivory-01",
+   "title": "Window Seat",
+   "genre": "piano",
+   "station": "ivory-hours",
+   "bpm": 66,
+   "energy": 0.18,
+   "attention": 0.7,
+   "durationSec": 45.0,
+   "url": "media/music/trk-ivory-01.m4a",
+   "tier": "free"
+  },
+  {
+   "id": "trk-digital-01",
+   "title": "Steady Signal",
+   "genre": "techno",
+   "station": "digital-current",
+   "bpm": 118,
+   "energy": 0.85,
+   "attention": 0.18,
+   "durationSec": 45.0,
+   "url": "media/music/trk-digital-01.m4a",
+   "tier": "free"
+  },
+  {
+   "id": "trk-digital-02",
+   "title": "Grid Walk",
+   "genre": "techno",
+   "station": "digital-current",
+   "bpm": 122,
+   "energy": 0.92,
+   "attention": 0.35,
+   "durationSec": 45.0,
+   "url": "media/music/trk-digital-02.m4a",
+   "tier": "free"
+  }
+ ],
+ "ambient": [
+  {
+   "id": "amb-rain-glass",
+   "title": "Rain on glass",
+   "kind": "loop",
+   "url": "media/ambient/amb-rain-glass.m4a",
+   "loopStart": 0.25,
+   "loopEnd": 30.25,
+   "tier": "free"
+  },
+  {
+   "id": "amb-fan-box",
+   "title": "Box fan",
+   "kind": "loop",
+   "url": "media/ambient/amb-fan-box.m4a",
+   "loopStart": 0.25,
+   "loopEnd": 20.25,
+   "tier": "free"
+  },
+  {
+   "id": "amb-ocean-waves",
+   "title": "Gentle waves",
+   "kind": "loop",
+   "url": "media/ambient/amb-ocean-waves.m4a",
+   "loopStart": 0.25,
+   "loopEnd": 36.25,
+   "tier": "free"
+  },
+  {
+   "id": "amb-fire-hearth",
+   "title": "Fireplace",
+   "kind": "loop",
+   "url": "media/ambient/amb-fire-hearth.m4a",
+   "loopStart": 0.25,
+   "loopEnd": 24.25,
+   "tier": "free"
+  },
+  {
+   "id": "amb-noise-brown",
+   "title": "Brown noise",
+   "kind": "procedural",
+   "color": "brown",
+   "tier": "free"
+  },
+  {
+   "id": "amb-noise-pink",
+   "title": "Pink noise",
+   "kind": "procedural",
+   "color": "pink",
+   "tier": "free"
+  }
+ ]
+}

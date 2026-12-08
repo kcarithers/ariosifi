@@ -1,0 +1,91 @@
+// Flow Map coordinates and candidate ranking (FM-01, FM-04).
+
+import type { Track, Tier } from '../catalog';
+
+export const AXIS_STEPS = 100;
+
+/** Snap a 0..1 value to one of 100 evenly spaced values including both endpoints. */
+export function snap(v: number): number {
+  const i = Math.round(Math.min(1, Math.max(0, v)) * (AXIS_STEPS - 1));
+  return i / (AXIS_STEPS - 1);
+}
+export const toIndex = (v: number) => Math.round(snap(v) * (AXIS_STEPS - 1));
+export const fromIndex = (i: number) => Math.min(AXIS_STEPS - 1, Math.max(0, Math.round(i))) / (AXIS_STEPS - 1);
+export const toPercent = (v: number) => Math.round(snap(v) * 100);
+
+export interface MapPoint {
+  attention: number; // X
+  energy: number; // Y
+}
+
+export interface HardFilters {
+  genres?: string[];
+  stations?: string[];
+}
+
+export interface RankContext {
+  filters?: HardFilters;
+  entitledTiers: Tier[];
+  recentIds?: string[]; // most recent first
+  current?: Track | null;
+  /** Distance radius treated as a good match before reporting widened coverage. */
+  radius?: number;
+  /** Candidates within best + window are re-ranked by transition suitability. */
+  rerankWindow?: number;
+}
+
+export interface Ranked {
+  track: Track;
+  distance: number;
+  score: number;
+}
+
+export interface RankResult {
+  ranked: Ranked[];
+  widened: boolean;
+  reason?: 'no-eligible-tracks';
+}
+
+/** Equally weighted, normalized Euclidean distance in 0..1. */
+export function distance(t: Pick<Track, 'energy' | 'attention'>, p: MapPoint): number {
+  const dx = t.attention - p.attention;
+  const dy = t.energy - p.energy;
+  return Math.sqrt((dx * dx + dy * dy) / 2);
+}
+
+export function transitionPenalty(t: Track, ctx: RankContext): number {
+  let pen = 0;
+  const recent = ctx.recentIds ?? [];
+  const r = recent.indexOf(t.id);
+  if (r >= 0) pen += 0.3 * (1 - r / Math.max(recent.length, 1)) + 0.05; // recent repeats push down hardest
+  const cur = ctx.current;
+  if (cur && cur.bpm != null && t.bpm != null) pen += Math.min(0.1, Math.abs(cur.bpm - t.bpm) / 600); // unknown BPM is neutral
+  return pen;
+}
+
+export function eligible(tracks: Track[], ctx: RankContext): Track[] {
+  const f = ctx.filters ?? {};
+  return tracks.filter(
+    (t) =>
+      ctx.entitledTiers.includes(t.tier) &&
+      (!f.genres?.length || f.genres.includes(t.genre)) &&
+      (!f.stations?.length || f.stations.includes(t.station)),
+  );
+}
+
+/** Rank eligible candidates: hard filters first, then distance, then transition suitability among near ties. */
+export function rank(tracks: Track[], target: MapPoint, ctx: RankContext): RankResult {
+  const pool = eligible(tracks, ctx);
+  if (pool.length === 0) return { ranked: [], widened: false, reason: 'no-eligible-tracks' };
+  const radius = ctx.radius ?? 0.15;
+  const win = ctx.rerankWindow ?? 0.08;
+  const byDist = pool
+    .map((track) => ({ track, distance: distance(track, target), score: 0 }))
+    .sort((a, b) => a.distance - b.distance || a.track.id.localeCompare(b.track.id));
+  const best = byDist[0].distance;
+  for (const r of byDist) {
+    r.score = r.distance <= best + win ? r.distance + transitionPenalty(r.track, ctx) : 10 + r.distance;
+  }
+  byDist.sort((a, b) => a.score - b.score || a.distance - b.distance || a.track.id.localeCompare(b.track.id));
+  return { ranked: byDist, widened: best > radius };
+}

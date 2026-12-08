@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0f17" />
+    <title>Stillwave · audio spike</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Stillwave <small>audio continuity spike</small></h1>
+        <p id="now" aria-live="polite">Loading…</p>
+      </header>
+      <section class="transport" aria-label="Playback">
+        <button id="play" class="primary">Play</button>
+        <button id="skip">Skip</button>
+        <fieldset class="modes"><legend class="sr-only">Mode</legend>
+          <label><input type="radio" name="mode" value="music" /> Music</label>
+          <label><input type="radio" name="mode" value="soundscapes" /> Soundscapes</label>
+          <label><input type="radio" name="mode" value="fusion" /> Fusion</label>
+        </fieldset>
+        <label>Genre <select id="genre"></select></label>
+        <label>Plan <select id="tier"><option value="free">Free</option><option value="plus">Plus (test)</option></select></label>
+      </section>
+      <p id="status" role="status"></p>
+      <section aria-labelledby="fm-h"><h2 id="fm-h">Flow Map</h2><div id="flowmap"></div></section>
+      <section aria-labelledby="mx-h">
+        <h2 id="mx-h">Mixer</h2>
+        <div class="quick">
+          <label>Master <input id="vol-master" type="range" min="0" max="1" step="0.01" /></label>
+          <label>Music <input id="vol-music" type="range" min="0" max="1" step="0.01" /></label>
+          <label>Background <input id="vol-ambient" type="range" min="0" max="1" step="0.01" /></label>
+        </div>
+        <div id="layers"></div>
+      </section>
+      <details><summary>Engine state</summary><pre id="debug"></pre></details>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
