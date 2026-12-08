@@ -307,7 +307,7 @@ final class AriosifiAudioEngine {
             voices[inIdx].track = track
             voices[inIdx].startOffset = 0
             voices[inIdx].ramp.go(0, seconds: 0.005)
-            voices[inIdx].player.scheduleFile(file, at: nil)
+            voices[inIdx].player.scheduleFile(file, at: nil, completionHandler: nil)
             if !userPaused { try startEngineIfNeeded(); voices[inIdx].player.play() }
         } catch {
             failedLoads += 1
@@ -488,7 +488,7 @@ final class AriosifiAudioEngine {
         l.userRamp = Ramp(l.userGain, value: 0)
         l.muteRamp = Ramp(l.muteGain, value: l.muted ? 0 : 1)
         if let p = source as? AVAudioPlayerNode, let buf = buffer {
-            p.scheduleBuffer(buf, at: nil, options: .loops)
+            p.scheduleBuffer(buf, at: nil, options: .loops, completionHandler: nil)
             if !userPaused { try? startEngineIfNeeded(); p.play() }
         }
         l.userRamp.go(sliderToGain(gainPos), seconds: 1.5)
