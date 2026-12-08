@@ -1,6 +1,6 @@
 // Flow Map coordinates and candidate ranking (FM-01, FM-04).
 
-import type { Track, Tier } from '../catalog';
+import { facet, type Track, type Tier } from '../catalog';
 
 export const AXIS_STEPS = 100;
 
@@ -18,9 +18,24 @@ export interface MapPoint {
   energy: number; // Y
 }
 
+/** Explicit discovery constraints. Within a facet any value matches; across facets all must match. */
 export interface HardFilters {
-  genres?: string[];
   stations?: string[];
+  genres?: string[];
+  moods?: string[];
+  activities?: string[];
+  instruments?: string[];
+}
+
+const FACETS = ['stations', 'genres', 'moods', 'activities', 'instruments'] as const;
+
+export function matchesFilters(t: Track, f: HardFilters): boolean {
+  return FACETS.every((k) => {
+    const want = f[k];
+    if (!want?.length) return true;
+    const have = facet(t, k);
+    return want.some((w) => have.includes(w));
+  });
 }
 
 export interface RankContext {
@@ -65,12 +80,7 @@ export function transitionPenalty(t: Track, ctx: RankContext): number {
 
 export function eligible(tracks: Track[], ctx: RankContext): Track[] {
   const f = ctx.filters ?? {};
-  return tracks.filter(
-    (t) =>
-      ctx.entitledTiers.includes(t.tier) &&
-      (!f.genres?.length || f.genres.includes(t.genre)) &&
-      (!f.stations?.length || f.stations.includes(t.station)),
-  );
+  return tracks.filter((t) => ctx.entitledTiers.includes(t.tier) && t.review !== 'quarantined' && matchesFilters(t, f));
 }
 
 /** Rank eligible candidates: hard filters first, then distance, then transition suitability among near ties. */

@@ -1,0 +1,102 @@
+[
+ {
+  "id": "neural-drift",
+  "name": "Neural Drift",
+  "identity": "Deep ambient electronic",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "after-hours",
+  "name": "After Hours",
+  "identity": "Lo-fi hip-hop and downtempo",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "velvet-room",
+  "name": "Velvet Room",
+  "identity": "Instrumental jazz",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "digital-current",
+  "name": "Digital Current",
+  "identity": "Minimal techno and progressive electronic",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "cloud-drift",
+  "name": "Cloud Drift",
+  "identity": "Airy atmospheric ambient",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "ivory-hours",
+  "name": "Ivory Hours",
+  "identity": "Piano and modern classical",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "quiet-groove",
+  "name": "Quiet Groove",
+  "identity": "Instrumental funk and soul",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "nordic-stillness",
+  "name": "Nordic Stillness",
+  "identity": "Scandinavian acoustic and folk",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "pacific-flow",
+  "name": "Pacific Flow",
+  "identity": "Tropical instrumental and downtempo",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "clear-skies",
+  "name": "Clear Skies",
+  "identity": "Acoustic and indie folk",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "ancient-kingdoms",
+  "name": "Ancient Kingdoms",
+  "identity": "Historical world music and civilization-inspired instrumentals",
+  "shortDescription": "Explore the sounds of ancient civilizations, forgotten kingdoms and distant trade routes.",
+  "description": "Immersive historical instrumentals featuring traditional strings, wooden flutes, gentle percussion and atmospheric orchestration. Inspired by the rise of civilizations, exploration, architecture and discovery.",
+  "primaryGenre": "Historical World Instrumental",
+  "secondaryGenres": [
+   "World",
+   "Medieval Folk",
+   "Cinematic Ambient",
+   "Orchestral",
+   "Acoustic"
+  ],
+  "tier": "free",
+  "status": "live",
+  "artwork": {
+   "square": "art/stations/ancient-kingdoms-square.svg",
+   "landscape": "art/stations/ancient-kingdoms-landscape.svg",
+   "portrait": "art/stations/ancient-kingdoms-portrait.svg",
+   "thumb": "art/stations/ancient-kingdoms-square.svg"
+  }
+ },
+ {
+  "id": "desert-mirage",
+  "name": "Desert Mirage",
+  "identity": "Middle Eastern and North African atmospheric fusion",
+  "tier": "free",
+  "status": "future"
+ }
+]

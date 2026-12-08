@@ -1,0 +1,254 @@
+[
+ {
+  "id": "orbital-observation-deck",
+  "name": "Orbital Observation Deck",
+  "description": "Quiet observation lounge overlooking Earth",
+  "collection": "space",
+  "color": "#0b1426",
+  "gradient": "linear-gradient(180deg,#05070f 0%,#0b1a3a 55%,#1d4a7a 100%)",
+  "suggestedSounds": [
+   "amb-fan-box"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "mountain-cabin",
+  "name": "Mountain Cabin",
+  "description": "Warm fireplace and snowy forest",
+  "collection": "cozy",
+  "color": "#2a1a12",
+  "gradient": "linear-gradient(180deg,#1b2431 0%,#3a2a22 60%,#7a4a2a 100%)",
+  "suggestedSounds": [
+   "amb-fire-hearth",
+   "amb-wind-gentle"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "cathedral",
+  "name": "Cathedral",
+  "description": "Empty sunlit stone interior",
+  "collection": "architecture",
+  "color": "#3a3328",
+  "gradient": "linear-gradient(180deg,#2a2620 0%,#6b5e48 60%,#c9b48a 100%)",
+  "suggestedSounds": [
+   "amb-wind-gentle",
+   "amb-room-tone"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "midnight-studio",
+  "name": "Midnight Studio",
+  "description": "Quiet studio overlooking a rainy city",
+  "collection": "urban",
+  "color": "#0e1220",
+  "gradient": "linear-gradient(180deg,#070a14 0%,#141b33 60%,#2b3355 100%)",
+  "suggestedSounds": [
+   "amb-rain-glass",
+   "amb-fan-box"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "underwater-observatory",
+  "name": "Underwater Observatory",
+  "description": "Submerged room with panoramic ocean windows",
+  "collection": "science fiction",
+  "color": "#06222a",
+  "gradient": "linear-gradient(180deg,#021318 0%,#06343f 60%,#0f5b63 100%)",
+  "suggestedSounds": [
+   "amb-ocean-waves",
+   "amb-fan-box"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "desert-sanctuary",
+  "name": "Desert Sanctuary",
+  "description": "Panoramic dunes at sunset",
+  "collection": "nature",
+  "color": "#3b2416",
+  "gradient": "linear-gradient(180deg,#2a1a2e 0%,#8a4a2a 55%,#d99a52 100%)",
+  "suggestedSounds": [
+   "amb-desert-breeze",
+   "amb-room-tone"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "ancient-city-panorama",
+  "name": "Ancient City Panorama",
+  "description": "A flourishing ancient city seen from above, rivers and terraced fields",
+  "collection": "historical",
+  "color": "#3a2e1c",
+  "gradient": "linear-gradient(180deg,#e8c98a 0%,#b58a4a 40%,#4a5a32 75%,#2a3320 100%)",
+  "suggestedSounds": [
+   "amb-wind-gentle"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "library-of-alexandria",
+  "name": "Library of Alexandria",
+  "description": "Monumental ancient library",
+  "collection": "historical",
+  "color": "#3a2c1a",
+  "gradient": "linear-gradient(180deg,#2a2016 0%,#6a5030 55%,#c9a66a 100%)",
+  "suggestedSounds": [
+   "amb-wind-gentle",
+   "amb-room-tone"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "roman-villa",
+  "name": "Roman Villa",
+  "description": "Open courtyard and Mediterranean gardens",
+  "collection": "historical",
+  "color": "#3a3a28",
+  "gradient": "linear-gradient(180deg,#9cc0d8 0%,#d8c8a0 50%,#6a7a4a 100%)",
+  "suggestedSounds": [
+   "amb-stream",
+   "amb-wind-gentle"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "medieval-castle-study",
+  "name": "Medieval Castle Study",
+  "description": "Stone chamber overlooking a kingdom",
+  "collection": "historical",
+  "color": "#241c16",
+  "gradient": "linear-gradient(180deg,#1a1a22 0%,#3a3028 55%,#8a5a30 100%)",
+  "suggestedSounds": [
+   "amb-fire-hearth",
+   "amb-rain-glass"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "gardens-of-babylon",
+  "name": "Gardens of Babylon",
+  "description": "Terraced gardens and ancient architecture",
+  "collection": "historical",
+  "color": "#28331e",
+  "gradient": "linear-gradient(180deg,#d8c08a 0%,#7a8a4a 50%,#2a4028 100%)",
+  "suggestedSounds": [
+   "amb-stream"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "egyptian-palace",
+  "name": "Egyptian Palace",
+  "description": "Sandstone columns overlooking the Nile",
+  "collection": "historical",
+  "color": "#3e2c18",
+  "gradient": "linear-gradient(180deg,#f0c880 0%,#c08a4a 45%,#3a6a6a 80%,#24302a 100%)",
+  "suggestedSounds": [
+   "amb-desert-breeze",
+   "amb-stream"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "persian-observatory",
+  "name": "Persian Observatory",
+  "description": "Ancient observatory beneath a starry sky",
+  "collection": "historical",
+  "color": "#10142a",
+  "gradient": "linear-gradient(180deg,#05061a 0%,#1a1a4a 60%,#6a4a3a 100%)",
+  "suggestedSounds": [
+   "amb-wind-gentle"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "imperial-chinese-pavilion",
+  "name": "Imperial Chinese Pavilion",
+  "description": "Traditional architecture overlooking mountains",
+  "collection": "historical",
+  "color": "#2a2a22",
+  "gradient": "linear-gradient(180deg,#c8d0c0 0%,#7a8a7a 45%,#6a2a1a 75%,#2a2620 100%)",
+  "suggestedSounds": [
+   "amb-wind-gentle",
+   "amb-stream"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "japanese-mountain-temple",
+  "name": "Japanese Mountain Temple",
+  "description": "Quiet temple surrounded by woodland",
+  "collection": "historical",
+  "color": "#1c2a22",
+  "gradient": "linear-gradient(180deg,#a8b8b0 0%,#4a6a52 50%,#1c2a22 100%)",
+  "suggestedSounds": [
+   "amb-rain-glass"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "greek-academy",
+  "name": "Greek Academy",
+  "description": "Open-air classical architecture",
+  "collection": "historical",
+  "color": "#3a3a30",
+  "gradient": "linear-gradient(180deg,#b8d0e0 0%,#e8e0c8 50%,#8a8a6a 100%)",
+  "suggestedSounds": [
+   "amb-wind-gentle"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "renaissance-workshop",
+  "name": "Renaissance Workshop",
+  "description": "Historical inventor's studio",
+  "collection": "historical",
+  "color": "#2e2216",
+  "gradient": "linear-gradient(180deg,#2a2018 0%,#6a4a2a 55%,#b88a52 100%)",
+  "suggestedSounds": [
+   "amb-fire-hearth",
+   "amb-room-tone"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "viking-longhouse",
+  "name": "Viking Longhouse",
+  "description": "Warm timber interior",
+  "collection": "historical",
+  "color": "#241a12",
+  "gradient": "linear-gradient(180deg,#14100c 0%,#4a2e1a 55%,#a0582a 100%)",
+  "suggestedSounds": [
+   "amb-fire-hearth",
+   "amb-wind-gentle"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "silk-road-caravanserai",
+  "name": "Silk Road Caravanserai",
+  "description": "Peaceful historical trading settlement",
+  "collection": "historical",
+  "color": "#3a2a1a",
+  "gradient": "linear-gradient(180deg,#e0b070 0%,#b0784a 50%,#4a3424 100%)",
+  "suggestedSounds": [
+   "amb-desert-breeze"
+  ],
+  "tier": "free"
+ },
+ {
+  "id": "imperial-palace",
+  "name": "Imperial Palace",
+  "description": "Imperial palace overlooking a city",
+  "collection": "historical",
+  "color": "#3a2a1a",
+  "gradient": "linear-gradient(180deg,#e8d0a0 0%,#a87a3a 45%,#4a3a22 100%)",
+  "suggestedSounds": [
+   "amb-wind-gentle"
+  ],
+  "tier": "free"
+ }
+]

@@ -1,0 +1,96 @@
+[
+ {
+  "id": "civilization-builder",
+  "name": "Civilization Builder",
+  "music": {
+   "station": "ancient-kingdoms",
+   "energy": 0.7,
+   "attention": 0.2,
+   "volume": 0.75
+  },
+  "sounds": [
+   {
+    "id": "amb-wind-gentle",
+    "volume": 0.15
+   }
+  ],
+  "environment": "ancient-city-panorama",
+  "acoustics": "original"
+ },
+ {
+  "id": "ancient-scholar",
+  "name": "Ancient Scholar",
+  "music": {
+   "station": "ancient-kingdoms",
+   "energy": 0.2,
+   "attention": 0.15,
+   "volume": 0.55
+  },
+  "sounds": [
+   {
+    "id": "amb-room-tone",
+    "volume": 0.2
+   }
+  ],
+  "environment": "library-of-alexandria",
+  "acoustics": "stone-room"
+ },
+ {
+  "id": "medieval-workshop",
+  "name": "Medieval Workshop",
+  "music": {
+   "station": "ancient-kingdoms",
+   "energy": 0.55,
+   "attention": 0.25,
+   "volume": 0.7
+  },
+  "sounds": [
+   {
+    "id": "amb-fire-hearth",
+    "volume": 0.25
+   },
+   {
+    "id": "amb-rain-glass",
+    "volume": 0.15
+   }
+  ],
+  "environment": "medieval-castle-study",
+  "acoustics": "warm-interior"
+ },
+ {
+  "id": "imperial-strategist",
+  "name": "Imperial Strategist",
+  "music": {
+   "station": "ancient-kingdoms",
+   "energy": 0.8,
+   "attention": 0.3,
+   "volume": 0.75
+  },
+  "sounds": [
+   {
+    "id": "amb-wind-gentle",
+    "volume": 0.1
+   }
+  ],
+  "environment": "imperial-palace",
+  "acoustics": "original"
+ },
+ {
+  "id": "silk-road-journey",
+  "name": "Silk Road Journey",
+  "music": {
+   "station": "ancient-kingdoms",
+   "energy": 0.45,
+   "attention": 0.25,
+   "volume": 0.65
+  },
+  "sounds": [
+   {
+    "id": "amb-desert-breeze",
+    "volume": 0.25
+   }
+  ],
+  "environment": "silk-road-caravanserai",
+  "acoustics": "open"
+ }
+]

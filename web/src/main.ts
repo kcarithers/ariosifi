@@ -1,16 +1,22 @@
 import './style.css';
 import { createEngine, MAX_LAYERS, type Mode, type PlaybackEngine } from './audio/contract';
-import { loadCatalog, type Catalog, type Track } from './catalog';
+import { facet, loadCatalog, type Catalog, type Track } from './catalog';
 import { LatestCommit } from './flow/latest';
-import { distance, rank, type MapPoint } from './flow/map';
+import { distance, matchesFilters, rank, type HardFilters, type MapPoint } from './flow/map';
 import { FlowMap } from './ui/flowmap';
 import { useNativeEngineIfAvailable } from './audio/native';
+
+const FACETS = ['stations', 'genres', 'moods', 'activities', 'instruments'] as const;
+type Facet = (typeof FACETS)[number];
+const FACET_LABEL: Record<Facet, string> = { stations: 'station', genres: 'genre', moods: 'mood', activities: 'activity', instruments: 'instrument' };
 
 interface Saved {
   v: 1;
   target: MapPoint;
   mode: Mode;
-  genre: string;
+  /** One chosen value per facet ('' = any). Old saves had a single `genre`. */
+  filters: Record<Facet, string>;
+  genre?: string;
   layers: ({ id: string; gain: number; muted: boolean } | null)[];
   vol: { master: number; music: number; ambient: number };
   tier: 'free' | 'plus';
@@ -24,14 +30,17 @@ function loadSaved(): Saved {
     v: 1,
     target: { attention: 0.4, energy: 0.35 },
     mode: 'fusion',
-    genre: '',
+    filters: { stations: '', genres: '', moods: '', activities: '', instruments: '' },
     layers: [{ id: 'amb-rain-glass', gain: 0.55, muted: false }, null, null, null],
     vol: { master: 0.9, music: 0.85, ambient: 0.75 },
     tier: 'free',
   };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-    return s?.v === 1 ? { ...d, ...s } : d;
+    if (s?.v !== 1) return d;
+    const out: Saved = { ...d, ...s, filters: { ...d.filters, ...(s.filters ?? {}) } };
+    delete out.genre;
+    return out;
   } catch {
     return d;
   }
@@ -55,8 +64,17 @@ async function main() {
     el.dataset.kind = kind;
   };
 
+  const hardFilters = (): HardFilters => {
+    const f: HardFilters = {};
+    for (const k of FACETS) if (saved.filters[k]) f[k] = [saved.filters[k]];
+    return f;
+  };
+  const activeFilterText = () =>
+    FACETS.filter((k) => saved.filters[k]).map((k) => `${FACET_LABEL[k]} "${labelOf(k, saved.filters[k])}"`).join(', ');
+  const labelOf = (k: Facet, v: string) => (k === 'stations' ? catalog.stations.find((s) => s.id === v)?.name ?? v : v);
+
   const rankCtx = () => ({
-    filters: saved.genre ? { genres: [saved.genre] } : {},
+    filters: hardFilters(),
     entitledTiers: saved.tier === 'plus' ? (['free', 'plus'] as const).slice() : (['free'] as const).slice(),
     recentIds: recent,
     current: engine?.current ?? null,
@@ -65,7 +83,7 @@ async function main() {
   const pickNext = (): Track | null => {
     const r = rank(catalog.tracks, saved.target, rankCtx());
     if (!r.ranked.length) {
-      status('No tracks match this genre. Choose "Any genre" to keep listening.', 'warn');
+      status(`No tracks match ${activeFilterText()} yet. Use "Clear filters" or change one to keep listening.`, 'warn');
       return null;
     }
     const cur = engine?.current?.id;
@@ -196,14 +214,63 @@ async function main() {
     renderLayers();
     if (engine && !engine.paused && wantsAmbient()) await restoreLayers();
   });
-  const genreSel = $<HTMLSelectElement>('#genre');
-  const genres = [...new Set(catalog.tracks.map((t) => t.genre))];
-  genreSel.innerHTML = `<option value="">Any genre</option>` + genres.map((g) => `<option value="${g}">${g}</option>`).join('');
-  genreSel.value = saved.genre;
-  genreSel.addEventListener('change', () => {
-    saved.genre = genreSel.value;
+  // ---- discovery filters ----
+  // Station, genre, mood, activity and instrument are independent, optional constraints. Changing them
+  // never touches background sounds, scenery or the Map target; music moves at the next safe boundary.
+  const fill = (k: Facet) => {
+    const sel = $<HTMLSelectElement>(`#f-${k}`);
+    let opts: { v: string; l: string }[];
+    if (k === 'stations') opts = catalog.stations.filter((s) => s.status === 'live').map((s) => ({ v: s.id, l: s.name }));
+    else opts = [...new Set(catalog.tracks.flatMap((t) => facet(t, k)))].sort().map((v) => ({ v, l: v }));
+    sel.innerHTML = `<option value="">Any ${FACET_LABEL[k]}</option>` + opts.map((o) => `<option value="${o.v}">${o.l}</option>`).join('');
+    sel.value = saved.filters[k];
+    sel.addEventListener('change', () => {
+      saved.filters[k] = sel.value;
+      save();
+      onFiltersChanged();
+    });
+  };
+  const stationInfo = () => {
+    const s = catalog.stations.find((x) => x.id === saved.filters.stations);
+    $('#station-info').textContent = s ? `${s.name}: ${s.shortDescription ?? s.identity}` : '';
+  };
+  const onFiltersChanged = () => {
+    stationInfo();
+    engine?.setUpcoming?.(upcomingList(5));
+    const r = rank(catalog.tracks, saved.target, rankCtx());
+    if (!r.ranked.length) {
+      status(`No tracks match ${activeFilterText()} yet. Use "Clear filters" or change one to keep listening.`, 'warn');
+      return; // keep healthy playback; never drop the user's constraint silently
+    }
+    const cur = engine?.current;
+    if (engine && !engine.paused && cur && !matchesFilters(cur, hardFilters())) {
+      // Current track no longer fits: move at the next phrase boundary, same as Map steering.
+      if (steerTimer) clearTimeout(steerTimer);
+      status('Changing to match your selection in a few seconds.', 'info');
+      steerTimer = setTimeout(() => {
+        const next = pickNext();
+        if (next && engine && !engine.paused) void engine.transitionTo(next);
+      }, 4000);
+    } else if (r.widened) status('Playing the closest available tracks to your target.', 'info');
+    else status(activeFilterText() ? `Filtering by ${activeFilterText()}.` : 'All music.', 'info');
+  };
+  for (const k of FACETS) fill(k);
+  stationInfo();
+  $('#f-clear').addEventListener('click', () => {
+    for (const k of FACETS) {
+      saved.filters[k] = '';
+      $<HTMLSelectElement>(`#f-${k}`).value = '';
+    }
     save();
+    onFiltersChanged();
   });
+  const params = new URLSearchParams(location.search);
+  const qs = params.get('station');
+  if (qs && catalog.stations.some((s) => s.id === qs)) {
+    saved.filters.stations = qs;
+    $<HTMLSelectElement>('#f-stations').value = qs;
+    stationInfo();
+  }
 
   // ---- quick mixer ----
   const bindVol = (sel: string, key: keyof Saved['vol'], fn: (e: PlaybackEngine, v: number) => void) => {

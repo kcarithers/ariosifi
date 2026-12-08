@@ -1,101 +1,526 @@
 {
- "schemaVersion": 1,
+ "schemaVersion": 2,
  "tracks": [
   {
    "id": "trk-velvet-01",
    "title": "Brushed Lamplight",
-   "genre": "jazz",
+   "genre": "Jazz",
+   "genres": [
+    "Jazz"
+   ],
+   "moods": [
+    "Cozy",
+    "Reflective"
+   ],
+   "activities": [
+    "Reading",
+    "Writing"
+   ],
+   "instruments": [
+    "Piano",
+    "Bass",
+    "Percussion"
+   ],
    "station": "velvet-room",
    "bpm": 80,
    "energy": 0.35,
    "attention": 0.62,
    "durationSec": 45.0,
    "url": "media/music/trk-velvet-01.m4a",
-   "tier": "free"
+   "tier": "free",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
   },
   {
    "id": "trk-velvet-02",
    "title": "Late Set Blue",
-   "genre": "jazz",
+   "genre": "Jazz",
+   "genres": [
+    "Jazz"
+   ],
+   "moods": [
+    "Cozy",
+    "Reflective"
+   ],
+   "activities": [
+    "Reading",
+    "Writing"
+   ],
+   "instruments": [
+    "Piano",
+    "Bass",
+    "Percussion"
+   ],
    "station": "velvet-room",
    "bpm": 92,
    "energy": 0.55,
    "attention": 0.78,
    "durationSec": 45.0,
    "url": "media/music/trk-velvet-02.m4a",
-   "tier": "free"
+   "tier": "free",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
   },
   {
    "id": "trk-velvet-03",
    "title": "Quiet Standards",
-   "genre": "jazz",
+   "genre": "Jazz",
+   "genres": [
+    "Jazz"
+   ],
+   "moods": [
+    "Cozy",
+    "Reflective"
+   ],
+   "activities": [
+    "Reading",
+    "Writing"
+   ],
+   "instruments": [
+    "Piano",
+    "Bass",
+    "Percussion"
+   ],
    "station": "velvet-room",
    "bpm": 68,
    "energy": 0.22,
    "attention": 0.4,
    "durationSec": 45.0,
    "url": "media/music/trk-velvet-03.m4a",
-   "tier": "free"
+   "tier": "free",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
   },
   {
    "id": "trk-cloud-01",
    "title": "Slow Horizon",
-   "genre": "ambient",
+   "genre": "Ambient",
+   "genres": [
+    "Ambient"
+   ],
+   "moods": [
+    "Calm",
+    "Dreamy"
+   ],
+   "activities": [
+    "Deep work",
+    "Decompression"
+   ],
+   "instruments": [
+    "Synths",
+    "Drones"
+   ],
    "station": "cloud-drift",
    "bpm": null,
    "energy": 0.1,
    "attention": 0.1,
    "durationSec": 45.0,
    "url": "media/music/trk-cloud-01.m4a",
-   "tier": "free"
+   "tier": "free",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
   },
   {
    "id": "trk-cloud-02",
    "title": "Thermal Layer",
-   "genre": "ambient",
+   "genre": "Ambient",
+   "genres": [
+    "Ambient"
+   ],
+   "moods": [
+    "Calm",
+    "Dreamy"
+   ],
+   "activities": [
+    "Deep work",
+    "Decompression"
+   ],
+   "instruments": [
+    "Synths",
+    "Drones"
+   ],
    "station": "cloud-drift",
    "bpm": null,
    "energy": 0.25,
    "attention": 0.2,
    "durationSec": 45.0,
    "url": "media/music/trk-cloud-02.m4a",
-   "tier": "free"
+   "tier": "free",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
   },
   {
    "id": "trk-ivory-01",
    "title": "Window Seat",
-   "genre": "piano",
+   "genre": "Classical",
+   "genres": [
+    "Classical",
+    "Piano"
+   ],
+   "moods": [
+    "Reflective",
+    "Calm"
+   ],
+   "activities": [
+    "Studying",
+    "Reading"
+   ],
+   "instruments": [
+    "Piano"
+   ],
    "station": "ivory-hours",
    "bpm": 66,
    "energy": 0.18,
    "attention": 0.7,
    "durationSec": 45.0,
    "url": "media/music/trk-ivory-01.m4a",
-   "tier": "free"
+   "tier": "free",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
   },
   {
    "id": "trk-digital-01",
    "title": "Steady Signal",
-   "genre": "techno",
+   "genre": "Minimal Techno",
+   "genres": [
+    "Minimal Techno",
+    "Electronic"
+   ],
+   "moods": [
+    "Energizing"
+   ],
+   "activities": [
+    "Coding",
+    "Routine work"
+   ],
+   "instruments": [
+    "Synths",
+    "Percussion"
+   ],
    "station": "digital-current",
    "bpm": 118,
    "energy": 0.85,
    "attention": 0.18,
    "durationSec": 45.0,
    "url": "media/music/trk-digital-01.m4a",
-   "tier": "free"
+   "tier": "free",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
   },
   {
    "id": "trk-digital-02",
    "title": "Grid Walk",
-   "genre": "techno",
+   "genre": "Minimal Techno",
+   "genres": [
+    "Minimal Techno",
+    "Electronic"
+   ],
+   "moods": [
+    "Energizing"
+   ],
+   "activities": [
+    "Coding",
+    "Routine work"
+   ],
+   "instruments": [
+    "Synths",
+    "Percussion"
+   ],
    "station": "digital-current",
    "bpm": 122,
    "energy": 0.92,
    "attention": 0.35,
    "durationSec": 45.0,
    "url": "media/music/trk-digital-02.m4a",
-   "tier": "free"
+   "tier": "free",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
+  },
+  {
+   "id": "trk-ak-01",
+   "title": "Harp Over Still Water",
+   "genre": "Historical Instrumental",
+   "genres": [
+    "Historical Instrumental",
+    "Ambient"
+   ],
+   "moods": [
+    "Peaceful",
+    "Atmospheric"
+   ],
+   "activities": [
+    "Reading",
+    "Deep work"
+   ],
+   "instruments": [
+    "Harp",
+    "Wooden flutes"
+   ],
+   "station": "ancient-kingdoms",
+   "bpm": 62,
+   "energy": 0.15,
+   "attention": 0.12,
+   "durationSec": 45.0,
+   "url": "media/music/trk-ak-01.m4a",
+   "tier": "free",
+   "period": "placeholder",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
+  },
+  {
+   "id": "trk-ak-02",
+   "title": "Scribe's Lantern",
+   "genre": "Medieval Folk",
+   "genres": [
+    "Medieval Folk",
+    "Acoustic"
+   ],
+   "moods": [
+    "Reflective",
+    "Nostalgic"
+   ],
+   "activities": [
+    "Writing",
+    "Studying"
+   ],
+   "instruments": [
+    "Lute",
+    "Bowed strings",
+    "Traditional string instruments"
+   ],
+   "station": "ancient-kingdoms",
+   "bpm": 70,
+   "energy": 0.22,
+   "attention": 0.45,
+   "durationSec": 45.0,
+   "url": "media/music/trk-ak-02.m4a",
+   "tier": "free",
+   "period": "placeholder",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
+  },
+  {
+   "id": "trk-ak-03",
+   "title": "Caravan Lute",
+   "genre": "World Instrumental",
+   "genres": [
+    "World Instrumental",
+    "Traditional Instrumental"
+   ],
+   "moods": [
+    "Grounded",
+    "Purposeful"
+   ],
+   "activities": [
+    "Software development",
+    "Engineering",
+    "General productivity"
+   ],
+   "instruments": [
+    "Lute",
+    "Hand percussion",
+    "Plucked strings"
+   ],
+   "station": "ancient-kingdoms",
+   "bpm": 88,
+   "energy": 0.45,
+   "attention": 0.15,
+   "durationSec": 45.0,
+   "url": "media/music/trk-ak-03.m4a",
+   "tier": "free",
+   "period": "placeholder",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
+  },
+  {
+   "id": "trk-ak-04",
+   "title": "Terraced Fields",
+   "genre": "World Instrumental",
+   "genres": [
+    "World Instrumental",
+    "Historical Instrumental"
+   ],
+   "moods": [
+    "Adventurous",
+    "Inspiring"
+   ],
+   "activities": [
+    "Creative design",
+    "Strategic thinking"
+   ],
+   "instruments": [
+    "Oud",
+    "Wooden flutes",
+    "Hand percussion"
+   ],
+   "station": "ancient-kingdoms",
+   "bpm": 92,
+   "energy": 0.5,
+   "attention": 0.35,
+   "durationSec": 45.0,
+   "url": "media/music/trk-ak-04.m4a",
+   "tier": "free",
+   "period": "placeholder",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
+  },
+  {
+   "id": "trk-ak-05",
+   "title": "Quarry Rhythm",
+   "genre": "Traditional Instrumental",
+   "genres": [
+    "Traditional Instrumental",
+    "Historical Instrumental"
+   ],
+   "moods": [
+    "Purposeful",
+    "Grounded"
+   ],
+   "activities": [
+    "Building and crafting",
+    "General productivity",
+    "Deep work"
+   ],
+   "instruments": [
+    "Plucked strings",
+    "Hand percussion"
+   ],
+   "station": "ancient-kingdoms",
+   "bpm": 104,
+   "energy": 0.75,
+   "attention": 0.2,
+   "durationSec": 45.0,
+   "url": "media/music/trk-ak-05.m4a",
+   "tier": "free",
+   "period": "placeholder",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
+  },
+  {
+   "id": "trk-ak-06",
+   "title": "Founding of the City",
+   "genre": "Orchestral",
+   "genres": [
+    "Orchestral",
+    "Cinematic"
+   ],
+   "moods": [
+    "Majestic",
+    "Inspiring"
+   ],
+   "activities": [
+    "Strategic thinking",
+    "Systems architecture"
+   ],
+   "instruments": [
+    "Orchestral instruments",
+    "Bowed strings",
+    "Hand percussion"
+   ],
+   "station": "ancient-kingdoms",
+   "bpm": 110,
+   "energy": 0.8,
+   "attention": 0.45,
+   "durationSec": 45.0,
+   "url": "media/music/trk-ak-06.m4a",
+   "tier": "free",
+   "period": "placeholder",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
+  },
+  {
+   "id": "trk-ak-07",
+   "title": "Astrolabe",
+   "genre": "Cinematic",
+   "genres": [
+    "Cinematic",
+    "Orchestral"
+   ],
+   "moods": [
+    "Majestic",
+    "Mysterious"
+   ],
+   "activities": [
+    "Creative design"
+   ],
+   "instruments": [
+    "Orchestral instruments",
+    "Harp",
+    "Atmospheric synthesizers"
+   ],
+   "station": "ancient-kingdoms",
+   "bpm": 116,
+   "energy": 0.85,
+   "attention": 0.75,
+   "durationSec": 45.0,
+   "url": "media/music/trk-ak-07.m4a",
+   "tier": "free",
+   "period": "placeholder",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
+  },
+  {
+   "id": "trk-ak-08",
+   "title": "Silk Road Dusk",
+   "genre": "World Instrumental",
+   "genres": [
+    "World Instrumental",
+    "Ambient"
+   ],
+   "moods": [
+    "Mysterious",
+    "Atmospheric"
+   ],
+   "activities": [
+    "Deep work",
+    "Studying"
+   ],
+   "instruments": [
+    "Oud",
+    "Atmospheric synthesizers"
+   ],
+   "station": "ancient-kingdoms",
+   "bpm": 76,
+   "energy": 0.35,
+   "attention": 0.25,
+   "durationSec": 45.0,
+   "url": "media/music/trk-ak-08.m4a",
+   "tier": "free",
+   "period": "placeholder",
+   "provenance": {
+    "source": "synthetic fixture (tools/make_fixtures.py)"
+   },
+   "review": "approved"
   }
  ],
  "ambient": [
@@ -131,6 +556,42 @@
    "title": "Fireplace",
    "kind": "loop",
    "url": "media/ambient/amb-fire-hearth.m4a",
+   "loopStart": 0.25,
+   "loopEnd": 24.25,
+   "tier": "free"
+  },
+  {
+   "id": "amb-wind-gentle",
+   "title": "Gentle wind",
+   "kind": "loop",
+   "url": "media/ambient/amb-wind-gentle.m4a",
+   "loopStart": 0.25,
+   "loopEnd": 32.25,
+   "tier": "free"
+  },
+  {
+   "id": "amb-room-tone",
+   "title": "Quiet room tone",
+   "kind": "loop",
+   "url": "media/ambient/amb-room-tone.m4a",
+   "loopStart": 0.25,
+   "loopEnd": 20.25,
+   "tier": "free"
+  },
+  {
+   "id": "amb-desert-breeze",
+   "title": "Desert breeze",
+   "kind": "loop",
+   "url": "media/ambient/amb-desert-breeze.m4a",
+   "loopStart": 0.25,
+   "loopEnd": 28.25,
+   "tier": "free"
+  },
+  {
+   "id": "amb-stream",
+   "title": "Flowing stream",
+   "kind": "loop",
+   "url": "media/ambient/amb-stream.m4a",
    "loopStart": 0.25,
    "loopEnd": 24.25,
    "tier": "free"

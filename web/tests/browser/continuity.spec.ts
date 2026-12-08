@@ -11,7 +11,7 @@ test('ambient layers survive music transitions; layer changes never move music',
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/');
   await page.selectOption('#tier', 'plus');
-  await page.selectOption('#genre', 'jazz');
+  await page.selectOption('#f-genres', 'Jazz');
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
 
@@ -38,7 +38,7 @@ test('ambient layers survive music transitions; layer changes never move music',
   const playheads: number[][] = [];
   for (let i = 0; i < 4; i++) {
     if (i === 2) {
-      await page.selectOption('#genre', 'ambient');
+      await page.selectOption('#f-genres', 'Ambient');
     }
     await page.click('#skip');
     for (let k = 0; k < 6; k++) {

@@ -28,3 +28,7 @@ button.primary { background: #2a4a85; border-color: #3d63aa; }
 pre { font-size: .75rem; white-space: pre-wrap; color: var(--dim); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 600px) { .fm-sliders, .quick { grid-template-columns: 1fr; } .layer { grid-template-columns: 1fr; } }
+.filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+.filters label { display: flex; flex-direction: column; gap: 4px; color: var(--dim); font-size: .85rem; }
+.filters select { color: var(--ink); background: var(--panel); border: 1px solid #2a3550; border-radius: 6px; padding: 6px; }
+#station-info { min-height: 1.2em; }

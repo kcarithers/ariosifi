@@ -20,8 +20,19 @@
           <label><input type="radio" name="mode" value="soundscapes" /> Soundscapes</label>
           <label><input type="radio" name="mode" value="fusion" /> Fusion</label>
         </fieldset>
-        <label>Genre <select id="genre"></select></label>
         <label>Plan <select id="tier"><option value="free">Free</option><option value="plus">Plus (test)</option></select></label>
+      </section>
+      <section class="discover" aria-labelledby="dc-h">
+        <h2 id="dc-h">Discover</h2>
+        <div class="filters">
+          <label>Station <select id="f-stations"></select></label>
+          <label>Genre <select id="f-genres"></select></label>
+          <label>Mood <select id="f-moods"></select></label>
+          <label>Activity <select id="f-activities"></select></label>
+          <label>Instrument <select id="f-instruments"></select></label>
+          <button id="f-clear" type="button">Clear filters</button>
+        </div>
+        <p id="station-info" class="hint"></p>
       </section>
       <p id="status" role="status"></p>
       <section aria-labelledby="fm-h"><h2 id="fm-h">Flow Map</h2><div id="flowmap"></div></section>
