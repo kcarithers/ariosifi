@@ -5,9 +5,9 @@ import { expect, test } from '@playwright/test';
 test('encoded ambient loops have no click at the loop seam', async ({ page }) => {
   await page.goto('/');
   await page.click('#play');
-  await page.waitForFunction(() => (window as any).__stillwave?.engine);
+  await page.waitForFunction(() => (window as any).__ariosifi?.engine);
   const results = await page.evaluate(async () => {
-    const engine = (window as any).__stillwave.engine;
+    const engine = (window as any).__ariosifi.engine;
     const cat = await (await fetch('catalog.json')).json();
     const out: any[] = [];
     for (const a of cat.ambient.filter((x: any) => x.kind === 'loop')) {

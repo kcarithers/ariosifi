@@ -1,6 +1,8 @@
-# Stillwave | Focus Music App Specification
+# Ariosifi (working name in this spec: Stillwave) | Focus Music App Specification
 
 **Working name:** Stillwave. **Audience:** Claude Code and the product owner. **Source:** Plan Focus Music App, conversation 6b170f1a-388c-83ea-b31b-be4309cb175a.
+
+> **Name change 2026-12-08:** the product and repo are now called **Ariosifi** (matching its media bucket). "Stillwave" below means Ariosifi.
 
 Build a voice-free listening app for focus, creativity, and everyday listening. Its core interaction is a two-axis Flow Map that tunes continuous instrumental radio. Listeners can mix independent ambient layers and occupy a full-screen visual environment on phones, tablets, and desktop browsers.
 

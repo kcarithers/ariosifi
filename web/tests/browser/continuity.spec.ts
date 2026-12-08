@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 // AU acceptance: Plus mix of jazz 70%, rain 35%, brown noise 15%, fireplace 10%. Change stations and skip
 // across crossfades while every ambient playhead keeps advancing and no layer restarts.
 
-const snap = (page: Page) => page.evaluate(() => (window as any).__stillwave.engine.snapshot());
-const meter = (page: Page, reset = false) => page.evaluate((r) => (window as any).__stillwave.engine.readMeter(r), reset);
+const snap = (page: Page) => page.evaluate(() => (window as any).__ariosifi.engine.snapshot());
+const meter = (page: Page, reset = false) => page.evaluate((r) => (window as any).__ariosifi.engine.readMeter(r), reset);
 
 test('ambient layers survive music transitions; layer changes never move music', async ({ page }) => {
   const errors: string[] = [];
@@ -13,10 +13,10 @@ test('ambient layers survive music transitions; layer changes never move music',
   await page.selectOption('#tier', 'plus');
   await page.selectOption('#genre', 'jazz');
   await page.click('#play');
-  await page.waitForFunction(() => (window as any).__stillwave?.engine?.current);
+  await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
 
   await page.evaluate(async () => {
-    const sw = (window as any).__stillwave;
+    const sw = (window as any).__ariosifi;
     const e = sw.engine;
     e.crossfadeSec = 2;
     e.skipFadeSec = 1.5;
@@ -52,7 +52,7 @@ test('ambient layers survive music transitions; layer changes never move music',
   expect(after.failedLoads).toBe(0);
   expect(after.layers.slice(0, 3).map((l: any) => l.startCount)).toEqual(starts);
   const same = await page.evaluate(() => {
-    const sw = (window as any).__stillwave;
+    const sw = (window as any).__ariosifi;
     return [0, 1, 2].map((i) => sw.engine.layers[i].node === sw.nodes[i]);
   });
   expect(same).toEqual([true, true, true]);
@@ -68,7 +68,7 @@ test('ambient layers survive music transitions; layer changes never move music',
   // Replace rain and mute fireplace: music must not move back or restart, other layers untouched.
   const t0 = (await snap(page)).music[(await snap(page)).activeVoice];
   await page.evaluate(async () => {
-    const sw = (window as any).__stillwave;
+    const sw = (window as any).__ariosifi;
     const e = sw.engine;
     await e.setLayer(0, sw.catalog.ambient.find((x: any) => x.id === 'amb-ocean-waves'), 0.35);
     e.setLayerMute(2, true);
@@ -90,9 +90,9 @@ test('ambient layers survive music transitions; layer changes never move music',
 test('Free allows one ambient layer; downgrade keeps settings and silences extras', async ({ page }) => {
   await page.goto('/');
   await page.click('#play');
-  await page.waitForFunction(() => (window as any).__stillwave?.engine?.current);
+  await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
   const r = await page.evaluate(async () => {
-    const sw = (window as any).__stillwave;
+    const sw = (window as any).__ariosifi;
     const e = sw.engine;
     const a = (id: string) => sw.catalog.ambient.find((x: any) => x.id === id);
     const second = await e.setLayer(1, a('amb-fan-box'), 0.5);
@@ -110,18 +110,18 @@ test('Free allows one ambient layer; downgrade keeps settings and silences extra
 test('rapid Map drags commit once with the latest coordinates and stack no transitions', async ({ page }) => {
   await page.goto('/');
   await page.click('#play');
-  await page.waitForFunction(() => (window as any).__stillwave?.engine?.current);
+  await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
   await page.setViewportSize({ width: 1000, height: 1400 });
   await page.locator('.fm-plot').scrollIntoViewIfNeeded();
   const box = (await page.locator('.fm-plot').boundingBox())!;
-  const before = await page.evaluate(() => (window as any).__stillwave.steer.commits);
+  const before = await page.evaluate(() => (window as any).__ariosifi.steer.commits);
   await page.mouse.move(box.x + 10, box.y + box.height - 10);
   await page.mouse.down();
   for (let i = 0; i <= 30; i++) await page.mouse.move(box.x + 10 + (i / 30) * (box.width - 20), box.y + box.height - 10 - (i / 30) * (box.height - 20));
   await page.mouse.up();
   await page.waitForTimeout(400);
   const r = await page.evaluate(() => {
-    const sw = (window as any).__stillwave;
+    const sw = (window as any).__ariosifi;
     return { commits: sw.steer.commits, target: sw.saved.target, transitioning: sw.engine.snapshot().transitioning };
   });
   expect(r.commits - before).toBeLessThanOrEqual(2); // pointerup flush (+ at most one quiet-period commit)
@@ -132,7 +132,7 @@ test('rapid Map drags commit once with the latest coordinates and stack no trans
   await page.keyboard.press('Home');
   await page.focus('.fm-ys');
   await page.keyboard.press('End');
-  const k = await page.evaluate(() => (window as any).__stillwave.map.value);
+  const k = await page.evaluate(() => (window as any).__ariosifi.map.value);
   expect(k).toEqual({ attention: 0, energy: 1 });
   await expect(page.locator('.fm-xs')).toHaveAttribute('aria-valuetext', '0 percent');
 });

@@ -41,7 +41,7 @@ class NoiseProcessor extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('stillwave-noise', NoiseProcessor);
+registerProcessor('ariosifi-noise', NoiseProcessor);
 
 // Output meter for tests and status: peak, clipped samples, and silent stretches while audio is expected.
 class MeterProcessor extends AudioWorkletProcessor {
@@ -98,4 +98,4 @@ class MeterProcessor extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('stillwave-meter', MeterProcessor);
+registerProcessor('ariosifi-meter', MeterProcessor);

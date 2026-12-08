@@ -1,4 +1,4 @@
-# Stillwave P0 milestone plan
+# Ariosifi P0 milestone plan
 
 Source of truth: [`spec.md`](spec.md). Requirement IDs refer to it. Each milestone is shippable on its own and ends with its exit tests green. Status as of 2026-12-08.
 
@@ -6,7 +6,7 @@ Source of truth: [`spec.md`](spec.md). Requirement IDs refer to it. Each milesto
 
 | Repo | What is reusable | What is not |
 |---|---|---|
-| **Perchy** (public, single-file web app) | Seamless-loop preparation (`tools/rainloops.py`: lead-in + loop + tail so decoder padding never reaches the seam; equal-loudness normalization), Web Audio gain ramps, Media Session wiring, "Music Only" mode that stops all drawing work and wake locks when hidden (`src/modes.js`). Stillwave's fixture tool and engine reuse the loop technique. | No catalog, no entitlement, no native shell, mic-centric app logic. Keep the brand separate (UX-01). |
+| **Perchy** (public, single-file web app) | Seamless-loop preparation (`tools/rainloops.py`: lead-in + loop + tail so decoder padding never reaches the seam; equal-loudness normalization), Web Audio gain ramps, Media Session wiring, "Music Only" mode that stops all drawing work and wake locks when hidden (`src/modes.js`). Ariosifi's fixture tool and engine reuse the loop technique. | No catalog, no entitlement, no native shell, mic-centric app logic. Keep the brand separate (UX-01). |
 | **nimotrax** (private) | Stack precedent: Next.js 15 + TypeScript + Tailwind v4, Supabase auth/Postgres/RLS, Capacitor shell for iOS/Android, Vercel hosting, premium setup notes (`docs/premium-setup.md`, `docs/native-apps.md`). Good template for accounts, entitlements table, PWA. | Its Capacitor config loads a remote URL in a WebView; that is not enough for background audio (see M1 risk). |
 | **quillfirelabs** | Corporate site and brand. There is no "Quillfire Audio Engine" code yet; this spike's `web/src/audio/engine.ts` is the first candidate for it. | |
 

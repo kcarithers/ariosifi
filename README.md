@@ -1,4 +1,4 @@
-# Stillwave
+# Ariosifi
 
 Voice-free listening for focus and everyday listening: continuous instrumental radio steered by a two-axis Flow Map, independent ambient layers, and full-screen environments. Spec: [`docs/spec.md`](docs/spec.md). Plan: [`docs/p0-plan.md`](docs/p0-plan.md). Spike findings: [`docs/spike-report.md`](docs/spike-report.md).
 

@@ -15,7 +15,7 @@ interface Saved {
   tier: 'free' | 'plus';
 }
 
-const KEY = 'stillwave.session.v1';
+const KEY = 'ariosifi.session.v1';
 const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T;
 
 function loadSaved(): Saved {
@@ -90,7 +90,7 @@ async function main() {
     engine.setMaster(saved.vol.master);
     engine.setMusicVolume(saved.vol.music);
     engine.setAmbientVolume(saved.vol.ambient);
-    (window as any).__stillwave.engine = engine;
+    (window as any).__ariosifi.engine = engine;
     return engine;
   };
 
@@ -271,7 +271,7 @@ async function main() {
     );
   }, 500);
 
-  (window as any).__stillwave = { engine, catalog, saved, map, steer, startListening, pickNext };
+  (window as any).__ariosifi = { engine, catalog, saved, map, steer, startListening, pickNext };
   $('#now').textContent = 'Press Play to start (or tap the map).';
 }
 

@@ -1,4 +1,4 @@
-// Stillwave web audio engine: layer-continuity spike (AU-01, AU-02, AU-04).
+// Ariosifi web audio engine: layer-continuity spike (AU-01, AU-02, AU-04).
 //
 // Graph:
 //   music voice A ─┐                                  ┌─ limiter ─ master ─ destination
@@ -120,7 +120,7 @@ export class AudioEngine {
     const ctx = new AudioContext({ latencyHint: 'playback', sampleRate: 48000 });
     await ctx.audioWorklet.addModule(workletUrl);
     const e = new AudioEngine(ctx, events);
-    e.meter = new AudioWorkletNode(ctx, 'stillwave-meter', { numberOfInputs: 1, numberOfOutputs: 0 });
+    e.meter = new AudioWorkletNode(ctx, 'ariosifi-meter', { numberOfInputs: 1, numberOfOutputs: 0 });
     e.master.connect(e.meter);
     e.watch = setInterval(() => e.tick(), 200);
     e.setupMediaSession();
@@ -298,7 +298,7 @@ export class AudioEngine {
         src.loopEnd = asset.loopEnd;
         node = src;
       } else {
-        node = new AudioWorkletNode(this.ctx, 'stillwave-noise', {
+        node = new AudioWorkletNode(this.ctx, 'ariosifi-noise', {
           numberOfInputs: 0,
           outputChannelCount: [2],
           processorOptions: { color: asset.color },
@@ -426,7 +426,7 @@ export class AudioEngine {
 
   private updateMediaSession(t: Track) {
     if (!('mediaSession' in navigator)) return;
-    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'Stillwave', album: t.station });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'Ariosifi', album: t.station });
     navigator.mediaSession.playbackState = this.userPaused ? 'paused' : 'playing';
   }
 
