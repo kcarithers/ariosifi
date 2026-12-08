@@ -20,4 +20,4 @@ Fixture media is synthetic and rights-free. Regenerate with `python3 tools/make_
 Bucket `ariosifi`. Put credentials in `.env.local` at the repo root (gitignored):
 `R2_ACCOUNT_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
 `node web/scripts/r2-sync.mjs` uploads `catalog.json` and `media/**` under `spike/` (skips unchanged files; `--list`, `--dry-run`).
-Public URL: https://pub-d2fa6d1c290d40c29ca5098107e19ef1.r2.dev. The app reads it through a same-origin path `/r2/...` (Vite proxy in dev, `vercel.json` rewrite in production), so the bucket needs no CORS rule. `npm run dev:r2` / `npm run build:r2` use it.
+Public URL: https://pub-d2fa6d1c290d40c29ca5098107e19ef1.r2.dev. The app reads it through a same-origin path `/r2/...` (Vite proxy in dev, `w./vercel.json` rewrite in production), so the bucket needs no CORS rule. `npm run dev:r2` / `npm run build:r2` use it.
