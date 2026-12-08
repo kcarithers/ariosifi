@@ -20,4 +20,4 @@ Fixture media is synthetic and rights-free. Regenerate with `python3 tools/make_
 Bucket `ariosifi`. Put credentials in `.env.local` at the repo root (gitignored):
 `R2_ACCOUNT_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
 `node web/scripts/r2-sync.mjs` uploads `catalog.json` and `media/**` under `spike/` (skips unchanged files; `--list`, `--dry-run`).
-To play from the bucket, set `VITE_MEDIA_BASE` to its public URL plus `spike/`, and add a CORS rule allowing GET from the app origin.
+Public URL: https://pub-d2fa6d1c290d40c29ca5098107e19ef1.r2.dev. `npm run dev:r2` / `npm run build:r2` serve media from it (`VITE_MEDIA_BASE`), and add a CORS rule allowing GET from the app origin.
