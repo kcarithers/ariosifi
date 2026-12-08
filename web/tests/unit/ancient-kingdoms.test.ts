@@ -12,7 +12,7 @@ const free = { entitledTiers: ['free' as const] };
 describe('Ancient Kingdoms fits into discovery', () => {
   it('is a live, free station alongside the others, with Desert Mirage still future', () => {
     const live = stations.filter((s) => s.status === 'live').map((s) => s.id);
-    expect(live).toHaveLength(11);
+    expect(live).toHaveLength(13); // 11 original + Morning Current and Orbital Silence (2026-12-08)
     expect(live).toContain('ancient-kingdoms');
     expect(stations.find((s) => s.id === 'desert-mirage')?.status).toBe('future');
     expect(stations.find((s) => s.id === 'ancient-kingdoms')?.tier).toBe('free');

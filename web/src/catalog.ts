@@ -32,6 +32,8 @@ export interface Track {
   url: string;
   tier: Tier;
   /** Optional history-inspired metadata (Ancient Kingdoms and future stations). */
+  /** Station sub-collection from the generation spec, e.g. "Quiet Elegance". */
+  category?: string;
   civilization?: string;
   period?: string;
   provenance?: { source: string; prompt?: string; rightsId?: string };
