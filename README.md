@@ -14,3 +14,10 @@ npm run test:browser   # continuity, tier caps, Map drag, loop seams
 ```
 
 Fixture media is synthetic and rights-free. Regenerate with `python3 tools/make_fixtures.py` (numpy + ffmpeg).
+
+## Media on Cloudflare R2
+
+Bucket `ariosifi`. Put credentials in `.env.local` at the repo root (gitignored):
+`R2_ACCOUNT_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
+`node web/scripts/r2-sync.mjs` uploads `catalog.json` and `media/**` under `spike/` (skips unchanged files; `--list`, `--dry-run`).
+To play from the bucket, set `VITE_MEDIA_BASE` to its public URL plus `spike/`, and add a CORS rule allowing GET from the app origin.

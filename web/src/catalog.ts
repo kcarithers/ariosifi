@@ -27,10 +27,21 @@ export interface Catalog {
   ambient: AmbientAsset[];
 }
 
-export async function loadCatalog(url = 'catalog.json'): Promise<Catalog> {
-  const res = await fetch(url);
+/**
+ * Media base URL. Empty = same origin (local fixtures). Set VITE_MEDIA_BASE to the public R2 / CDN URL,
+ * e.g. https://media.example.com/spike/ , to serve the catalog and media from the bucket.
+ * The bucket needs a CORS rule allowing GET from the app's origin (Web Audio requires CORS).
+ */
+export const MEDIA_BASE: string = (import.meta.env.VITE_MEDIA_BASE as string | undefined) ?? '';
+
+export async function loadCatalog(base = MEDIA_BASE): Promise<Catalog> {
+  const res = await fetch(base + 'catalog.json');
   if (!res.ok) throw new Error(`catalog ${res.status}`);
   const c = (await res.json()) as Catalog;
   if (c.schemaVersion !== 1) throw new Error(`unsupported catalog schema ${c.schemaVersion}`);
+  if (base) {
+    for (const t of c.tracks) t.url = base + t.url;
+    for (const a of c.ambient) if (a.kind === 'loop') a.url = base + a.url;
+  }
   return c;
 }
