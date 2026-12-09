@@ -1,3 +1,10 @@
 {
-  "rewrites": [{ "source": "/r2/:path*", "destination": "https://pub-d2fa6d1c290d40c29ca5098107e19ef1.r2.dev/:path*" }]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [{ "source": "/r2/:path*", "destination": "https://pub-d2fa6d1c290d40c29ca5098107e19ef1.r2.dev/:path*" }],
+  "headers": [
+    {
+      "source": "/r2/:path*",
+      "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "0" }]
+    }
+  ]
 }

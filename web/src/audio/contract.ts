@@ -36,6 +36,15 @@ export interface EngineSnapshot {
 export interface EngineEvents {
   onTrackChange?: (t: Track | null) => void;
   onStatus?: (msg: string, kind: 'info' | 'warn' | 'error') => void;
+  /** OS "previous track" (lock screen, headset, keyboard). The app owns history, so it decides what back means. */
+  onPrevious?: () => void;
+}
+
+export interface PlaybackPosition {
+  /** Seconds into the current music track. */
+  time: number;
+  /** Track length in seconds (0 when unknown). */
+  duration: number;
 }
 
 export interface PlaybackEngine {
@@ -55,6 +64,10 @@ export interface PlaybackEngine {
   transitionTo(track: Track, fadeSec?: number): Promise<'done' | 'queued' | 'failed'>;
   skip(): void;
   stopMusic(): void;
+  /** Where the current music track is, for the position bar. */
+  position(): PlaybackPosition;
+  /** Jump within the current track. Optional: native engines without seek leave the bar read-only. */
+  seek?(sec: number): void;
 
   setLayer(slot: number, asset: AmbientAsset, gainPos?: number): Promise<boolean>;
   clearLayer(slot: number): void;

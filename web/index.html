@@ -4,38 +4,38 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0b0f17" />
-    <title>Ariosifi · audio spike</title>
+    <title>Ariosifi</title>
   </head>
   <body>
     <main>
       <header>
-        <h1>Ariosifi <small>audio continuity spike</small></h1>
-        <p id="now" aria-live="polite">Loading…</p>
+        <h1>Ariosifi</h1>
+        <section class="modes-row" aria-label="Listening options">
+          <fieldset class="modes"><legend class="sr-only">Mode</legend>
+            <label><input type="radio" name="mode" value="music" /> Music</label>
+            <label><input type="radio" name="mode" value="soundscapes" /> Soundscapes</label>
+            <label><input type="radio" name="mode" value="fusion" /> Fusion</label>
+          </fieldset>
+          <label class="tier">Plan <select id="tier"><option value="free">Free</option><option value="plus">Plus (test)</option></select></label>
+        </section>
       </header>
-      <section class="transport" aria-label="Playback">
-        <button id="play" class="primary">Play</button>
-        <button id="skip">Skip</button>
-        <fieldset class="modes"><legend class="sr-only">Mode</legend>
-          <label><input type="radio" name="mode" value="music" /> Music</label>
-          <label><input type="radio" name="mode" value="soundscapes" /> Soundscapes</label>
-          <label><input type="radio" name="mode" value="fusion" /> Fusion</label>
-        </fieldset>
-        <label>Plan <select id="tier"><option value="free">Free</option><option value="plus">Plus (test)</option></select></label>
-      </section>
       <section class="discover" aria-labelledby="dc-h">
         <h2 id="dc-h">Discover</h2>
-        <div class="filters">
-          <label>Station <select id="f-stations"></select></label>
-          <label>Genre <select id="f-genres"></select></label>
-          <label>Mood <select id="f-moods"></select></label>
-          <label>Activity <select id="f-activities"></select></label>
-          <label>Instrument <select id="f-instruments"></select></label>
-          <button id="f-clear" type="button">Clear filters</button>
+        <div class="dc-tabs" role="tablist" aria-label="Discover by">
+          <button role="tab" data-tab="stations">Stations</button>
+          <button role="tab" data-tab="genres">Genres</button>
+          <button role="tab" data-tab="moods">Moods</button>
+          <button role="tab" data-tab="activities">Activities</button>
+          <button role="tab" data-tab="instruments">Instruments</button>
+          <button role="tab" data-tab="flow">Flow Map</button>
+        </div>
+        <div id="dc-panel" role="tabpanel">
+          <div id="dc-chips" class="chips"></div>
+          <div id="flowmap" hidden></div>
         </div>
         <p id="station-info" class="hint"></p>
       </section>
       <p id="status" role="status"></p>
-      <section aria-labelledby="fm-h"><h2 id="fm-h">Flow Map</h2><div id="flowmap"></div></section>
       <section aria-labelledby="mx-h">
         <h2 id="mx-h">Mixer</h2>
         <div class="quick">
@@ -47,6 +47,22 @@
       </section>
       <details><summary>Engine state</summary><pre id="debug"></pre></details>
     </main>
+    <footer class="player" aria-label="Player">
+      <div class="np">
+        <p id="now" aria-live="polite">Loading…</p>
+        <p id="now-sub" class="hint"></p>
+      </div>
+      <div class="pos">
+        <span id="pos-time" class="hint">0:00</span>
+        <input id="seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Position in track" disabled />
+        <span id="pos-dur" class="hint">0:00</span>
+      </div>
+      <div class="controls">
+        <button id="prev" class="icon" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z" /></svg></button>
+        <button id="play" class="icon primary" aria-label="Play" title="Play"></button>
+        <button id="skip" class="icon" aria-label="Next" title="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z" /></svg></button>
+      </div>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

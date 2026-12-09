@@ -16,7 +16,7 @@
 
 import type { AmbientAsset, Track, Tier } from '../catalog';
 import { equalPowerCurves, healLoopSeam, rampParam, sliderToGain } from './curves';
-import { LAYER_CAP, MAX_LAYERS, type EngineEvents, type EngineSnapshot, type Mode, type PlaybackEngine } from './contract';
+import { LAYER_CAP, MAX_LAYERS, type EngineEvents, type EngineSnapshot, type Mode, type PlaybackEngine, type PlaybackPosition } from './contract';
 export { LAYER_CAP, MAX_LAYERS, type EngineEvents, type EngineSnapshot, type Mode };
 import workletUrl from './worklets.js?url';
 
@@ -99,6 +99,9 @@ export class AudioEngine implements PlaybackEngine {
   }
 
   static async create(events: EngineEvents = {}): Promise<AudioEngine> {
+    // iOS/iPadOS Safari routes Web Audio as "ambient" by default, which the ring/silent switch mutes.
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = 'playback';
     const ctx = new AudioContext({ latencyHint: 'playback', sampleRate: 48000 });
     await ctx.audioWorklet.addModule(workletUrl);
     const e = new AudioEngine(ctx, events);
@@ -214,6 +217,21 @@ export class AudioEngine implements PlaybackEngine {
   skip(): void {
     const next = this.nextProvider?.();
     if (next) void this.transitionTo(next, this.skipFadeSec);
+  }
+
+  position(): PlaybackPosition {
+    const v = this.voices[this.active];
+    if (!v.track) return { time: 0, duration: 0 };
+    const d = v.el.duration;
+    return { time: v.el.currentTime || 0, duration: Number.isFinite(d) && d > 0 ? d : v.track.durationSec ?? 0 };
+  }
+
+  /** Jump within the current track. Clamped short of the end so auto-advance still crossfades. */
+  seek(sec: number): void {
+    const v = this.voices[this.active];
+    if (!v.track) return;
+    const { duration } = this.position();
+    v.el.currentTime = Math.max(0, duration ? Math.min(sec, duration - 0.5) : sec);
   }
 
   stopMusic(): void {
@@ -399,10 +417,17 @@ export class AudioEngine implements PlaybackEngine {
     const ms = navigator.mediaSession;
     ms.setActionHandler('play', () => void this.resume());
     ms.setActionHandler('pause', () => void this.pause());
-    try {
-      ms.setActionHandler('nexttrack', () => this.skip());
-    } catch {
-      /* unsupported */
+    const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
+      ['nexttrack', () => this.skip()],
+      ['previoustrack', () => this.events.onPrevious?.()],
+      ['seekto', (d) => d.seekTime != null && this.seek(d.seekTime)],
+    ];
+    for (const [action, fn] of handlers) {
+      try {
+        ms.setActionHandler(action, fn);
+      } catch {
+        /* unsupported */
+      }
     }
   }
 
