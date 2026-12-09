@@ -26,17 +26,17 @@ export class FlowMap {
     this.value = { attention: snap(o.initial.attention), energy: snap(o.initial.energy) };
     o.root.innerHTML = `
       <div class="fm-wrap">
-        <span class="fm-axis fm-y" aria-hidden="true">Energy ↑</span>
+        <span class="fm-axis fm-y" aria-hidden="true">Energy →</span>
         <div class="fm-plot" role="group" tabindex="0" aria-label="Flow Map. Arrow keys move the target; the sliders below do the same.">
           <div class="fm-dots" aria-hidden="true"></div>
-          <span class="fm-corner tl" aria-hidden="true">High energy, unobtrusive</span>
-          <span class="fm-corner tr" aria-hidden="true">High energy, engaging</span>
-          <span class="fm-corner bl" aria-hidden="true">Low energy, unobtrusive</span>
-          <span class="fm-corner br" aria-hidden="true">Low energy, engaging</span>
+          <span class="fm-corner tl" aria-hidden="true">Lively background</span>
+          <span class="fm-corner tr" aria-hidden="true">Active focus</span>
+          <span class="fm-corner bl" aria-hidden="true">Quiet background</span>
+          <span class="fm-corner br" aria-hidden="true">Immersive</span>
           <div class="fm-actual" title="Now playing" aria-hidden="true"></div>
           <div class="fm-target" title="Your target" aria-hidden="true"></div>
         </div>
-        <span class="fm-axis fm-x" aria-hidden="true">Attention demand →</span>
+        <span class="fm-axis fm-x" aria-hidden="true">Attention →</span>
       </div>
       <div class="fm-sliders">
         <label>Attention demand <span class="hint">(unobtrusive to engaging)</span>
@@ -174,7 +174,7 @@ export class FlowMap {
         n === 0 ? 'No tracks sit right here yet, so the closest available ones will play.' : n < 3 ? `Only ${n} track${n === 1 ? '' : 's'} near here so far; nearby tracks fill in.` : '';
     }
     this.readout.innerHTML =
-      `<span class="tgt-key">●</span> Target: attention ${toPercent(v.attention)}%, energy ${toPercent(v.energy)}%` +
-      (a ? ` &nbsp; <span class="act-key">◆</span> Now playing: attention ${toPercent(a.attention)}%, energy ${toPercent(a.energy)}%` : '');
+      `<span class="tgt-key">○</span> Your target: attention ${toPercent(v.attention)}%, energy ${toPercent(v.energy)}%` +
+      (a ? ` &nbsp; <span class="act-key">●</span> Now playing: attention ${toPercent(a.attention)}%, energy ${toPercent(a.energy)}%` : '');
   }
 }

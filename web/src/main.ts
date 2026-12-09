@@ -285,6 +285,7 @@ async function main() {
         $('#now').textContent = t ? t.title : 'Nothing playing';
         $('#now-sub').textContent = t ? stationName(t.station) : '';
         map.setActual(t ? { attention: t.attention, energy: t.energy } : null);
+        renderHomeFlow();
         if (t) {
           if (retry.succeeded()) status('Music is back.', 'info');
           hideRetry();
@@ -417,13 +418,37 @@ async function main() {
   const map = new FlowMap({
     root: $('#flowmap'),
     initial: saved.target,
-    onInput: (p) => steer.request(p),
+    onInput: (p) => {
+      steer.request(p);
+      renderHomeFlow();
+    },
     onCommit: (p) => {
       steer.request(p);
       void steer.flush();
     },
     coverage: (p) => nearCount(catalog.tracks, p, { entitledTiers: entitled(), filters: hardFilters() }),
   });
+  // Home's small Flow Map: shows the target and the playing track, and opens the full map.
+  const renderHomeFlow = () => {
+    const place = (el: HTMLElement, q: MapPoint) => {
+      el.style.left = `${q.attention * 100}%`;
+      el.style.top = `${(1 - q.energy) * 100}%`;
+    };
+    const t = map.value;
+    place($('#hf-target'), t);
+    const cur = engine?.current;
+    const act = $('#hf-actual');
+    act.hidden = !cur;
+    if (cur) place(act, { attention: cur.attention, energy: cur.energy });
+    $('#hf-readout').textContent = `Energy ${Math.round(t.energy * 100)}% · Attention ${Math.round(t.attention * 100)}%`;
+  };
+  const openFlow = () => {
+    showView('discover');
+    document.querySelector<HTMLButtonElement>('.dc-tabs [data-tab="flow"]')?.click();
+    document.querySelector<HTMLElement>('#flowmap .fm-plot')?.focus({ preventScroll: true });
+  };
+  $('#go-flow').addEventListener('click', openFlow);
+  $('#hf-mini').addEventListener('click', openFlow);
   const renderMapPoints = () =>
     map.setPoints(eligible(catalog.tracks, { entitledTiers: entitled(), filters: hardFilters() }).map((t) => ({ attention: t.attention, energy: t.energy })));
 
@@ -742,8 +767,7 @@ async function main() {
   const selectionText = () => {
     const k = activeFacet();
     if (k) return k === 'favorites' ? 'Your favorite tracks' : k === 'stations' ? stationName(saved.filters[k]) : labelOf(k, saved.filters[k]);
-    const t = saved.target;
-    return `Flow Map: energy ${Math.round(t.energy * 100)}%, attention ${Math.round(t.attention * 100)}%`;
+    return 'All music, steered by your Flow Map';
   };
   function renderContinue() {
     const playing = !!engine && !engine.paused && !!engine.current;
@@ -1041,6 +1065,7 @@ async function main() {
     if (withMusic && p.music) {
       saved.target = { energy: p.music.energy, attention: p.music.attention };
       map.setValue(saved.target);
+      renderHomeFlow();
       saved.vol.music = p.music.volume;
       $<HTMLInputElement>('#vol-music').value = String(p.music.volume);
       engine?.setMusicVolume(p.music.volume);
@@ -1063,6 +1088,7 @@ async function main() {
   applyScene(saved.scene);
   showView(saved.view);
   renderContinue();
+  renderHomeFlow();
 
   // ---- status panel (skipped while hidden: no visual work in the background) ----
   setInterval(() => {
