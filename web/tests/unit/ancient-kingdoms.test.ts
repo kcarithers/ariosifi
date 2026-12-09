@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { Station, Track } from '../../src/catalog';
 import { matchesFilters, rank } from '../../src/flow/map';
 
+// Discovery logic is tested against the hand-tagged local fixture catalog (public/catalog.json, used by
+// `npm run dev` and the browser tests); the live bucket catalog (media/catalog.json) is checked separately.
 const cat = JSON.parse(readFileSync(new URL('../../public/catalog.json', import.meta.url), 'utf8'));
+const live = JSON.parse(readFileSync(new URL('../../media/catalog.json', import.meta.url), 'utf8'));
 const stations: Station[] = JSON.parse(readFileSync(new URL('../../public/catalog/stations.json', import.meta.url), 'utf8'));
 const tracks: Track[] = cat.tracks;
 const ak = tracks.filter((t) => t.station === 'ancient-kingdoms');
@@ -11,9 +14,9 @@ const free = { entitledTiers: ['free' as const] };
 
 describe('Ancient Kingdoms fits into discovery', () => {
   it('is a live, free station alongside the others, with Desert Mirage still future', () => {
-    const live = stations.filter((s) => s.status === 'live').map((s) => s.id);
-    expect(live).toHaveLength(11);
-    expect(live).toContain('ancient-kingdoms');
+    const liveIds = stations.filter((s) => s.status === 'live').map((s) => s.id);
+    expect(liveIds).toHaveLength(20); // 11 original + 9 added 2026-12-08
+    expect(liveIds).toContain('ancient-kingdoms');
     expect(stations.find((s) => s.id === 'desert-mirage')?.status).toBe('future');
     expect(stations.find((s) => s.id === 'ancient-kingdoms')?.tier).toBe('free');
   });
@@ -59,6 +62,22 @@ describe('Ancient Kingdoms fits into discovery', () => {
     const far = rank(tracks, { attention: 1, energy: 0 }, f);
     expect(far.ranked.every((r) => r.track.station === 'ancient-kingdoms')).toBe(true);
     expect(far.widened).toBe(true);
+  });
+
+  it('ships real Gemini tracks for every live station that has any, each placed and screened', () => {
+    const real: Track[] = live.tracks;
+    expect(real.some((t) => t.provenance?.source?.startsWith('synthetic'))).toBe(false);
+    for (const t of real) {
+      expect(stations.find((s) => s.id === t.station)?.status).toBe('live');
+      expect(t.energy).toBeGreaterThanOrEqual(0);
+      expect(t.energy).toBeLessThanOrEqual(1);
+      expect(t.attention).toBeGreaterThanOrEqual(0);
+      expect(t.attention).toBeLessThanOrEqual(1);
+      expect(['pending', 'approved', 'quarantined']).toContain(t.review);
+      expect(t.analysis?.vocalFrac ?? 0).toBeLessThanOrEqual(0.05);
+    }
+    expect(new Set(real.map((t) => t.id)).size).toBe(real.length);
+    expect(real.filter((t) => t.station === 'ancient-kingdoms').length).toBeGreaterThan(0);
   });
 
   it('keeps v1 single-genre tracks discoverable', () => {

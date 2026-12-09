@@ -26,14 +26,17 @@ if (args.has('--list')) {
 
 const pub = new URL('../public/', import.meta.url).pathname;
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
-const files = [join(pub, 'catalog.json'), ...walk(join(pub, 'media'))];
+// The bucket's catalog.json is the live one (media/catalog.json, written by ingest-gemini.mjs), never the
+// local fixture catalog in public/.
+const live = new URL('../media/catalog.json', import.meta.url).pathname;
+const files = [existsSync(live) ? live : join(pub, 'catalog.json'), ...walk(join(pub, 'media'))];
 const type = (k) => (k.endsWith('.json') ? 'application/json' : k.endsWith('.m4a') ? 'audio/mp4' : k.endsWith('.opus') ? 'audio/ogg' : 'application/octet-stream');
 // Media is immutable by convention (new content = new file name); the manifest is short-lived.
 const cache = (k) => (k.endsWith('.json') ? 'public, max-age=60' : 'public, max-age=31536000, immutable');
 const prefix = 'spike/';
 let up = 0, skip = 0;
 for (const f of files) {
-  const key = prefix + relative(pub, f);
+  const key = prefix + (f.endsWith('catalog.json') ? 'catalog.json' : relative(pub, f));
   const body = readFileSync(f);
   const md5 = createHash('md5').update(body).digest('hex');
   try {

@@ -32,9 +32,13 @@ export interface Track {
   url: string;
   tier: Tier;
   /** Optional history-inspired metadata (Ancient Kingdoms and future stations). */
+  /** Station sub-collection from the generation spec, e.g. "Quiet Elegance". */
+  category?: string;
   civilization?: string;
   period?: string;
-  provenance?: { source: string; prompt?: string; rightsId?: string };
+  provenance?: { source: string; prompt?: string; rightsId?: string; file?: string; sha256?: string; tags?: string };
+  /** Raw audio measurements behind the measured tags (scripts/analyze_audio.py). */
+  analysis?: Record<string, number>;
   review?: 'pending' | 'approved' | 'quarantined';
 }
 
