@@ -107,6 +107,55 @@
   "status": "live"
  },
  {
+  "id": "unbroken",
+  "name": "Unbroken",
+  "identity": "Repetitive musical minimalism",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "soft-analog",
+  "name": "Soft Analog",
+  "identity": "Warm vintage synthesizers",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "sakura-rain",
+  "name": "Sakura Rain",
+  "identity": "Japanese instrumental and ambient fusion",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "amber-meridian",
+  "name": "Amber Meridian",
+  "identity": "Middle Eastern, Persian and North African fusion",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "quiet-wonder",
+  "name": "Quiet Wonder",
+  "identity": "Intimate cinematic indie folk and chamber music",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "open-roads",
+  "name": "Open Roads",
+  "identity": "Instrumental indie and alternative rock",
+  "tier": "free",
+  "status": "live"
+ },
+ {
+  "id": "bossa-breeze",
+  "name": "Bossa Breeze",
+  "identity": "Brazilian bossa nova and Latin jazz",
+  "tier": "free",
+  "status": "live"
+ },
+ {
   "id": "desert-mirage",
   "name": "Desert Mirage",
   "identity": "Middle Eastern and North African atmospheric fusion",

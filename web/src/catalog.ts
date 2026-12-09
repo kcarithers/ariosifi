@@ -36,7 +36,9 @@ export interface Track {
   category?: string;
   civilization?: string;
   period?: string;
-  provenance?: { source: string; prompt?: string; rightsId?: string };
+  provenance?: { source: string; prompt?: string; rightsId?: string; file?: string; sha256?: string; tags?: string };
+  /** Raw audio measurements behind the measured tags (scripts/analyze_audio.py). */
+  analysis?: Record<string, number>;
   review?: 'pending' | 'approved' | 'quarantined';
 }
 
