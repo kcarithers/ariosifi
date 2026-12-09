@@ -47,6 +47,15 @@
       </section>
       <details><summary>Engine state</summary><pre id="debug"></pre></details>
     </main>
+    <dialog id="confirm" aria-labelledby="confirm-msg">
+      <form method="dialog">
+        <p id="confirm-msg"></p>
+        <div class="confirm-actions">
+          <button value="cancel" id="confirm-cancel">Cancel</button>
+          <button value="ok" id="confirm-ok" class="primary" autofocus>OK</button>
+        </div>
+      </form>
+    </dialog>
     <footer class="player" aria-label="Player">
       <div class="np">
         <p id="now" aria-live="polite">Loading…</p>

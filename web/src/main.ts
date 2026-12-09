@@ -158,11 +158,13 @@ async function main() {
   const wantsMusic = () => saved.mode !== 'soundscapes';
   const wantsAmbient = () => saved.mode !== 'music';
 
-  const startListening = async () => {
+  /** Start or resume. With `first`, switch to that track right away (a confirmed Discover choice). */
+  const startListening = async (first?: Track) => {
     const e = await ensureEngine();
     await e.resume(saved.vol.master);
     if (wantsAmbient()) await restoreLayers();
-    if (wantsMusic() && !e.current) {
+    if (wantsMusic() && first) await e.transitionTo(first, e.current ? 1.5 : undefined);
+    else if (wantsMusic() && !e.current) {
       const t = pickNext();
       if (t) await e.transitionTo(t);
     }
@@ -345,10 +347,42 @@ async function main() {
     renderDiscover();
     onFiltersChanged();
   };
+  // Picking a Discover option asks first, then switches straight away on OK.
+  const dlg = $<HTMLDialogElement>('#confirm');
+  let pending: { k: Facet; v: string } | null = null;
+  const choiceLabel = (k: Facet, v: string) => (v ? labelOf(k, v) : `any ${FACET_LABEL[k]}`);
   chipsEl.addEventListener('click', (ev) => {
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-facet]');
-    if (b) setFilter(b.dataset.facet as Facet, b.dataset.value ?? '');
+    if (!b) return;
+    const k = b.dataset.facet as Facet;
+    const v = b.dataset.value ?? '';
+    if (saved.filters[k] === v && FACETS.every((f) => f === k || !saved.filters[f])) return; // already playing this
+    pending = { k, v };
+    $('#confirm-msg').textContent = k === 'stations' && v ? `Switch to ${choiceLabel(k, v)}?` : `Switch to ${choiceLabel(k, v)} music?`;
+    dlg.showModal();
   });
+  // Runs inside the OK tap, so the first Play can start audio on iPad/iPhone too.
+  $('#confirm-ok').addEventListener('click', (ev) => {
+    ev.preventDefault();
+    dlg.close('ok');
+    const p = pending;
+    pending = null;
+    if (p) void switchNow(p.k, p.v);
+  });
+  dlg.addEventListener('close', () => {
+    pending = null;
+  });
+  const switchNow = async (k: Facet, v: string) => {
+    for (const f of FACETS) saved.filters[f] = f === k ? v : '';
+    save();
+    renderDiscover();
+    if (steerTimer) clearTimeout(steerTimer);
+    engine?.setUpcoming?.(upcomingList(5));
+    const next = wantsMusic() ? pickNext() : null; // pickNext explains when nothing matches
+    if (wantsMusic() && !next) return;
+    await startListening(next ?? undefined);
+    status(`Now playing ${choiceLabel(k, v)}.`, 'info');
+  };
   for (const b of document.querySelectorAll<HTMLButtonElement>('.dc-tabs [data-tab]')) {
     b.addEventListener('click', () => {
       saved.tab = b.dataset.tab as Tab;
