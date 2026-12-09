@@ -78,7 +78,7 @@ button.icon svg { width: 22px; height: 22px; fill: currentColor; }
 .confirm-actions button { min-width: 88px; }
 
 /* ---- scene tint behind the app (visual state only) ---- */
-body.has-scene::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--scene); opacity: .28; pointer-events: none; }
+body.has-scene::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--scene) center / cover no-repeat; opacity: .3; filter: blur(2px); pointer-events: none; }
 
 /* ---- sections ---- */
 .views { display: flex; gap: 4px; margin: 0 0 12px; flex-wrap: wrap; }
@@ -97,7 +97,9 @@ button.big { padding: 12px 22px; font-size: 1.05rem; border-radius: 999px; white
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
 .card { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid #2a3550; min-height: 112px; display: flex; flex-direction: column; }
 .card.station { background: linear-gradient(150deg, hsl(var(--h) 45% 26%), hsl(calc(var(--h) + 40) 40% 12%)); }
-.card.scene { background: linear-gradient(180deg, rgba(5,7,12,.72) 0%, rgba(5,7,12,.35) 55%, rgba(5,7,12,.6) 100%), var(--bg), var(--c); }
+.card.scene { background: var(--bg) center top / 100% 118px no-repeat, #0d121d; }
+.card.scene .card-main { padding-top: 130px; }
+.card.scene .card-name, .card.scene .card-sub { text-shadow: none; }
 .card.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(127,178,255,.35); }
 .card-main { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; background: transparent; border: 0;
   border-radius: 0; padding: 14px 44px 14px 14px; color: var(--ink); }
@@ -141,6 +143,8 @@ button.link { background: transparent; border: 0; padding: 0; color: var(--ink);
 .st-check { display: inline-flex; gap: 6px; align-items: center; }
 #viz-preview { width: 100%; height: 140px; display: block; border-radius: 12px; background: rgba(5,7,12,.6); border: 1px solid #1d2638; margin-bottom: 16px; }
 .cards.scenes .card { min-height: 130px; }
+.card.scene:not([data-env]) { background: #0d121d; }
+.card.scene:not([data-env]) .card-main { padding-top: 14px; }
 #env-dlg { background: var(--panel); color: var(--ink); border: 1px solid #2a3550; border-radius: 14px; padding: 20px; width: min(460px, 90vw); }
 #env-dlg::backdrop { background: rgba(5, 8, 14, .6); }
 #env-dlg h3 { margin: 0 0 6px; font-weight: 500; }
@@ -186,3 +190,5 @@ body.stage-open { overflow: hidden; }
 .st-hint { position: absolute; left: 0; right: 0; bottom: 40%; text-align: center; color: #4a5266; margin: 0; display: none; }
 #stage[data-mode=audio].idle .st-hint { display: block; }
 @media (prefers-reduced-motion: reduce) { .st-ui, .st-top, .st-controls, .st-np, .st-clock { transition: none; } }
+
+.st-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

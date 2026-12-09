@@ -188,3 +188,32 @@ test('Offline: explains, keeps sounds going, and recovers when the connection re
   await page.waitForFunction((f) => (window as any).__ariosifi.engine.current?.id !== f, first, { timeout: 15000 });
   expect(await A(page, 'sw.engine.snapshot().layers[0].startCount')).toBe(starts);
 });
+
+test('Scenes are drawn pictures: cards get thumbnails and full screen paints and animates the scene', async ({ page }) => {
+  await page.goto('/?view=scenes');
+  await page.waitForFunction(() => document.querySelectorAll('.card.scene[data-painted]').length >= 20);
+  expect(await page.locator('[data-env="mountain-cabin"]').first().evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('data:image/jpeg');
+  await page.click('[data-scene="midnight-studio"]');
+  await page.selectOption('#sc-viz', 'none');
+  await page.click('#open-stage');
+  const canvas = page.locator('#stage .st-scene');
+  await expect(canvas).toBeVisible();
+  const sample = () =>
+    canvas.evaluate((c: HTMLCanvasElement) => {
+      const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+      let sum = 0;
+      let distinct = new Set<number>();
+      for (let i = 0; i < d.length; i += 400) {
+        sum += d[i] + d[i + 1] + d[i + 2];
+        distinct.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4));
+      }
+      return { sum, colors: distinct.size };
+    });
+  const a = await sample();
+  expect(a.colors).toBeGreaterThan(40); // a picture, not a flat gradient
+  await page.waitForTimeout(600);
+  const b = await sample();
+  expect(b.sum).not.toBe(a.sum); // rain and window lights move
+  await page.selectOption('#stage .st-mode', 'minimal');
+  await expect(canvas).toBeHidden();
+});
