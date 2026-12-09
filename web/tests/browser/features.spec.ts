@@ -1,0 +1,190 @@
+import { expect, test, type Page } from '@playwright/test';
+import { pick } from './helpers';
+
+const A = (page: Page, fn: string) => page.evaluate(`(() => { const sw = window.__ariosifi; return ${fn}; })()`) as Promise<any>;
+const current = (page: Page) => A(page, 'sw.engine?.current?.id ?? null');
+const waitPlaying = (page: Page) => page.waitForFunction(() => (window as any).__ariosifi?.engine?.current, null, { timeout: 15000 });
+
+test('Home: Continue Listening, station cards ask first, then play', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#view-home')).toBeVisible();
+  await expect(page.locator('#cl-resume')).toHaveText('Start listening');
+  await expect(page.locator('#home-stations .card')).not.toHaveCount(0);
+
+  await page.click('#home-stations [data-station="ancient-kingdoms"]');
+  await expect(page.locator('#confirm-msg')).toHaveText('Switch to Ancient Kingdoms?');
+  await page.click('#confirm-ok');
+  await page.waitForFunction(() => (window as any).__ariosifi.engine?.current?.station === 'ancient-kingdoms', null, { timeout: 15000 });
+  await expect(page.locator('#home-stations .card.active [data-station="ancient-kingdoms"]')).toBeVisible();
+  await expect(page.locator('#cl-title')).toContainText('Now playing');
+  await expect(page.locator('#cl-resume')).toHaveText('Pause');
+
+  // Resume after a reload picks up the same selection and the last track.
+  const last = await current(page);
+  await page.reload();
+  await expect(page.locator('#cl-title')).toHaveText('Ancient Kingdoms');
+  await expect(page.locator('#cl-sub')).toContainText('Picks up with');
+  await page.click('#cl-resume');
+  await waitPlaying(page);
+  expect(await current(page)).toBe(last);
+});
+
+test('Favorites: save a track and a station, keep them after reload, play favorites', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#fav-track')).toBeDisabled();
+  await page.click('#play');
+  await waitPlaying(page);
+  const id = await current(page);
+  await page.click('#fav-track');
+  await expect(page.locator('#fav-track')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('#home-stations [data-fav-station="velvet-room"]');
+
+  await page.reload();
+  await expect(page.locator(`#home-favs [data-play-track="${id}"]`)).toBeVisible();
+  // Favorite stations move to the front.
+  await expect(page.locator('#home-stations .card').first().locator('[data-station]')).toHaveAttribute('data-station', 'velvet-room');
+  await page.click('#fav-play');
+  await expect(page.locator('#confirm-msg')).toHaveText('Play your favorite tracks?');
+  await page.click('#confirm-ok');
+  await waitPlaying(page);
+  expect(await current(page)).toBe(id);
+  expect(await A(page, 'sw.saved.filters.favorites')).toBe('tracks');
+
+  // Removing it leaves an explained empty selection, not a crash.
+  await page.click(`#home-favs [data-unfav-track="${id}"]`);
+  await expect(page.locator(`#home-favs [data-play-track]`)).toHaveCount(0);
+  await expect(page.locator('#fav-track')).toHaveAttribute('aria-pressed', 'false');
+  await page.click('#home-stations [data-fav-station="velvet-room"]');
+  await expect(page.locator('#home-favs')).toContainText('Tap ♡');
+});
+
+test('Discover: Energy and Environment tabs, and the no-matches message', async ({ page }) => {
+  await page.goto('/?view=discover');
+  await page.click('.dc-tabs [data-tab="energy"]');
+  await expect(page.locator('.chip[data-facet="energy"]')).toHaveCount(4); // Any + Low/Medium/High
+  await pick(page, 'energy', 'High');
+  await waitPlaying(page);
+  expect(await A(page, 'sw.engine.current.energy')).toBeGreaterThanOrEqual(2 / 3);
+
+  await pick(page, 'environments', 'desert');
+  await page.waitForFunction(() => ['amber-meridian', 'ancient-kingdoms'].includes((window as any).__ariosifi.engine.current?.station), null, { timeout: 15000 });
+  expect(await A(page, 'sw.saved.scene')).toBe(''); // a music theme never changes the scenery
+  expect(await A(page, 'sw.saved.filters.energy')).toBe(''); // one option at a time
+
+  // The test catalog has no seaside music: explain and offer a reset, keep playing what we had.
+  const before = await current(page);
+  await page.click('.chip[data-facet="environments"][data-value="seaside"]');
+  await page.click('#confirm-ok');
+  await expect(page.locator('#dc-empty')).toBeVisible();
+  await expect(page.locator('#dc-empty-msg')).toContainText('No tracks match environment "Seaside"');
+  expect(await current(page)).toBe(before);
+  await page.click('#dc-relax');
+  await expect(page.locator('#dc-empty')).toBeHidden();
+  expect(await A(page, 'sw.saved.filters.environments')).toBe('');
+});
+
+test('Flow Map: shows playable tracks, keyboard moves the target, thin areas are explained', async ({ page }) => {
+  await page.goto('/?view=discover');
+  await page.click('.dc-tabs [data-tab="flow"]');
+  expect(await page.locator('.fm-dots i').count()).toBeGreaterThan(5);
+  await page.locator('.fm-plot').focus();
+  for (let i = 0; i < 9; i++) await page.keyboard.press('Shift+ArrowUp');
+  for (let i = 0; i < 9; i++) await page.keyboard.press('Shift+ArrowRight');
+  await expect(page.locator('.fm-xs')).toHaveAttribute('aria-valuetext', '100 percent');
+  await expect(page.locator('.fm-coverage')).not.toHaveText('');
+  // Committed after a short pause: starts radio from the idle view.
+  await waitPlaying(page);
+  await expect(page.locator('#flowmap [aria-live]')).toContainText('Target set');
+});
+
+test('Scenes change only visuals; Load Complete previews and applies sounds without touching music', async ({ page }) => {
+  await page.goto('/?view=scenes');
+  await page.click('#play');
+  await waitPlaying(page);
+  await page.waitForTimeout(1200);
+  const track = await current(page);
+  const starts = await A(page, 'sw.engine.snapshot().layers[0].startCount');
+
+  await page.click('[data-scene="midnight-studio"]');
+  expect(await A(page, 'sw.saved.scene')).toBe('midnight-studio');
+  await expect(page.locator('body')).toHaveClass(/has-scene/);
+  expect(await current(page)).toBe(track);
+  expect(await A(page, 'sw.engine.snapshot().layers[0].startCount')).toBe(starts);
+
+  await page.click('[data-load-env="mountain-cabin"]');
+  await expect(page.locator('#env-h')).toHaveText('Load Mountain Cabin?');
+  await expect(page.locator('#env-list')).toContainText('needs Plus, skipped'); // Free = one layer
+  await expect(page.locator('#env-list')).toContainText('Music: stays as it is.');
+  await page.click('#env-apply');
+  await page.waitForFunction(() => (window as any).__ariosifi.engine.snapshot().layers[0]?.id === 'amb-fire-hearth');
+  expect(await A(page, 'sw.saved.scene')).toBe('mountain-cabin');
+  expect(await current(page)).toBe(track);
+
+  // A preset's music is opt-in.
+  await page.click('[data-preset="ancient-scholar"]');
+  await expect(page.locator('#env-music-row')).toBeVisible();
+  await page.check('#env-music');
+  await page.click('#env-apply');
+  await page.waitForFunction(() => (window as any).__ariosifi.engine.current?.station === 'ancient-kingdoms', null, { timeout: 15000 });
+  expect(await A(page, 'sw.saved.scene')).toBe('library-of-alexandria');
+});
+
+test('Full screen: visualizer reacts, controls hide when idle and return, Audio Only draws nothing, Esc exits', async ({ page }) => {
+  await page.goto('/?view=scenes');
+  await page.selectOption('#sc-viz', 'bars');
+  await page.click('#play');
+  await waitPlaying(page);
+  await page.click('#fullscreen');
+  await expect(page.locator('#stage')).toBeVisible();
+  await expect(page.locator('#stage .st-title')).not.toHaveText('Nothing playing');
+  await page.waitForTimeout(800);
+  const lit = await page.evaluate(() => {
+    const c = document.querySelector('#stage .st-viz') as HTMLCanvasElement;
+    const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 16) if (d[i] > 0) n++;
+    return n;
+  });
+  expect(lit).toBeGreaterThan(50);
+
+  await page.waitForTimeout(4600);
+  await expect(page.locator('#stage')).toHaveClass(/idle/);
+  await page.mouse.move(200, 200);
+  await page.mouse.move(220, 210);
+  await expect(page.locator('#stage')).not.toHaveClass(/idle/);
+
+  for (const v of ['visualizer', 'minimal']) {
+    await page.selectOption('#stage .st-mode', v);
+    await expect(page.locator('#stage')).toHaveAttribute('data-mode', v);
+  }
+  await page.selectOption('#stage .st-mode', 'audio');
+  await expect(page.locator('#stage .st-viz')).toBeHidden();
+  expect(await A(page, 'sw.saved.stage.mode')).toBe('audio');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#stage')).toBeHidden();
+  expect(await current(page)).not.toBeNull(); // music never stopped
+});
+
+test('Offline: explains, keeps sounds going, and recovers when the connection returns', async ({ page, context }) => {
+  await page.goto('/?view=discover');
+  await page.click('#play');
+  await waitPlaying(page);
+  await page.waitForTimeout(1500);
+  const starts = await A(page, 'sw.engine.snapshot().layers[0].startCount');
+  const first = await current(page);
+
+  // Fail every music request (the browser could otherwise serve fixtures from its cache).
+  await page.route('**/media/music/**', (r) => r.abort('internetdisconnected'));
+  await context.setOffline(true);
+  await page.click('#skip');
+  await expect(page.locator('#retry')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('#retry-msg')).toContainText("You're offline");
+  expect(await current(page)).toBe(first); // still playing what it had
+
+  await page.unroute('**/media/music/**');
+  await context.setOffline(false);
+  await expect(page.locator('#retry')).toBeHidden({ timeout: 15000 });
+  await page.click('#skip');
+  await page.waitForFunction((f) => (window as any).__ariosifi.engine.current?.id !== f, first, { timeout: 15000 });
+  expect(await A(page, 'sw.engine.snapshot().layers[0].startCount')).toBe(starts);
+});

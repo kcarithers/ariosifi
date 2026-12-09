@@ -40,6 +40,12 @@ export interface Track {
   /** Raw audio measurements behind the measured tags (scripts/analyze_audio.py). */
   analysis?: Record<string, number>;
   review?: 'pending' | 'approved' | 'quarantined';
+  /** Why a track was quarantined (catalog tools). */
+  reviewNote?: string;
+  /** false = taken down. Kept in the manifest so favorites and history resolve without dangling IDs. */
+  published?: boolean;
+  /** Smaller rendition for slow connections (optional; same audio at a lower bitrate). */
+  urlLow?: string;
 }
 
 export type AmbientAsset =
@@ -83,6 +89,17 @@ export interface Preset {
   acoustics?: string;
 }
 
+/** A music theme from an environment (UX-02): filters music without changing the scenery. */
+export interface Theme {
+  id: string;
+  name: string;
+  description?: string;
+  /** Stations whose music fits the theme. */
+  stations: string[];
+  /** Scenes that share the theme (for display only). */
+  environments?: string[];
+}
+
 export interface Catalog {
   schemaVersion: 1 | 2;
   tracks: Track[];
@@ -90,6 +107,7 @@ export interface Catalog {
   stations: Station[];
   environments: Environment[];
   presets: Preset[];
+  themes: Theme[];
 }
 
 /** All values of a facet for a track, folding v1 single-genre tracks into the list. */
@@ -119,16 +137,20 @@ export async function loadCatalog(base = MEDIA_BASE): Promise<Catalog> {
   const c = await getJson<Partial<Catalog> & { schemaVersion: number }>(base + 'catalog.json');
   if (c.schemaVersion !== 1 && c.schemaVersion !== 2) throw new Error(`unsupported catalog schema ${c.schemaVersion}`);
   // Registries ship with the app (they change with code); media and track lists come from the bucket.
-  const [stations, environments, presets] = await Promise.all([
+  const [stations, environments, presets, themes] = await Promise.all([
     getJson<Station[]>('catalog/stations.json', []),
     getJson<Environment[]>('catalog/environments.json', []),
     getJson<Preset[]>('catalog/presets.json', []),
+    getJson<Theme[]>('catalog/themes.json', []),
   ]);
   const tracks = c.tracks ?? [];
   const ambient = c.ambient ?? [];
   if (base) {
-    for (const t of tracks) t.url = base + t.url;
+    for (const t of tracks) {
+      t.url = base + t.url;
+      if (t.urlLow) t.urlLow = base + t.urlLow;
+    }
     for (const a of ambient) if (a.kind === 'loop') a.url = base + a.url;
   }
-  return { schemaVersion: c.schemaVersion as 1 | 2, tracks, ambient, stations, environments, presets };
+  return { schemaVersion: c.schemaVersion as 1 | 2, tracks, ambient, stations, environments, presets, themes };
 }

@@ -1,0 +1,12 @@
+[
+ { "id": "space", "name": "Space", "description": "Weightless, wide and slow, for an observation deck above Earth", "stations": ["orbital-silence", "neural-drift", "cloud-drift", "digital-current"], "environments": ["orbital-observation-deck"] },
+ { "id": "cabin", "name": "Mountain cabin", "description": "Warm acoustic and piano music by the fire", "stations": ["nordic-stillness", "clear-skies", "ivory-hours", "quiet-wonder"], "environments": ["mountain-cabin"] },
+ { "id": "stone-halls", "name": "Stone halls", "description": "Spacious, patient music for cathedrals and libraries", "stations": ["ivory-hours", "unbroken", "cloud-drift"], "environments": ["cathedral", "library-of-alexandria"] },
+ { "id": "night-city", "name": "Night city", "description": "Rainy windows, late hours and soft grooves", "stations": ["after-hours", "velvet-room", "soft-analog", "quiet-groove"], "environments": ["midnight-studio"] },
+ { "id": "ocean", "name": "Ocean", "description": "Deep, slow currents and drifting light", "stations": ["pacific-flow", "cloud-drift", "neural-drift"], "environments": ["underwater-observatory"] },
+ { "id": "desert", "name": "Desert", "description": "Dunes at sunset and old trade routes", "stations": ["amber-meridian", "ancient-kingdoms"], "environments": ["desert-sanctuary", "silk-road-caravanserai", "egyptian-palace"] },
+ { "id": "ancient-worlds", "name": "Ancient worlds", "description": "Palaces, academies and lost cities", "stations": ["ancient-kingdoms", "amber-meridian", "sakura-rain"], "environments": ["ancient-city-panorama", "greek-academy", "roman-villa", "imperial-palace", "persian-observatory", "medieval-castle-study", "viking-longhouse", "renaissance-workshop"] },
+ { "id": "eastern-garden", "name": "Eastern garden", "description": "Temples, rain and quiet courtyards", "stations": ["sakura-rain"], "environments": ["japanese-mountain-temple", "imperial-chinese-pavilion", "gardens-of-babylon"] },
+ { "id": "seaside", "name": "Seaside", "description": "Sun, breeze and easy rhythm", "stations": ["pacific-flow", "bossa-breeze"] },
+ { "id": "open-road", "name": "Open road", "description": "Forward motion for long drives and early mornings", "stations": ["open-roads", "morning-current", "clear-skies"] }
+]
