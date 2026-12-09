@@ -5,8 +5,7 @@ const snap = (page: any) => page.evaluate(() => (window as any).__ariosifi.engin
 
 test('choosing Ancient Kingdoms moves music only; sounds keep playing', async ({ page }) => {
   await page.goto('/');
-  await pick(page, 'genres', 'Jazz');
-  await page.click('#play');
+  await pick(page, 'genres', 'Jazz'); // OK starts playback
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
   await page.waitForTimeout(1500);
   const before = await snap(page);
@@ -34,6 +33,36 @@ test('Discover shows one option at a time and Flow Map is one of them', async ({
   await page.click('.dc-tabs [data-tab="flow"]');
   await expect(page.locator('.fm-plot')).toBeVisible();
   await expect(page.locator('#dc-chips')).toBeHidden();
+});
+
+test('Discover asks first; Cancel changes nothing, OK switches right away', async ({ page }) => {
+  await page.goto('/');
+  await page.click('#play');
+  await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
+  await page.waitForTimeout(2000);
+  const first = await page.evaluate(() => (window as any).__ariosifi.engine.current.id);
+
+  await page.click('.chip[data-facet="stations"][data-value="ancient-kingdoms"]');
+  await expect(page.locator('#confirm')).toBeVisible();
+  await expect(page.locator('#confirm-msg')).toHaveText('Switch to Ancient Kingdoms?');
+  await page.click('#confirm-cancel');
+  await expect(page.locator('#confirm')).toBeHidden();
+  expect(await page.evaluate(() => (window as any).__ariosifi.saved.filters.stations)).toBe('');
+  expect(await page.evaluate(() => (window as any).__ariosifi.engine.current.id)).toBe(first);
+
+  await page.click('.chip[data-facet="stations"][data-value="ancient-kingdoms"]');
+  await page.click('#confirm-ok');
+  // Immediate: the new station starts within a couple of seconds, not at the next phrase boundary.
+  await page.waitForFunction(() => (window as any).__ariosifi.engine.current?.station === 'ancient-kingdoms', null, { timeout: 4000 });
+  await expect(page.locator('#status')).toContainText('Now playing Ancient Kingdoms');
+});
+
+test('OK on a Discover choice starts playback when nothing is playing yet', async ({ page }) => {
+  await page.goto('/');
+  await page.click('.chip[data-facet="stations"][data-value="ancient-kingdoms"]');
+  await page.click('#confirm-ok');
+  await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current?.station === 'ancient-kingdoms', null, { timeout: 8000 });
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Pause');
 });
 
 test('?station=ancient-kingdoms preselects the station', async ({ page }) => {

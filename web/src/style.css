@@ -69,3 +69,10 @@ button.icon svg { width: 22px; height: 22px; fill: currentColor; }
 @media (min-width: 700px) {
   .player { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.4fr); grid-template-areas: "np controls pos"; }
 }
+
+/* ---- Discover confirm ---- */
+#confirm { background: var(--panel); color: var(--ink); border: 1px solid #2a3550; border-radius: 14px; padding: 20px; width: min(340px, 86vw); }
+#confirm::backdrop { background: rgba(5, 8, 14, .6); }
+#confirm p { margin: 0 0 18px; font-size: 1.05rem; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.confirm-actions button { min-width: 88px; }

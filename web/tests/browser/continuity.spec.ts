@@ -12,8 +12,7 @@ test('ambient layers survive music transitions; layer changes never move music',
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/');
   await page.selectOption('#tier', 'plus');
-  await pick(page, 'genres', 'Jazz');
-  await page.click('#play');
+  await pick(page, 'genres', 'Jazz'); // OK starts playback
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
 
   await page.evaluate(async () => {

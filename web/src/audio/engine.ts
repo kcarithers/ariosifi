@@ -98,13 +98,20 @@ export class AudioEngine implements PlaybackEngine {
     });
   }
 
+  /**
+   * Call straight from the Play tap. Everything before the first await runs inside the gesture, which
+   * iOS/iPadOS Safari needs to allow sound: create and resume the context, and unlock both voices.
+   */
   static async create(events: EngineEvents = {}): Promise<AudioEngine> {
     // iOS/iPadOS Safari routes Web Audio as "ambient" by default, which the ring/silent switch mutes.
     const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
     if (session) session.type = 'playback';
-    const ctx = new AudioContext({ latencyHint: 'playback', sampleRate: 48000 });
-    await ctx.audioWorklet.addModule(workletUrl);
+    // No fixed sampleRate: Safari can stay silent when it differs from the hardware rate.
+    const ctx = new AudioContext({ latencyHint: 'playback' });
+    void ctx.resume().catch(() => undefined);
     const e = new AudioEngine(ctx, events);
+    e.unlockVoices();
+    await ctx.audioWorklet.addModule(workletUrl);
     e.meter = new AudioWorkletNode(ctx, 'ariosifi-meter', { numberOfInputs: 1, numberOfOutputs: 0 });
     e.master.connect(e.meter);
     e.watch = setInterval(() => e.tick(), 200);
@@ -128,6 +135,27 @@ export class AudioEngine implements PlaybackEngine {
     return { el, node, gain, track: null };
   }
 
+  /**
+   * Play a moment of silence on each voice inside the user's tap. Safari then lets these elements
+   * play later, after loading, without another tap.
+   */
+  private unlockVoices() {
+    const url = URL.createObjectURL(silentWav());
+    for (const v of this.voices) {
+      if (v.track) continue;
+      v.el.src = url;
+      v.el
+        .play()
+        .then(() => {
+          if (v.el.src === url) v.el.pause();
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (v.el.src === url) v.el.removeAttribute('src');
+        });
+    }
+  }
+
   get current(): Track | null {
     return this.voices[this.active].track;
   }
@@ -138,13 +166,16 @@ export class AudioEngine implements PlaybackEngine {
       const done = (ok: boolean, why?: string) => {
         clearTimeout(timer);
         v.el.removeEventListener('canplaythrough', onOk);
+        v.el.removeEventListener('canplay', onOk);
         v.el.removeEventListener('error', onErr);
         ok ? resolve() : reject(new Error(why));
       };
       const onOk = () => done(true);
       const onErr = () => done(false, `media error ${v.el.error?.code ?? '?'}`);
       const timer = setTimeout(() => done(false, 'load timeout'), this.loadTimeoutMs);
+      // iOS Safari often fires only 'canplay' for a paused element, never 'canplaythrough'.
       v.el.addEventListener('canplaythrough', onOk);
+      v.el.addEventListener('canplay', onOk);
       v.el.addEventListener('error', onErr);
       v.track = track;
       v.el.src = track.url;
@@ -478,4 +509,25 @@ export class AudioEngine implements PlaybackEngine {
       if (reset) this.meter.port.postMessage('reset');
     });
   }
+}
+
+/** 50 ms of 8 kHz mono 8-bit silence, used to unlock audio elements inside a tap. */
+function silentWav(): Blob {
+  const n = 400;
+  const b = new DataView(new ArrayBuffer(44 + n));
+  const str = (o: number, t: string) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF');
+  b.setUint32(4, 36 + n, true);
+  str(8, 'WAVEfmt ');
+  b.setUint32(16, 16, true);
+  b.setUint16(20, 1, true);
+  b.setUint16(22, 1, true);
+  b.setUint32(24, 8000, true);
+  b.setUint32(28, 8000, true);
+  b.setUint16(32, 1, true);
+  b.setUint16(34, 8, true);
+  str(36, 'data');
+  b.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+  return new Blob([b.buffer], { type: 'audio/wav' });
 }
