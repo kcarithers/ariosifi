@@ -1,5 +1,6 @@
 import './style.css';
-import { createEngine, MAX_LAYERS, type Mode, type PlaybackEngine } from './audio/contract';
+import { MAX_LAYERS, type Mode, type PlaybackEngine } from './audio/contract';
+import { createEngine } from './audio/create';
 import { facet, loadCatalog, type Catalog, type Track } from './catalog';
 import { LatestCommit } from './flow/latest';
 import { distance, matchesFilters, rank, type HardFilters, type MapPoint } from './flow/map';

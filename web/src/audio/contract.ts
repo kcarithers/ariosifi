@@ -88,8 +88,6 @@ let nativeFactory: ((events: EngineEvents) => Promise<PlaybackEngine>) | null = 
 export function registerNativeEngine(f: (events: EngineEvents) => Promise<PlaybackEngine>) {
   nativeFactory = f;
 }
-export async function createEngine(events: EngineEvents = {}): Promise<PlaybackEngine> {
-  if (nativeFactory) return nativeFactory(events);
-  const { AudioEngine } = await import('./engine');
-  return AudioEngine.create(events);
+export function getNativeFactory() {
+  return nativeFactory;
 }
