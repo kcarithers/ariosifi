@@ -3,6 +3,7 @@
 // seconds and come back on pointer, touch, keyboard or focus. Esc or the Exit button always leaves.
 
 import type { Environment } from '../catalog';
+import { hasRecipe, SceneView } from './scenes/view';
 import { Visualizer, VISUALIZERS, isVisualizerId, type AudioFeed, type VisualizerId } from './visualizers';
 
 export const DISPLAY_MODES = [
@@ -79,7 +80,7 @@ export class Stage {
     r.setAttribute('aria-label', 'Full-screen environment');
     r.hidden = true;
     r.innerHTML = `
-      <div class="st-bg" aria-hidden="true"></div>
+      <div class="st-bg" aria-hidden="true"><canvas class="st-scene"></canvas></div>
       <canvas class="st-viz" aria-hidden="true"></canvas>
       <p class="st-hint" aria-hidden="true">Audio only. Tap, move or press a key for controls.</p>
       <div class="st-ui">
@@ -99,9 +100,10 @@ export class Stage {
         </div>
       </div>`;
     const q = (s: string) => r.querySelector(s) as HTMLElement;
-    for (const k of ['bg', 'viz', 'ui', 'mode', 'vizsel', 'clockchk', 'npchk', 'exit', 'clock', 'np', 'title', 'sub', 'play', 'prev', 'next', 'hint'])
+    for (const k of ['bg', 'scene', 'viz', 'ui', 'mode', 'vizsel', 'clockchk', 'npchk', 'exit', 'clock', 'np', 'title', 'sub', 'play', 'prev', 'next', 'hint'])
       this.el[k] = q(`.st-${k}`);
     this.viz = new Visualizer(this.el.viz as HTMLCanvasElement, o.feed);
+    this.scene = new SceneView(this.el.scene as HTMLCanvasElement);
 
     const mode = this.el.mode as HTMLSelectElement;
     const vizsel = this.el.vizsel as HTMLSelectElement;
@@ -133,6 +135,7 @@ export class Stage {
   }
 
   private wentFullscreen = false;
+  private scene: SceneView;
 
   open(env: Environment | null, opener?: HTMLElement | null) {
     this.opener = opener ?? (document.activeElement as HTMLElement | null);
@@ -166,6 +169,7 @@ export class Stage {
     this.o.root.hidden = true;
     document.body.classList.remove('stage-open');
     this.viz.stop();
+    this.scene.stop();
     if (this.idleTimer) clearTimeout(this.idleTimer);
     if (this.clockTimer) clearInterval(this.clockTimer);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
@@ -180,6 +184,9 @@ export class Stage {
     s.setProperty('--st-land', bg.landscape);
     s.setProperty('--st-port', bg.portrait);
     this.o.root.setAttribute('aria-label', env ? `Full-screen environment: ${env.name}` : 'Full-screen environment');
+    // Drawn scene unless the environment ships real artwork.
+    if (env && !env.artwork?.landscape && hasRecipe(env.id)) this.scene.setScene(env.id, env.color);
+    this.syncDrawing();
   }
 
   setPrefs(p: StagePrefs) {
@@ -212,6 +219,10 @@ export class Stage {
     this.el.viz.hidden = !show;
     if (show) this.viz.start();
     else this.viz.stop();
+    const drawScene = this.isOpen && !document.hidden && p.mode === 'scene' && !!this.env && !this.env.artwork?.landscape && hasRecipe(this.env.id);
+    this.el.scene.hidden = !drawScene;
+    if (drawScene) this.scene.start();
+    else this.scene.stop();
   }
 
   /** Refresh now-playing and the play button (call on track change and play/pause). */

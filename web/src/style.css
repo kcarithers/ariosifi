@@ -73,8 +73,10 @@ button.big { padding: 13px 22px; font-size: 1.05rem; border-radius: 14px; white-
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
 .card { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); min-height: 118px; display: flex; flex-direction: column; }
 .card.station { background: linear-gradient(150deg, hsl(var(--h) 32% 30%), hsl(calc(var(--h) + 40) 30% 14%)); }
-.card.scene { background: linear-gradient(180deg, rgba(8,13,14,.72) 0%, rgba(8,13,14,.35) 55%, rgba(8,13,14,.6) 100%), var(--bg), var(--c); }
 .card.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(197,219,168,.4); }
+.card.scene { background: var(--bg) center top / 100% 118px no-repeat, var(--panel); }
+.card.scene .card-main { padding-top: 130px; }
+.card.scene .card-name, .card.scene .card-sub { text-shadow: none; }
 .card-main { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; background: transparent; border: 0;
   border-radius: 0; padding: 14px 44px 14px 14px; color: var(--ink); }
 .card-main:hover { background: rgba(255,255,255,.04); }
@@ -147,6 +149,8 @@ pre { font-size: .75rem; white-space: pre-wrap; color: var(--dim); }
 .st-check { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
 #viz-preview { width: 100%; height: 140px; display: block; border-radius: 14px; background: rgba(8,13,14,.6); border: 1px solid var(--line); margin-bottom: 16px; }
 .cards.scenes .card { min-height: 130px; }
+.card.scene:not([data-env]) { background: var(--panel); }
+.card.scene:not([data-env]) .card-main { padding-top: 14px; }
 
 /* ---- dialogs ---- */
 #confirm, #env-dlg { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
@@ -228,5 +232,7 @@ body.stage-open { overflow: hidden; }
 .st-hint { position: absolute; left: 0; right: 0; bottom: 40%; text-align: center; color: #6b7a77; margin: 0; display: none; }
 #stage[data-mode=audio].idle .st-hint { display: block; }
 @media (prefers-reduced-motion: reduce) { .st-ui, .st-top, .st-controls, .st-np, .st-clock { transition: none; } }
+
+.st-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 @media (max-width: 600px) { .st-top { font-size: .82rem; } .st-top .st-exit { order: -1; margin-right: auto; } }
 #status:empty { min-height: 0; } #status { margin-bottom: 6px; }

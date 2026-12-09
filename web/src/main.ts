@@ -10,6 +10,7 @@ import { Favorites } from './state/favorites';
 import { DEFAULT_STAGE_PREFS, DISPLAY_MODES, normalizeStagePrefs, Stage, type StagePrefs } from './ui/stage';
 import { Visualizer, VISUALIZERS, type AudioFeed, type VisualizerId } from './ui/visualizers';
 import { NetworkWatch, RetryPolicy } from './state/reliability';
+import { hasRecipe, renderStill } from './ui/scenes/view';
 
 // Discover options. Each is an independent way to choose music; only one is active at a time.
 const FACETS = ['stations', 'genres', 'moods', 'energy', 'activities', 'instruments', 'environments', 'favorites'] as const;
@@ -540,6 +541,7 @@ async function main() {
     }
     for (const s of document.querySelectorAll<HTMLElement>('section[data-view]')) s.hidden = s.dataset.view !== v;
     syncPreview();
+    if (v === 'scenes') paintThumbs();
   };
   for (const b of document.querySelectorAll<HTMLButtonElement>('.views [data-view]')) b.addEventListener('click', () => showView(b.dataset.view as View));
   $('#go-discover').addEventListener('click', () => showView('discover'));
@@ -923,11 +925,35 @@ async function main() {
     if (show && !stage.isOpen) preview.start();
     else preview.stop();
   }
+  // Drawn scene pictures (cached data URLs). Real artwork, when an environment has it, wins.
+  const stills = new Map<string, string>();
+  const sceneImage = (e: Environment, w: number, h: number) => {
+    if (e.artwork?.landscape) return `url("${e.artwork.landscape}")`;
+    if (!hasRecipe(e.id)) return e.gradient;
+    const k = `${e.id}@${w}`;
+    if (!stills.has(k)) stills.set(k, renderStill(e.id, e.color, w, h).toDataURL('image/jpeg', 0.82));
+    return `url("${stills.get(k)}")`;
+  };
+  /** Paint card thumbnails a few at a time so the page stays responsive. */
+  const paintThumbs = () => {
+    const pending = [...document.querySelectorAll<HTMLElement>('.card.scene[data-env]:not([data-painted])')];
+    const step = () => {
+      const t0 = performance.now();
+      while (pending.length && performance.now() - t0 < 24) {
+        const el = pending.shift()!;
+        const e = envOf(el.dataset.env!);
+        el.dataset.painted = '1';
+        if (e) el.style.setProperty('--bg', sceneImage(e, 400, 250));
+      }
+      if (pending.length) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
   const applyScene = (id: string) => {
     saved.scene = envOf(id) ? id : '';
     save();
     const env = envOf(saved.scene);
-    document.body.style.setProperty('--scene', env ? env.gradient : 'none');
+    document.body.style.setProperty('--scene', env ? sceneImage(env, 960, 600) : 'none');
     document.body.classList.toggle('has-scene', !!env);
     stage.setEnvironment(env);
     renderScenes();
@@ -959,7 +985,7 @@ async function main() {
     const card = (e: Environment | null) => {
       const id = e?.id ?? '';
       const on = saved.scene === id;
-      return `<div class="card scene${on ? ' active' : ''}" style="--bg:${e ? esc(e.gradient) : 'none'};--c:${e ? e.color : '#0b0f17'}">
+      return `<div class="card scene${on ? ' active' : ''}"${e ? ` data-env="${esc(e.id)}"` : ''} style="--bg:${e ? esc(e.gradient) : 'none'};--c:${e ? e.color : '#0b0f17'}">
         <button class="card-main" data-scene="${esc(id)}" aria-pressed="${on}">
           <span class="card-name">${e ? esc(e.name) : 'No scene'}</span>
           <span class="card-sub">${e ? esc(e.description) : 'Plain background'}</span>
@@ -969,10 +995,11 @@ async function main() {
       </div>`;
     };
     $('#scene-cards').innerHTML = [card(null), ...catalog.environments.map(card)].join('');
+    if (saved.view === 'scenes') queueMicrotask(paintThumbs);
     $('#preset-cards').innerHTML = catalog.presets
       .map((p) => {
         const e = p.environment ? envOf(p.environment) : null;
-        return `<div class="card scene" style="--bg:${e ? esc(e.gradient) : 'none'};--c:${e?.color ?? '#0b0f17'}">
+        return `<div class="card scene"${e ? ` data-env="${esc(e.id)}"` : ''} style="--bg:${e ? esc(e.gradient) : 'none'};--c:${e?.color ?? '#0b0f17'}">
           <button class="card-main" data-preset="${esc(p.id)}">
             <span class="card-name">${esc(p.name)}</span>
             <span class="card-sub">${esc([e?.name, ...(p.sounds ?? []).map((s) => soundName(s.id))].filter(Boolean).join(' · '))}</span>
