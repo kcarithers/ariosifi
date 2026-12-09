@@ -10,8 +10,12 @@ const FACETS = ['stations', 'genres', 'moods', 'activities', 'instruments'] as c
 type Facet = (typeof FACETS)[number];
 const FACET_LABEL: Record<Facet, string> = { stations: 'station', genres: 'genre', moods: 'mood', activities: 'activity', instruments: 'instrument' };
 
+type Tab = Facet | 'flow';
+
 interface Saved {
   v: 1;
+  /** Which Discover option is showing. Only one is active at a time. */
+  tab: Tab;
   target: MapPoint;
   mode: Mode;
   /** One chosen value per facet ('' = any). Old saves had a single `genre`. */
@@ -29,6 +33,7 @@ function loadSaved(): Saved {
   const d: Saved = {
     v: 1,
     target: { attention: 0.4, energy: 0.35 },
+    tab: 'stations',
     mode: 'fusion',
     filters: { stations: '', genres: '', moods: '', activities: '', instruments: '' },
     layers: [{ id: 'amb-rain-glass', gain: 0.55, muted: false }, null, null, null],
@@ -40,6 +45,10 @@ function loadSaved(): Saved {
     if (s?.v !== 1) return d;
     const out: Saved = { ...d, ...s, filters: { ...d.filters, ...(s.filters ?? {}) } };
     delete out.genre;
+    // Discover uses one option at a time: keep only the first filter from older saves.
+    const first = FACETS.find((k) => out.filters[k]);
+    for (const k of FACETS) if (k !== first) out.filters[k] = '';
+    if (!out.tab) out.tab = first ?? 'stations';
     return out;
   } catch {
     return d;
@@ -62,6 +71,18 @@ async function main() {
     const el = $('#status');
     el.textContent = msg;
     el.dataset.kind = kind;
+  };
+
+  const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
+  const PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+  let shownPlaying: boolean | null = null;
+  const setPlayIcon = (playing: boolean) => {
+    if (playing === shownPlaying) return;
+    shownPlaying = playing;
+    const b = $('#play');
+    b.innerHTML = playing ? PAUSE_SVG : PLAY_SVG;
+    b.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    b.title = playing ? 'Pause' : 'Play';
   };
 
   const hardFilters = (): HardFilters => {
@@ -101,14 +122,27 @@ async function main() {
   };
   useNativeEngineIfAvailable(upcomingList);
 
+  // Played tracks, newest last; the last entry is the current track. Back walks this list.
+  const history: Track[] = [];
+  let goingBack = false;
+  const stationName = (id: string) => catalog.stations.find((s) => s.id === id)?.name ?? id;
+
   const ensureEngine = async () => {
     if (engine) return engine;
     engine = await createEngine({
       onTrackChange: (t) => {
-        $('#now').textContent = t ? `${t.title} · ${t.station}` : 'Nothing playing';
+        $('#now').textContent = t ? t.title : 'Nothing playing';
+        $('#now-sub').textContent = t ? stationName(t.station) : '';
         map.setActual(t ? { attention: t.attention, energy: t.energy } : null);
+        if (t && !goingBack && history[history.length - 1]?.id !== t.id) {
+          history.push(t);
+          if (history.length > 50) history.shift();
+        }
+        goingBack = false;
+        renderPosition();
       },
       onStatus: status,
+      onPrevious: () => void back(),
     });
     engine.nextProvider = pickNext;
     engine.setTier(saved.tier);
@@ -131,8 +165,29 @@ async function main() {
       const t = pickNext();
       if (t) await e.transitionTo(t);
     }
-    $('#play').textContent = 'Pause';
+    setPlayIcon(true);
     status('Playing.', 'info');
+  };
+
+  /** Back: restart the track if it's a few seconds in, otherwise return to the previous track. */
+  const back = async () => {
+    const e = engine;
+    if (!e || !e.current) return;
+    const pos = e.position();
+    if (pos.time > 3 && e.seek) {
+      e.seek(0);
+      renderPosition();
+      return;
+    }
+    if (history.length < 2) {
+      e.seek?.(0);
+      return;
+    }
+    history.pop();
+    const prev = history[history.length - 1];
+    goingBack = true;
+    const r = await e.transitionTo(prev, 2.5);
+    if (r === 'failed') goingBack = false;
   };
 
   const restoreLayers = async () => {
@@ -184,11 +239,48 @@ async function main() {
   $('#play').addEventListener('click', async () => {
     if (engine && !engine.paused && engine.snapshot().contextState === 'running') {
       await engine.pause();
-      $('#play').textContent = 'Play';
+      setPlayIcon(false);
       status('Paused.', 'info');
     } else await startListening();
   });
-  $('#skip').addEventListener('click', () => engine?.skip());
+  $('#skip').addEventListener('click', () => {
+    if (!engine?.current) void startListening();
+    else engine.skip();
+  });
+  $('#prev').addEventListener('click', () => void back());
+
+  // ---- position bar ----
+  const seekEl = $<HTMLInputElement>('#seek');
+  let dragging = false;
+  const fmt = (sec: number) => {
+    const s = Math.max(0, Math.floor(sec));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  };
+  function renderPosition() {
+    setPlayIcon(!!engine && !engine.paused);
+    const p = engine?.current ? engine.position() : { time: 0, duration: 0 };
+    seekEl.max = String(p.duration || 0);
+    seekEl.disabled = !engine?.current || !engine.seek || !p.duration;
+    if (!dragging) {
+      seekEl.value = String(p.time);
+      $('#pos-time').textContent = fmt(p.time);
+    }
+    $('#pos-dur').textContent = fmt(p.duration);
+    seekEl.style.setProperty('--fill', p.duration ? `${(100 * +seekEl.value) / p.duration}%` : '0%');
+  }
+  seekEl.addEventListener('input', () => {
+    dragging = true;
+    $('#pos-time').textContent = fmt(+seekEl.value);
+    seekEl.style.setProperty('--fill', `${(100 * +seekEl.value) / (+seekEl.max || 1)}%`);
+  });
+  seekEl.addEventListener('change', () => {
+    dragging = false;
+    engine?.seek?.(+seekEl.value);
+    renderPosition();
+  });
+  setInterval(() => {
+    if (!document.hidden) renderPosition();
+  }, 250);
   for (const r of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) {
     r.checked = r.value === saved.mode;
     r.addEventListener('change', async () => {
@@ -214,32 +306,73 @@ async function main() {
     renderLayers();
     if (engine && !engine.paused && wantsAmbient()) await restoreLayers();
   });
-  // ---- discovery filters ----
-  // Station, genre, mood, activity and instrument are independent, optional constraints. Changing them
-  // never touches background sounds, scenery or the Map target; music moves at the next safe boundary.
-  const fill = (k: Facet) => {
-    const sel = $<HTMLSelectElement>(`#f-${k}`);
-    let opts: { v: string; l: string }[];
-    if (k === 'stations') opts = catalog.stations.filter((s) => s.status === 'live').map((s) => ({ v: s.id, l: s.name }));
-    else opts = [...new Set(catalog.tracks.flatMap((t) => facet(t, k)))].sort().map((v) => ({ v, l: v }));
-    sel.innerHTML = `<option value="">Any ${FACET_LABEL[k]}</option>` + opts.map((o) => `<option value="${o.v}">${o.l}</option>`).join('');
-    sel.value = saved.filters[k];
-    sel.addEventListener('change', () => {
-      saved.filters[k] = sel.value;
-      save();
-      onFiltersChanged();
-    });
+  // ---- Discover: one option at a time ----
+  // Stations, genres, moods, activities, instruments and the Flow Map are alternative ways to choose
+  // music. Picking a value in one clears the others. Changing them never touches background sounds;
+  // music moves at the next safe boundary.
+  const chipsEl = $('#dc-chips');
+  const mapEl = $('#flowmap');
+  const valuesOf = (k: Facet): { v: string; l: string }[] =>
+    k === 'stations'
+      ? catalog.stations.filter((s) => s.status === 'live').map((s) => ({ v: s.id, l: s.name }))
+      : [...new Set(catalog.tracks.flatMap((t) => facet(t, k)))].sort().map((v) => ({ v, l: v }));
+  const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const renderDiscover = () => {
+    for (const b of document.querySelectorAll<HTMLButtonElement>('.dc-tabs [data-tab]')) {
+      const on = b.dataset.tab === saved.tab;
+      b.setAttribute('aria-selected', String(on));
+      b.classList.toggle('active', on);
+    }
+    const tab = saved.tab;
+    mapEl.hidden = tab !== 'flow';
+    chipsEl.hidden = tab === 'flow';
+    if (tab === 'flow') {
+      stationInfo();
+      return;
+    }
+    const cur = saved.filters[tab];
+    chipsEl.innerHTML =
+      `<button class="chip${cur ? '' : ' active'}" data-facet="${tab}" data-value="" aria-pressed="${!cur}">Any ${FACET_LABEL[tab]}</button>` +
+      valuesOf(tab)
+        .map((o) => `<button class="chip${cur === o.v ? ' active' : ''}" data-facet="${tab}" data-value="${esc(o.v)}" aria-pressed="${cur === o.v}">${esc(o.l)}</button>`)
+        .join('');
+    stationInfo();
   };
+  const setFilter = (k: Facet | null, v: string) => {
+    for (const f of FACETS) saved.filters[f] = f === k ? v : '';
+    save();
+    renderDiscover();
+    onFiltersChanged();
+  };
+  chipsEl.addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-facet]');
+    if (b) setFilter(b.dataset.facet as Facet, b.dataset.value ?? '');
+  });
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.dc-tabs [data-tab]')) {
+    b.addEventListener('click', () => {
+      saved.tab = b.dataset.tab as Tab;
+      save();
+      renderDiscover();
+    });
+  }
+  // Using the Map makes it the active Discover option.
+  mapEl.addEventListener('pointerdown', () => {
+    if (FACETS.some((k) => saved.filters[k])) setFilter(null, '');
+  });
+  mapEl.addEventListener('change', () => {
+    if (FACETS.some((k) => saved.filters[k])) setFilter(null, '');
+  });
   const stationInfo = () => {
     const s = catalog.stations.find((x) => x.id === saved.filters.stations);
-    $('#station-info').textContent = s ? `${s.name}: ${s.shortDescription ?? s.identity}` : '';
+    $('#station-info').textContent =
+      s && saved.tab === 'stations' ? `${s.name}: ${s.shortDescription ?? s.identity}` : saved.tab === 'flow' ? 'Drag the dot to choose how much energy and attention the music has.' : '';
   };
   const onFiltersChanged = () => {
     stationInfo();
     engine?.setUpcoming?.(upcomingList(5));
     const r = rank(catalog.tracks, saved.target, rankCtx());
     if (!r.ranked.length) {
-      status(`No tracks match ${activeFilterText()} yet. Use "Clear filters" or change one to keep listening.`, 'warn');
+      status(`No tracks match ${activeFilterText()} yet. Pick another option to keep listening.`, 'warn');
       return; // keep healthy playback; never drop the user's constraint silently
     }
     const cur = engine?.current;
@@ -252,25 +385,15 @@ async function main() {
         if (next && engine && !engine.paused) void engine.transitionTo(next);
       }, 4000);
     } else if (r.widened) status('Playing the closest available tracks to your target.', 'info');
-    else status(activeFilterText() ? `Filtering by ${activeFilterText()}.` : 'All music.', 'info');
+    else status(activeFilterText() ? `Playing ${activeFilterText()}.` : 'All music.', 'info');
   };
-  for (const k of FACETS) fill(k);
-  stationInfo();
-  $('#f-clear').addEventListener('click', () => {
-    for (const k of FACETS) {
-      saved.filters[k] = '';
-      $<HTMLSelectElement>(`#f-${k}`).value = '';
-    }
-    save();
-    onFiltersChanged();
-  });
   const params = new URLSearchParams(location.search);
   const qs = params.get('station');
   if (qs && catalog.stations.some((s) => s.id === qs)) {
-    saved.filters.stations = qs;
-    $<HTMLSelectElement>('#f-stations').value = qs;
-    stationInfo();
+    for (const f of FACETS) saved.filters[f] = f === 'stations' ? qs : '';
+    saved.tab = 'stations';
   }
+  renderDiscover();
 
   // ---- quick mixer ----
   const bindVol = (sel: string, key: keyof Saved['vol'], fn: (e: PlaybackEngine, v: number) => void) => {
@@ -347,8 +470,10 @@ async function main() {
     );
   }, 500);
 
-  (window as any).__ariosifi = { engine, catalog, saved, map, steer, startListening, pickNext };
-  $('#now').textContent = 'Press Play to start (or tap the map).';
+  (window as any).__ariosifi = { engine, catalog, saved, map, steer, startListening, pickNext, history };
+  $('#now').textContent = 'Press Play to start';
+  setPlayIcon(false);
+  renderPosition();
 }
 
 void main();

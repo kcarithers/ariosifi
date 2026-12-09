@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { pick } from './helpers';
 
 // AU acceptance: Plus mix of jazz 70%, rain 35%, brown noise 15%, fireplace 10%. Change stations and skip
 // across crossfades while every ambient playhead keeps advancing and no layer restarts.
@@ -11,7 +12,7 @@ test('ambient layers survive music transitions; layer changes never move music',
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/');
   await page.selectOption('#tier', 'plus');
-  await page.selectOption('#f-genres', 'Jazz');
+  await pick(page, 'genres', 'Jazz');
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
 
@@ -38,7 +39,7 @@ test('ambient layers survive music transitions; layer changes never move music',
   const playheads: number[][] = [];
   for (let i = 0; i < 4; i++) {
     if (i === 2) {
-      await page.selectOption('#f-genres', 'Ambient');
+      await pick(page, 'genres', 'Ambient');
     }
     await page.click('#skip');
     for (let k = 0; k < 6; k++) {
@@ -112,6 +113,7 @@ test('rapid Map drags commit once with the latest coordinates and stack no trans
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
   await page.setViewportSize({ width: 1000, height: 1400 });
+  await page.click('.dc-tabs [data-tab="flow"]');
   await page.locator('.fm-plot').scrollIntoViewIfNeeded();
   const box = (await page.locator('.fm-plot').boundingBox())!;
   const before = await page.evaluate(() => (window as any).__ariosifi.steer.commits);

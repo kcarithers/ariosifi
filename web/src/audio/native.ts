@@ -3,7 +3,7 @@
 
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { AmbientAsset, Tier, Track } from '../catalog';
-import { LAYER_CAP, registerNativeEngine, type EngineEvents, type EngineSnapshot, type Mode, type PlaybackEngine } from './contract';
+import { LAYER_CAP, registerNativeEngine, type EngineEvents, type EngineSnapshot, type Mode, type PlaybackEngine, type PlaybackPosition } from './contract';
 
 interface AriosifiAudioPlugin {
   resume(o: { masterPos: number }): Promise<void>;
@@ -80,6 +80,10 @@ export class NativeEngine implements PlaybackEngine {
   }
   skip() { void Native.skip(); }
   stopMusic() { void Native.stopMusic(); }
+  position(): PlaybackPosition {
+    const m = this.snap.music[this.snap.activeVoice];
+    return { time: m?.id === this.cur?.id ? m?.time ?? 0 : 0, duration: this.cur?.durationSec ?? 0 };
+  }
   async setLayer(slot: number, asset: AmbientAsset, gainPos = 0.5) {
     return (await Native.setLayer({ slot, asset: abs(asset as AmbientAsset & { url?: string }), gainPos })).ok;
   }
