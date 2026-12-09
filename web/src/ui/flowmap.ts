@@ -8,6 +8,8 @@ export interface FlowMapOptions {
   initial: MapPoint;
   onInput: (p: MapPoint) => void; // every move (visual only)
   onCommit: (p: MapPoint) => void; // committed selection
+  /** Eligible tracks near a point; drives the thin-coverage note (FM-04). */
+  coverage?: (p: MapPoint) => number;
 }
 
 export class FlowMap {
@@ -25,7 +27,8 @@ export class FlowMap {
     o.root.innerHTML = `
       <div class="fm-wrap">
         <span class="fm-axis fm-y" aria-hidden="true">Energy ↑</span>
-        <div class="fm-plot" role="group" aria-label="Flow Map. Use the sliders below to set attention and energy.">
+        <div class="fm-plot" role="group" tabindex="0" aria-label="Flow Map. Arrow keys move the target; the sliders below do the same.">
+          <div class="fm-dots" aria-hidden="true"></div>
           <span class="fm-corner tl" aria-hidden="true">High energy, unobtrusive</span>
           <span class="fm-corner tr" aria-hidden="true">High energy, engaging</span>
           <span class="fm-corner bl" aria-hidden="true">Low energy, unobtrusive</span>
@@ -42,6 +45,7 @@ export class FlowMap {
           <input type="range" class="fm-ys" min="0" max="99" step="1"></label>
       </div>
       <p class="fm-readout"></p>
+      <p class="fm-coverage hint"></p>
       <p class="sr-only" aria-live="polite"></p>`;
     this.plot = o.root.querySelector('.fm-plot')!;
     this.target = o.root.querySelector('.fm-target')!;
@@ -50,7 +54,10 @@ export class FlowMap {
     this.ys = o.root.querySelector('.fm-ys')!;
     this.readout = o.root.querySelector('.fm-readout')!;
     this.live = o.root.querySelector('[aria-live]')!;
+    this.dots = o.root.querySelector('.fm-dots')!;
+    this.cov = o.root.querySelector('.fm-coverage')!;
     this.bindPointer();
+    this.bindKeys();
     for (const s of [this.xs, this.ys]) {
       s.addEventListener('input', () => this.fromSliders(false));
       s.addEventListener('change', () => this.fromSliders(true));
@@ -59,9 +66,45 @@ export class FlowMap {
   }
 
   private actualPoint: MapPoint | null = null;
+  private dots: HTMLElement;
+  private cov: HTMLElement;
+
+  /** Faint dots for the tracks the current selection can play, so thin areas are visible. */
+  setPoints(points: MapPoint[]) {
+    this.dots.innerHTML = points
+      .map((p) => `<i style="left:${(p.attention * 100).toFixed(1)}%;top:${((1 - p.energy) * 100).toFixed(1)}%"></i>`)
+      .join('');
+    this.render(null);
+  }
+
+  /** Arrow keys on the plot: 1 step, Shift = 10 steps. Commits after a short pause, like a slider. */
+  private bindKeys() {
+    let t: ReturnType<typeof setTimeout> | null = null;
+    this.plot.addEventListener('keydown', (e) => {
+      const step = (e.shiftKey ? 10 : 1) / 99;
+      const v = { ...this.value };
+      if (e.key === 'ArrowLeft') v.attention -= step;
+      else if (e.key === 'ArrowRight') v.attention += step;
+      else if (e.key === 'ArrowUp') v.energy += step;
+      else if (e.key === 'ArrowDown') v.energy -= step;
+      else return;
+      e.preventDefault();
+      this.value = { attention: snap(v.attention), energy: snap(v.energy) };
+      this.render(null);
+      this.o.onInput(this.value);
+      if (t) clearTimeout(t);
+      t = setTimeout(() => this.commit(), 600);
+    });
+  }
 
   setActual(p: MapPoint | null) {
     this.actualPoint = p;
+    this.render(null);
+  }
+
+  /** Move the target without committing (e.g. a preset's music configuration). */
+  setValue(p: MapPoint) {
+    this.value = { attention: snap(p.attention), energy: snap(p.energy) };
     this.render(null);
   }
 
@@ -124,6 +167,11 @@ export class FlowMap {
     if (a) {
       this.actual.style.left = `${a.attention * 100}%`;
       this.actual.style.top = `${(1 - a.energy) * 100}%`;
+    }
+    if (this.o.coverage) {
+      const n = this.o.coverage(v);
+      this.cov.textContent =
+        n === 0 ? 'No tracks sit right here yet, so the closest available ones will play.' : n < 3 ? `Only ${n} track${n === 1 ? '' : 's'} near here so far; nearby tracks fill in.` : '';
     }
     this.readout.innerHTML =
       `<span class="tgt-key">●</span> Target: attention ${toPercent(v.attention)}%, energy ${toPercent(v.energy)}%` +

@@ -10,6 +10,12 @@
     <main>
       <header>
         <h1>Ariosifi</h1>
+        <nav class="views" aria-label="Sections">
+          <button data-view="home">Home</button>
+          <button data-view="discover">Discover</button>
+          <button data-view="mixer">Mixer</button>
+          <button data-view="scenes">Scenes</button>
+        </nav>
         <section class="modes-row" aria-label="Listening options">
           <fieldset class="modes"><legend class="sr-only">Mode</legend>
             <label><input type="radio" name="mode" value="music" /> Music</label>
@@ -19,24 +25,50 @@
           <label class="tier">Plan <select id="tier"><option value="free">Free</option><option value="plus">Plus (test)</option></select></label>
         </section>
       </header>
-      <section class="discover" aria-labelledby="dc-h">
+      <p id="status" role="status"></p>
+      <div id="retry" class="retry" hidden>
+        <span id="retry-msg"></span>
+        <button id="retry-now">Retry now</button>
+      </div>
+      <section id="view-home" data-view="home" aria-labelledby="home-h">
+        <h2 id="home-h" class="sr-only">Home</h2>
+        <div class="continue">
+          <div>
+            <p class="eyebrow">Continue listening</p>
+            <p id="cl-title" class="cl-title"></p>
+            <p id="cl-sub" class="hint"></p>
+          </div>
+          <button id="cl-resume" class="primary big">Resume</button>
+        </div>
+        <h2>Stations</h2>
+        <div id="home-stations" class="cards"></div>
+        <h2>Favorites</h2>
+        <div id="home-favs"></div>
+        <p class="explore"><button id="go-discover">Explore by genre, mood, energy and more</button> <button id="go-scenes">Choose a scene</button></p>
+      </section>
+      <section id="view-discover" data-view="discover" class="discover" aria-labelledby="dc-h">
         <h2 id="dc-h">Discover</h2>
         <div class="dc-tabs" role="tablist" aria-label="Discover by">
           <button role="tab" data-tab="stations">Stations</button>
           <button role="tab" data-tab="genres">Genres</button>
           <button role="tab" data-tab="moods">Moods</button>
+          <button role="tab" data-tab="energy">Energy</button>
           <button role="tab" data-tab="activities">Activities</button>
           <button role="tab" data-tab="instruments">Instruments</button>
+          <button role="tab" data-tab="environments">Environments</button>
           <button role="tab" data-tab="flow">Flow Map</button>
         </div>
         <div id="dc-panel" role="tabpanel">
           <div id="dc-chips" class="chips"></div>
+          <div id="dc-empty" class="empty" hidden>
+            <p id="dc-empty-msg"></p>
+            <button id="dc-relax">Show all music</button>
+          </div>
           <div id="flowmap" hidden></div>
         </div>
         <p id="station-info" class="hint"></p>
       </section>
-      <p id="status" role="status"></p>
-      <section aria-labelledby="mx-h">
+      <section id="view-mixer" data-view="mixer" aria-labelledby="mx-h">
         <h2 id="mx-h">Mixer</h2>
         <div class="quick">
           <label>Master <input id="vol-master" type="range" min="0" max="1" step="0.01" /></label>
@@ -44,8 +76,25 @@
           <label>Background <input id="vol-ambient" type="range" min="0" max="1" step="0.01" /></label>
         </div>
         <div id="layers"></div>
+        <p class="hint" id="net-note"></p>
+        <details><summary>Engine state</summary><pre id="debug"></pre></details>
       </section>
-      <details><summary>Engine state</summary><pre id="debug"></pre></details>
+      <section id="view-scenes" data-view="scenes" aria-labelledby="sc-h">
+        <h2 id="sc-h">Scenes</h2>
+        <p class="hint">Picking a scene changes only what you see. Your music and sounds stay as they are. Use "Load complete" to also bring in its sounds.</p>
+        <div class="scene-bar">
+          <button id="open-stage" class="primary">Open full screen</button>
+          <label>Display <select id="sc-mode"></select></label>
+          <label>Visualizer <select id="sc-viz"></select></label>
+          <label class="st-check"><input type="checkbox" id="sc-clock"> Clock</label>
+          <label class="st-check"><input type="checkbox" id="sc-np"> Now playing</label>
+        </div>
+        <canvas id="viz-preview" aria-label="Visualizer preview" role="img"></canvas>
+        <div id="scene-cards" class="cards scenes"></div>
+        <h2>Complete environments</h2>
+        <p class="hint">Ready-made pairings of a scene, sounds and (if you choose) music.</p>
+        <div id="preset-cards" class="cards"></div>
+      </section>
     </main>
     <dialog id="confirm" aria-labelledby="confirm-msg">
       <form method="dialog">
@@ -56,10 +105,26 @@
         </div>
       </form>
     </dialog>
+    <dialog id="env-dlg" aria-labelledby="env-h">
+      <form method="dialog">
+        <h3 id="env-h"></h3>
+        <p id="env-desc" class="hint"></p>
+        <ul id="env-list" class="env-list"></ul>
+        <label id="env-music-row" class="st-check" hidden><input type="checkbox" id="env-music"> <span id="env-music-label"></span></label>
+        <div class="confirm-actions">
+          <button value="cancel">Cancel</button>
+          <button value="ok" id="env-apply" class="primary">Load</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="stage"></div>
     <footer class="player" aria-label="Player">
       <div class="np">
-        <p id="now" aria-live="polite">Loading…</p>
-        <p id="now-sub" class="hint"></p>
+        <button id="fav-track" class="fav" aria-pressed="false" aria-label="Add track to favorites" title="Favorite" disabled>♡</button>
+        <div class="np-text">
+          <p id="now" aria-live="polite">Loading…</p>
+          <p id="now-sub" class="hint"></p>
+        </div>
       </div>
       <div class="pos">
         <span id="pos-time" class="hint">0:00</span>
@@ -70,6 +135,7 @@
         <button id="prev" class="icon" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z" /></svg></button>
         <button id="play" class="icon primary" aria-label="Play" title="Play"></button>
         <button id="skip" class="icon" aria-label="Next" title="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z" /></svg></button>
+        <button id="fullscreen" class="icon" aria-label="Full-screen environment" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z" /></svg></button>
       </div>
     </footer>
     <script type="module" src="/src/main.ts"></script>

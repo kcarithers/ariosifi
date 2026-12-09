@@ -49,6 +49,10 @@ export class AudioEngine implements PlaybackEngine {
   private modeMusic: GainNode;
   private modeAmbient: GainNode;
   meter: AudioWorkletNode | null = null;
+  /** Music-only and full-mix analysers for visualizers (no audible output). */
+  readonly musicAnalyser: AnalyserNode;
+  readonly mixAnalyser: AnalyserNode;
+  lowBandwidth = false;
 
   private voices: Voice[] = [];
   private active = 0;
@@ -91,6 +95,21 @@ export class AudioEngine implements PlaybackEngine {
     this.musicBus.connect(this.modeMusic).connect(this.limiter);
     this.ambientBus.connect(this.modeAmbient).connect(this.limiter);
     this.limiter.connect(this.master).connect(ctx.destination);
+    // Visualizer taps. Music is read before the user's music volume and mode gains, so the picture
+    // doesn't vanish when the music is turned down; the mix tap is used in Soundscapes mode.
+    const mkAnalyser = () => {
+      const a = ctx.createAnalyser();
+      a.fftSize = 2048;
+      a.smoothingTimeConstant = 0.8;
+      return a;
+    };
+    this.musicAnalyser = mkAnalyser();
+    this.mixAnalyser = mkAnalyser();
+    const sink = ctx.createGain();
+    sink.gain.value = 0; // keeps the analysers pulled on every browser without adding sound
+    this.musicBus.connect(this.musicAnalyser).connect(sink);
+    this.limiter.connect(this.mixAnalyser).connect(sink);
+    sink.connect(ctx.destination);
     for (let i = 0; i < 2; i++) this.voices.push(this.makeVoice());
     ctx.addEventListener('statechange', () => {
       if (ctx.state !== 'running' && !this.userPaused)
@@ -129,10 +148,16 @@ export class AudioEngine implements PlaybackEngine {
     const gain = this.ctx.createGain();
     gain.gain.value = 0;
     node.connect(gain).connect(this.musicBus);
+    const voice: Voice = { el, node, gain, track: null };
+    const isActive = () => this.voices[this.active] === voice && voice.track != null;
     el.addEventListener('waiting', () => {
       if (!el.paused) this.stalls++;
+      if (isActive() && !this.userPaused) this.events.onBuffering?.(true);
     });
-    return { el, node, gain, track: null };
+    el.addEventListener('playing', () => {
+      if (isActive()) this.events.onBuffering?.(false);
+    });
+    return voice;
   }
 
   /**
@@ -172,13 +197,13 @@ export class AudioEngine implements PlaybackEngine {
       };
       const onOk = () => done(true);
       const onErr = () => done(false, `media error ${v.el.error?.code ?? '?'}`);
-      const timer = setTimeout(() => done(false, 'load timeout'), this.loadTimeoutMs);
+      const timer = setTimeout(() => done(false, 'load timeout'), this.lowBandwidth ? this.loadTimeoutMs * 2.5 : this.loadTimeoutMs);
       // iOS Safari often fires only 'canplay' for a paused element, never 'canplaythrough'.
       v.el.addEventListener('canplaythrough', onOk);
       v.el.addEventListener('canplay', onOk);
       v.el.addEventListener('error', onErr);
       v.track = track;
-      v.el.src = track.url;
+      v.el.src = this.lowBandwidth && track.urlLow ? track.urlLow : track.url;
       v.el.load();
     });
   }
@@ -206,7 +231,8 @@ export class AudioEngine implements PlaybackEngine {
       inc.track = null;
       inc.el.removeAttribute('src');
       this.transitioning = false;
-      this.events.onStatus?.(`Couldn't load "${track.title}". Still playing what you had.`, 'warn');
+      if (this.events.onLoadFailed) this.events.onLoadFailed(track, (err as Error)?.message ?? 'error');
+      else this.events.onStatus?.(`Couldn't load "${track.title}". Still playing what you had.`, 'warn');
       this.runQueued();
       return 'failed';
     }
@@ -499,6 +525,17 @@ export class AudioEngine implements PlaybackEngine {
         };
       }),
     };
+  }
+
+  readSpectrum(freq: Uint8Array, wave: Uint8Array): boolean {
+    const a = this.mode === 'soundscapes' ? this.mixAnalyser : this.musicAnalyser;
+    a.getByteFrequencyData(freq as Uint8Array<ArrayBuffer>);
+    a.getByteTimeDomainData(wave as Uint8Array<ArrayBuffer>);
+    return true;
+  }
+
+  setLowBandwidth(on: boolean) {
+    this.lowBandwidth = on;
   }
 
   readMeter(reset = false): Promise<Record<string, number>> {

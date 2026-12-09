@@ -25,11 +25,24 @@ export interface HardFilters {
   moods?: string[];
   activities?: string[];
   instruments?: string[];
+  /** Energy bands ('Low' | 'Medium' | 'High'), from the track's energy score. */
+  energy?: string[];
+  /** Exact track IDs (favorites). */
+  ids?: string[];
+}
+
+export const ENERGY_BANDS = ['Low', 'Medium', 'High'] as const;
+export type EnergyBand = (typeof ENERGY_BANDS)[number];
+/** Low / Medium / High thirds of the 0..1 energy axis. */
+export function energyBand(energy: number): EnergyBand {
+  return energy < 1 / 3 ? 'Low' : energy < 2 / 3 ? 'Medium' : 'High';
 }
 
 const FACETS = ['stations', 'genres', 'moods', 'activities', 'instruments'] as const;
 
 export function matchesFilters(t: Track, f: HardFilters): boolean {
+  if (f.ids && !f.ids.includes(t.id)) return false;
+  if (f.energy?.length && !f.energy.includes(energyBand(t.energy))) return false;
   return FACETS.every((k) => {
     const want = f[k];
     if (!want?.length) return true;
@@ -78,9 +91,19 @@ export function transitionPenalty(t: Track, ctx: RankContext): number {
   return pen;
 }
 
+/** Published and not quarantined. Unpublished or quarantined tracks never reach a queue. */
+export function isPlayable(t: Track): boolean {
+  return t.review !== 'quarantined' && t.published !== false;
+}
+
+/** How many eligible tracks sit within `radius` of a point (Flow Map coverage note). */
+export function nearCount(tracks: Track[], p: MapPoint, ctx: RankContext, radius = ctx.radius ?? 0.15): number {
+  return eligible(tracks, ctx).filter((t) => distance(t, p) <= radius).length;
+}
+
 export function eligible(tracks: Track[], ctx: RankContext): Track[] {
   const f = ctx.filters ?? {};
-  return tracks.filter((t) => ctx.entitledTiers.includes(t.tier) && t.review !== 'quarantined' && matchesFilters(t, f));
+  return tracks.filter((t) => ctx.entitledTiers.includes(t.tier) && isPlayable(t) && matchesFilters(t, f));
 }
 
 /** Rank eligible candidates: hard filters first, then distance, then transition suitability among near ties. */

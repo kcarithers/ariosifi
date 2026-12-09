@@ -4,7 +4,7 @@ import { pick } from './helpers';
 const snap = (page: any) => page.evaluate(() => (window as any).__ariosifi.engine.snapshot());
 
 test('choosing Ancient Kingdoms moves music only; sounds keep playing', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?view=discover');
   await pick(page, 'genres', 'Jazz'); // OK starts playback
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
   await page.waitForTimeout(1500);
@@ -25,7 +25,7 @@ test('choosing Ancient Kingdoms moves music only; sounds keep playing', async ({
 });
 
 test('Discover shows one option at a time and Flow Map is one of them', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?view=discover');
   await page.click('.dc-tabs [data-tab="moods"]');
   await expect(page.locator('.chip[data-facet="moods"]').first()).toBeVisible();
   await expect(page.locator('.chip[data-facet="stations"]')).toHaveCount(0);
@@ -36,7 +36,7 @@ test('Discover shows one option at a time and Flow Map is one of them', async ({
 });
 
 test('Discover asks first; Cancel changes nothing, OK switches right away', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?view=discover');
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
   await page.waitForTimeout(2000);
@@ -58,7 +58,7 @@ test('Discover asks first; Cancel changes nothing, OK switches right away', asyn
 });
 
 test('OK on a Discover choice starts playback when nothing is playing yet', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?view=discover');
   await page.click('.chip[data-facet="stations"][data-value="ancient-kingdoms"]');
   await page.click('#confirm-ok');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current?.station === 'ancient-kingdoms', null, { timeout: 8000 });
@@ -71,7 +71,7 @@ test('?station=ancient-kingdoms preselects the station', async ({ page }) => {
 });
 
 test('player bar: position moves, seek jumps, next and back return to the same track', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?view=discover');
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Pause');

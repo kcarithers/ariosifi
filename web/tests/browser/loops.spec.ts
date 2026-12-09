@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 // SND-03: decode the actual encoded loop files with the browser's own decoder, render across the loop
 // seam, and compare the jump at the seam with ordinary sample-to-sample movement in the same file.
 test('encoded ambient loops have no click at the loop seam', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?view=discover');
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine);
   const results = await page.evaluate(async () => {

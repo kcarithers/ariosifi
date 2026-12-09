@@ -38,6 +38,10 @@ export interface EngineEvents {
   onStatus?: (msg: string, kind: 'info' | 'warn' | 'error') => void;
   /** OS "previous track" (lock screen, headset, keyboard). The app owns history, so it decides what back means. */
   onPrevious?: () => void;
+  /** The playing music voice is waiting for data (true) or playing again (false). */
+  onBuffering?: (waiting: boolean) => void;
+  /** A track could not be loaded (network, decode or timeout). The app decides what to retry. */
+  onLoadFailed?: (track: Track, reason: string) => void;
 }
 
 export interface PlaybackPosition {
@@ -81,6 +85,15 @@ export interface PlaybackEngine {
   setTier(tier: Tier): void;
 
   snapshot(): EngineSnapshot;
+
+  /**
+   * Fill `freq` (frequency bins) and `wave` (time-domain samples), 0..255, from the live output for
+   * visualizers. Returns false when the platform can't analyse audio (visualizers then follow the
+   * track's tempo instead).
+   */
+  readSpectrum?(freq: Uint8Array, wave: Uint8Array): boolean;
+  /** Slow connection: prefer smaller renditions and wait longer before giving up on a load. */
+  setLowBandwidth?(on: boolean): void;
 }
 
 /** Pick the engine for this platform. Native builds register a factory before the app starts. */

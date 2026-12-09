@@ -10,7 +10,7 @@ const meter = (page: Page, reset = false) => page.evaluate((r) => (window as any
 test('ambient layers survive music transitions; layer changes never move music', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto('/');
+  await page.goto('/?view=discover');
   await page.selectOption('#tier', 'plus');
   await pick(page, 'genres', 'Jazz'); // OK starts playback
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
@@ -88,7 +88,7 @@ test('ambient layers survive music transitions; layer changes never move music',
 });
 
 test('Free allows one ambient layer; downgrade keeps settings and silences extras', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?view=discover');
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
   const r = await page.evaluate(async () => {
@@ -108,7 +108,7 @@ test('Free allows one ambient layer; downgrade keeps settings and silences extra
 });
 
 test('rapid Map drags commit once with the latest coordinates and stack no transitions', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?view=discover');
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
   await page.setViewportSize({ width: 1000, height: 1400 });
