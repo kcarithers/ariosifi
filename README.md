@@ -23,3 +23,20 @@ Bucket `ariosifi`. Put credentials in `.env.local` at the repo root (gitignored)
 `R2_ACCOUNT_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
 `node web/scripts/r2-sync.mjs` uploads `catalog.json` and `media/**` under `spike/` (skips unchanged files; `--list`, `--dry-run`).
 Public URL: https://pub-d2fa6d1c290d40c29ca5098107e19ef1.r2.dev. The app reads it through a same-origin path `/r2/...` (Vite proxy in dev, `web/vercel.json` rewrite in production), so the bucket needs no CORS rule. Rewrite caching is turned off for `/r2/*` because Vercel's cache ignores `Range` headers and would serve every audio request the same cached slice. `npm run dev:r2` / `npm run build:r2` use it.
+
+## Catalog QA
+
+Run from `web/`. They work on the live catalog (`media/catalog.json`) unless `--catalog=` says otherwise; upload changes with `node scripts/r2-sync.mjs`.
+
+```sh
+node scripts/catalog.mjs validate              # errors and warnings; exits 1 on errors
+node scripts/catalog.mjs coverage              # energy × attention grid per station (--by=genre)
+node scripts/catalog.mjs quarantine <id> --note="hum at 1:20"
+node scripts/catalog.mjs approve <id>
+node scripts/catalog.mjs unpublish <id>        # take down; the record stays so favorites resolve
+node scripts/catalog.mjs republish <id>
+```
+
+## Soak test
+
+`SOAK_MINUTES=480 npx playwright test soak --trace off` plays for eight hours with four layers, skips, station changes, hidden-tab periods and network drops, then writes `test-results/soak-report.json`. Without `SOAK_MINUTES` it is skipped. Set `PW_CHROMIUM=/path/to/chrome` where Chrome isn't installed.
