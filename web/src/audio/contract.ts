@@ -60,6 +60,8 @@ export interface PlaybackEngine {
    * background, so the native engine also keeps its own short upcoming queue (setUpcoming).
    */
   nextProvider: (() => Track | null) | null;
+  /** True while skip() is asking the provider for a track (so Repeat can tell a skip from a track ending). */
+  skipping?: boolean;
   /** Native only: ordered upcoming tracks the engine may play without asking JavaScript. */
   setUpcoming?(tracks: Track[]): void;
 

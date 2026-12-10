@@ -232,9 +232,9 @@ body.stage-open { overflow: hidden; }
 .st-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 0; }
 .st-seek::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 0; }
 .st-seek:disabled::-webkit-slider-thumb { background: #7b8a86; }
-/* play sits in the middle: seven equal places, the first left empty to balance Likes on the right */
+/* play sits in the middle: seven equal places, Repeat at one end and Likes at the other */
 .st-controls { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; justify-items: center; align-items: center; width: min(430px, 100%); justify-self: center; }
-.st-controls .st-shall { grid-column: 2; }
+
 .st-controls button.icon.primary { width: 56px; height: 56px; }
 @media (max-width: 400px) { #stage .st-controls .icon:not(.primary):not(.st-shf) { width: 42px; height: 42px; } #stage .st-controls .st-shf { width: 48px; } }
 #stage .st-controls .st-shf { width: 52px; height: 46px; border-radius: 999px; display: flex; flex-direction: column; gap: 0; align-items: center; justify-content: center; text-shadow: none; }

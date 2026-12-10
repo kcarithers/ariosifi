@@ -313,6 +313,20 @@ test('Full screen: Radio, Flow, Mixer and Scene open as sheets, change only thei
   expect(await A(page, 'sw.favs.data.stations.length')).toBe(1);
   await page.click('#stage .st-sheet-x');
 
+  // Repeat: when the track ends the same one comes round again, but Next still moves on.
+  await page.click('#stage .st-shall');
+  await page.waitForTimeout(4000);
+  const looping = await current(page);
+  await page.mouse.move(300, 300); // the controls rest after a few idle seconds
+  await page.mouse.move(320, 320);
+  await page.click('#stage .st-rep');
+  await expect(page.locator('#stage .st-rep')).toHaveAttribute('aria-pressed', 'true');
+  expect(await A(page, 'sw.engine.nextProvider()?.id')).toBe(looping);
+  await page.click('#stage .st-next');
+  await page.waitForFunction((id) => (window as any).__ariosifi.engine.current?.id !== id, looping, { timeout: 15000 });
+  await page.click('#stage .st-rep');
+  await expect(page.locator('#stage .st-rep')).toHaveAttribute('aria-pressed', 'false');
+
   // What plays can be switched without leaving, and leaving hands every control back to the page.
   await page.click('#stage .st-modes [data-mode="music"]');
   expect(await A(page, 'sw.saved.mode')).toBe('music');

@@ -58,6 +58,9 @@ export interface StageOptions {
   onShuffleAll: () => void;
   onShuffleStation: () => void;
   onShuffleLikes: () => void;
+  /** Repeat the playing track when it ends (a skip still moves on). */
+  onRepeat: () => void;
+  isRepeat: () => boolean;
   /** "Not for me": ask, then skip the track and never play it again. */
   onNope: () => void;
   /** Which shuffle is on: every station, the playing station, the liked tracks, or another kind of choice. */
@@ -143,6 +146,7 @@ export class Stage {
           <div class="st-pos"><span class="st-time">0:00</span><input class="st-seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Position in track" disabled><span class="st-dur">0:00</span></div>
         </div>
         <div class="st-controls">
+          <button class="icon st-shf st-rep" aria-pressed="false" aria-label="Repeat this track">${line('<path d="M17 3l3 3-3 3"/><path d="M20 6H8a4 4 0 0 0-4 4v1"/><path d="M7 21l-3-3 3-3"/><path d="M4 18h12a4 4 0 0 0 4-4v-1"/>')}<small>Repeat</small></button>
           <button class="icon st-shf st-shall" aria-pressed="false" aria-label="Shuffle every station">${SHUF}<small>All</small></button>
           <button class="icon st-prev" aria-label="Back" title="Back">${ICON.prev}</button>
           <button class="icon primary st-play" aria-label="Play" title="Play">${ICON.play}</button>
@@ -171,7 +175,7 @@ export class Stage {
       <div class="st-minbar" hidden><div class="st-min-t"><b class="st-min-title"></b><span class="st-min-sub hint"></span></div><button class="icon primary st-min-play" aria-label="Play">${ICON.play}</button><button class="st-min-all" aria-label="Show all the buttons">Controls</button></div>
       <p class="st-immhint" hidden>Touch anywhere for controls</p>`;
     const q = (s: string) => r.querySelector(s) as HTMLElement;
-    for (const k of ['bg', 'scene', 'viz', 'ui', 'exit', 'clock', 'np', 'title', 'sub', 'play', 'prev', 'next', 'fav', 'nope', 'seek', 'time', 'dur', 'shall', 'shstn', 'shfav', 'hint', 'modes', 'view', 'viewmenu', 'bar', 'sheet', 'sheet-title', 'sheet-x', 'tall', 'lent', 'radio-own', 'scene-own', 'search', 'now-title', 'now-sub', 'now-play', 'now-prev', 'now-next', 'minbar', 'min-title', 'min-sub', 'min-play', 'min-all', 'immhint', 'viewseg'])
+    for (const k of ['bg', 'scene', 'viz', 'ui', 'exit', 'clock', 'np', 'title', 'sub', 'play', 'prev', 'next', 'fav', 'nope', 'rep', 'seek', 'time', 'dur', 'shall', 'shstn', 'shfav', 'hint', 'modes', 'view', 'viewmenu', 'bar', 'sheet', 'sheet-title', 'sheet-x', 'tall', 'lent', 'radio-own', 'scene-own', 'search', 'now-title', 'now-sub', 'now-play', 'now-prev', 'now-next', 'minbar', 'min-title', 'min-sub', 'min-play', 'min-all', 'immhint', 'viewseg'])
       this.el[k] = q(`.st-${k}`);
     this.viz = new Visualizer(this.el.viz as HTMLCanvasElement, o.feed);
     this.scene = new SceneView(this.el.scene as HTMLCanvasElement);
@@ -187,6 +191,10 @@ export class Stage {
     this.el.nope.addEventListener('click', () => o.onNope());
     this.el.shfav.addEventListener('click', () => {
       o.onShuffleLikes();
+      this.update();
+    });
+    this.el.rep.addEventListener('click', () => {
+      o.onRepeat();
       this.update();
     });
     this.el.shall.addEventListener('click', () => {
@@ -438,6 +446,7 @@ export class Stage {
     (this.el.nope as HTMLButtonElement).disabled = !np;
     const sh = this.o.shuffle();
     this.el.shall.setAttribute('aria-pressed', String(sh === 'all'));
+    this.el.rep.setAttribute('aria-pressed', String(this.o.isRepeat()));
     this.el.shstn.setAttribute('aria-pressed', String(sh === 'station'));
     this.el.shfav.setAttribute('aria-pressed', String(sh === 'likes'));
     const m = this.o.mode();
