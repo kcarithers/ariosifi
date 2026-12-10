@@ -293,6 +293,26 @@ test('Full screen: Radio, Flow, Mixer and Scene open as sheets, change only thei
   await page.click('#stage .st-shstn'); // back to the station that is playing
   expect(await A(page, 'sw.saved.filters.stations')).not.toBe('');
 
+  // "Not for me" asks first: Cancel changes nothing; OK stops the track and it is never picked again.
+  await page.click('#stage .st-shall');
+  await page.waitForTimeout(4000); // let the switch settle on one track
+  const turnedDown = await current(page);
+  await page.click('#stage .st-nope');
+  await expect(page.locator('#confirm')).toBeVisible();
+  await page.click('#confirm-cancel');
+  expect(await A(page, 'sw.favs.data.blocked.length')).toBe(0);
+  expect(await current(page)).toBe(turnedDown);
+  await page.click('#stage .st-nope');
+  await page.click('#confirm-ok');
+  await page.waitForFunction((id) => (window as any).__ariosifi.engine.current?.id !== id, turnedDown, { timeout: 15000 });
+  expect(await A(page, 'sw.favs.data.blocked')).toContain(turnedDown);
+  expect(await A(page, `sw.pickNext()?.id !== ${JSON.stringify(turnedDown)}`)).toBe(true);
+  // A station can be saved from the Radio sheet without leaving full screen.
+  await page.click('#stage .st-bar [data-sheet="radio"]');
+  await page.click('#stage .st-sheet [data-fav-station]');
+  expect(await A(page, 'sw.favs.data.stations.length')).toBe(1);
+  await page.click('#stage .st-sheet-x');
+
   // What plays can be switched without leaving, and leaving hands every control back to the page.
   await page.click('#stage .st-modes [data-mode="music"]');
   expect(await A(page, 'sw.saved.mode')).toBe('music');

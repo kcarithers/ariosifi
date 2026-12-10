@@ -6,19 +6,21 @@ export interface FavoritesData {
   v: 1;
   tracks: string[];
   stations: string[];
+  /** Tracks marked "not for me": the radio never picks them. */
+  blocked: string[];
 }
 
-export type FavKind = 'tracks' | 'stations';
+export type FavKind = 'tracks' | 'stations' | 'blocked';
 
 export const FAV_KEY = 'ariosifi.favorites.v1';
 
 export function parseFavorites(raw: string | null): FavoritesData {
-  const empty: FavoritesData = { v: 1, tracks: [], stations: [] };
+  const empty: FavoritesData = { v: 1, tracks: [], stations: [], blocked: [] };
   try {
     const d = JSON.parse(raw || 'null');
     if (d?.v !== 1) return empty;
     const ids = (x: unknown) => (Array.isArray(x) ? [...new Set(x.filter((i) => typeof i === 'string'))] : []);
-    return { v: 1, tracks: ids(d.tracks), stations: ids(d.stations) }; // a short-lived "blocked" list is dropped here
+    return { v: 1, tracks: ids(d.tracks), stations: ids(d.stations), blocked: ids(d.blocked) };
   } catch {
     return empty;
   }
@@ -37,6 +39,14 @@ export class Favorites {
   }
 
   /** Add or remove; returns the new state. */
+  /** "Not for me": block a track and take it out of the favorites. */
+  block(id: string) {
+    if (!this.data.blocked.includes(id)) this.data.blocked.unshift(id);
+    const i = this.data.tracks.indexOf(id);
+    if (i >= 0) this.data.tracks.splice(i, 1);
+    this.save();
+  }
+
   toggle(kind: FavKind, id: string): boolean {
     const list = this.data[kind];
     const i = list.indexOf(id);
