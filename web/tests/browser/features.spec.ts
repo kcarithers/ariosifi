@@ -269,6 +269,28 @@ test('Full screen: Radio, Flow, Mixer and Scene open as sheets, change only thei
   await page.mouse.click(120, 300);
   await expect(page.locator('#stage .st-bar')).toBeVisible();
 
+  // The song bar: position, shuffle all and shuffle station, and "not for me".
+  await expect(page.locator('#stage .st-seek')).toBeEnabled();
+  await expect(page.locator('#stage .st-dur')).not.toHaveText('0:00');
+  await expect(page.locator('#stage .st-shstn')).toHaveAttribute('aria-pressed', 'true'); // Ancient Kingdoms was chosen above
+  await page.click('#stage .st-shall');
+  await expect(page.locator('#stage .st-shall')).toHaveAttribute('aria-pressed', 'true');
+  expect(await A(page, 'sw.saved.filters.stations')).toBe('');
+  await page.waitForFunction(() => (window as any).__ariosifi.engine.current, null, { timeout: 15000 });
+  await page.waitForTimeout(1500);
+  const turnedDown = await current(page);
+  await page.click('#stage .st-nope');
+  await page.waitForFunction((id) => (window as any).__ariosifi.engine.current?.id !== id, turnedDown, { timeout: 15000 });
+  expect(await A(page, 'sw.favs.data.blocked')).toContain(turnedDown);
+  expect(await A(page, `sw.pickNext()?.id !== ${JSON.stringify(turnedDown)}`)).toBe(true);
+  for (let i = 0; i < 12; i++) {
+    await page.click('#stage .st-next');
+    await page.waitForTimeout(350);
+    expect(await current(page)).not.toBe(turnedDown);
+  }
+  await page.click('#stage .st-shstn'); // back to the station that is playing
+  expect(await A(page, 'sw.saved.filters.stations')).not.toBe('');
+
   // What plays can be switched without leaving, and leaving hands every control back to the page.
   await page.click('#stage .st-modes [data-mode="music"]');
   expect(await A(page, 'sw.saved.mode')).toBe('music');
@@ -277,4 +299,8 @@ test('Full screen: Radio, Flow, Mixer and Scene open as sheets, change only thei
   await expect(page.locator('#view-discover #flowmap')).toHaveCount(1);
   await expect(page.locator('#view-home #favs-block')).toHaveCount(1);
   await expect(page.locator('main > #view-mixer, main > #view-scenes')).toHaveCount(2);
+  // Favorites lists what was turned down, with a way back.
+  await page.click('.views [data-view="home"]');
+  await page.click('#home-favs [data-unblock]');
+  expect(await A(page, 'sw.favs.data.blocked.length')).toBe(0);
 });

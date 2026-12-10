@@ -54,6 +54,13 @@ export interface StageOptions {
   onSheet: (name: SheetName | null, body: HTMLElement) => void;
   onFavorite: () => void;
   isFavorite: () => boolean;
+  /** "Not for me": skip the track and never play it again. */
+  onNope: () => void;
+  onSeek: (time: number) => void;
+  onShuffleAll: () => void;
+  onShuffleStation: () => void;
+  /** Which shuffle is on: every station, the playing station, or another kind of choice. */
+  shuffle: () => 'all' | 'station' | 'other';
 }
 
 export type SheetName = 'radio' | 'flow' | 'mixer' | 'scene';
@@ -74,6 +81,11 @@ const VIEWS: [StageView, string][] = [
   ['min', 'Minimal'],
   ['imm', 'Immersive'],
 ];
+const SHUF = '<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.500c4 0 6 10 10.500 10H21M3 17h3.500c1.700 0 3-1.700 4.200-3.800M13.500 10.200C14.500 8.400 15.600 7 17 7h4"/><path d="m18.500 4.500 2.500 2.500-2.500 2.500M18.500 14.500 21 17l-2.500 2.500"/></svg>';
+const fmt = (sec: number) => {
+  const s = Math.max(0, Math.floor(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
 const line = (d: string) => `<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
 export const IDLE_MS = 4000;
@@ -121,12 +133,20 @@ export class Stage {
           <button class="icon st-view" aria-label="Display: all buttons, minimal or immersive" aria-haspopup="menu" title="Display">${line('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')}</button>
         </div>
         <p class="st-clock" aria-hidden="true"></p>
-        <div class="st-np"><p class="st-title"></p><p class="st-sub"></p></div>
+        <div class="st-np">
+          <div class="st-song">
+            <button class="icon st-fav" aria-label="Favorite this track" aria-pressed="false" title="Favorite">♡</button>
+            <button class="icon st-nope" aria-label="Not for me: skip this track and never play it again" title="Not for me">${line('<circle cx="12" cy="12" r="8.5"/><path d="m6 18 12-12"/>')}</button>
+            <div class="st-song-t"><p class="st-title"></p><p class="st-sub"></p></div>
+          </div>
+          <div class="st-pos"><span class="st-time">0:00</span><input class="st-seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Position in track" disabled><span class="st-dur">0:00</span></div>
+        </div>
         <div class="st-controls">
+          <button class="icon st-shf st-shall" aria-pressed="false" aria-label="Shuffle every station">${SHUF}<small>All</small></button>
           <button class="icon st-prev" aria-label="Back" title="Back">${ICON.prev}</button>
           <button class="icon primary st-play" aria-label="Play" title="Play">${ICON.play}</button>
           <button class="icon st-next" aria-label="Next" title="Next">${ICON.next}</button>
-          <button class="icon st-fav" aria-label="Favorite this track" aria-pressed="false" title="Favorite">♡</button>
+          <button class="icon st-shf st-shstn" aria-pressed="false" aria-label="Shuffle this station">${SHUF}<small>Station</small></button>
         </div>
       </div>
       <section class="st-sheet" hidden>
@@ -149,7 +169,7 @@ export class Stage {
       <div class="st-minbar" hidden><div class="st-min-t"><b class="st-min-title"></b><span class="st-min-sub hint"></span></div><button class="icon primary st-min-play" aria-label="Play">${ICON.play}</button><button class="st-min-all" aria-label="Show all the buttons">Controls</button></div>
       <p class="st-immhint" hidden>Touch anywhere for controls</p>`;
     const q = (s: string) => r.querySelector(s) as HTMLElement;
-    for (const k of ['bg', 'scene', 'viz', 'ui', 'exit', 'clock', 'np', 'title', 'sub', 'play', 'prev', 'next', 'fav', 'hint', 'modes', 'view', 'viewmenu', 'bar', 'sheet', 'sheet-title', 'sheet-x', 'tall', 'lent', 'radio-own', 'scene-own', 'search', 'now-title', 'now-sub', 'now-play', 'now-prev', 'now-next', 'minbar', 'min-title', 'min-sub', 'min-play', 'min-all', 'immhint', 'viewseg'])
+    for (const k of ['bg', 'scene', 'viz', 'ui', 'exit', 'clock', 'np', 'title', 'sub', 'play', 'prev', 'next', 'fav', 'nope', 'seek', 'time', 'dur', 'shall', 'shstn', 'hint', 'modes', 'view', 'viewmenu', 'bar', 'sheet', 'sheet-title', 'sheet-x', 'tall', 'lent', 'radio-own', 'scene-own', 'search', 'now-title', 'now-sub', 'now-play', 'now-prev', 'now-next', 'minbar', 'min-title', 'min-sub', 'min-play', 'min-all', 'immhint', 'viewseg'])
       this.el[k] = q(`.st-${k}`);
     this.viz = new Visualizer(this.el.viz as HTMLCanvasElement, o.feed);
     this.scene = new SceneView(this.el.scene as HTMLCanvasElement);
@@ -161,6 +181,25 @@ export class Stage {
     this.el.fav.addEventListener('click', () => {
       o.onFavorite();
       this.update();
+    });
+    this.el.nope.addEventListener('click', () => o.onNope());
+    this.el.shall.addEventListener('click', () => {
+      o.onShuffleAll();
+      this.update();
+    });
+    this.el.shstn.addEventListener('click', () => {
+      o.onShuffleStation();
+      this.update();
+    });
+    const seek = this.el.seek as HTMLInputElement;
+    seek.addEventListener('input', () => {
+      this.seeking = true;
+      this.el.time.textContent = fmt(+seek.value);
+      seek.style.setProperty('--fill', `${(100 * +seek.value) / (+seek.max || 1)}%`);
+    });
+    seek.addEventListener('change', () => {
+      this.seeking = false;
+      o.onSeek(+seek.value);
     });
     this.el.modes.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-mode]');
@@ -228,6 +267,20 @@ export class Stage {
   private scene: SceneView;
   sheet: SheetName | null = null;
   view: StageView = 'all';
+  private seeking = false;
+
+  /** The position bar: called by the page a few times a second while full screen is open. */
+  setPosition(time: number, duration: number, canSeek: boolean) {
+    const seek = this.el.seek as HTMLInputElement;
+    seek.max = String(duration || 0);
+    seek.disabled = !canSeek;
+    if (!this.seeking) {
+      seek.value = String(time);
+      this.el.time.textContent = fmt(time);
+      seek.style.setProperty('--fill', duration ? `${(100 * time) / duration}%` : '0%');
+    }
+    this.el.dur.textContent = fmt(duration);
+  }
 
   /** Open one sheet (or none). The page lends its own controls, so there is one of each and nothing resets. */
   setSheet(name: SheetName | null) {
@@ -377,6 +430,10 @@ export class Stage {
     this.el.fav.textContent = fav ? '♥' : '♡';
     this.el.fav.setAttribute('aria-pressed', String(fav));
     (this.el.fav as HTMLButtonElement).disabled = !np;
+    (this.el.nope as HTMLButtonElement).disabled = !np;
+    const sh = this.o.shuffle();
+    this.el.shall.setAttribute('aria-pressed', String(sh === 'all'));
+    this.el.shstn.setAttribute('aria-pressed', String(sh === 'station'));
     const m = this.o.mode();
     for (const x of this.el.modes.querySelectorAll<HTMLElement>('[data-mode]')) x.setAttribute('aria-pressed', String(x.dataset.mode === m));
   }
