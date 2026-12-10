@@ -153,14 +153,18 @@ test('Full screen: visualizer reacts, controls hide when idle and return, Audio 
   await page.mouse.move(220, 210);
   await expect(page.locator('#stage')).not.toHaveClass(/idle/);
 
+  // The picture choices live in the Scene sheet, inside full screen.
+  await page.click('#stage [data-sheet="scene"]');
   for (const v of ['visualizer', 'minimal']) {
-    await page.selectOption('#stage .st-mode', v);
+    await page.selectOption('#stage #sc-mode', v);
     await expect(page.locator('#stage')).toHaveAttribute('data-mode', v);
   }
-  await page.selectOption('#stage .st-mode', 'audio');
+  await page.selectOption('#stage #sc-mode', 'audio');
   await expect(page.locator('#stage .st-viz')).toBeHidden();
   expect(await A(page, 'sw.saved.stage.mode')).toBe('audio');
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape'); // closes the sheet
+  await expect(page.locator('#stage .st-sheet')).toBeHidden();
+  await page.keyboard.press('Escape'); // leaves full screen
   await expect(page.locator('#stage')).toBeHidden();
   expect(await current(page)).not.toBeNull(); // music never stopped
 });
@@ -214,6 +218,63 @@ test('Scenes are drawn pictures: cards get thumbnails and full screen paints and
   await page.waitForTimeout(600);
   const b = await sample();
   expect(b.sum).not.toBe(a.sum); // rain and window lights move
-  await page.selectOption('#stage .st-mode', 'minimal');
+  await page.click('#stage [data-sheet="scene"]');
+  await page.selectOption('#stage #sc-mode', 'minimal');
   await expect(canvas).toBeHidden();
+});
+
+test('Full screen: Radio, Flow, Mixer and Scene open as sheets, change only their own layer, and give the page its controls back', async ({ page }) => {
+  await page.goto('/');
+  await page.click('#play');
+  await waitPlaying(page);
+  await page.waitForTimeout(1200);
+  const starts = await A(page, 'sw.engine.snapshot().layers[0].startCount');
+  await page.click('#fullscreen');
+  const first = await current(page);
+
+  // Flow: the whole map, inside full screen.
+  await page.click('#stage [data-sheet="flow"]');
+  await expect(page.locator('#stage .fm-plot')).toBeVisible();
+  await expect(page.locator('#stage .fm-xs')).toBeVisible();
+  // Mixer: the same sliders the page has (one of each control).
+  await page.click('#stage [data-sheet="mixer"]');
+  await expect(page.locator('#stage #vol-music')).toBeVisible();
+  await expect(page.locator('#stage .fm-plot')).toHaveCount(0);
+  // Scene: a new picture changes nothing you hear.
+  await page.click('#stage [data-sheet="scene"]');
+  await page.click('#stage [data-scene="midnight-studio"]');
+  expect(await A(page, 'sw.saved.scene')).toBe('midnight-studio');
+  expect(await current(page)).toBe(first);
+  // Radio: search narrows the list, and a station can be chosen without leaving.
+  await page.click('#stage [data-sheet="radio"]');
+  await expect(page.locator('#stage .st-now-title')).not.toHaveText('Nothing playing');
+  await page.fill('#stage .st-search', 'ancient');
+  await expect(page.locator('#stage .chip[data-facet="stations"]:visible')).toHaveCount(1);
+  await page.click('#stage .chip[data-facet="stations"][data-value="ancient-kingdoms"]');
+  await page.click('#confirm-ok');
+  await page.waitForFunction(() => (window as any).__ariosifi.engine.current?.station === 'ancient-kingdoms', null, { timeout: 15000 });
+  expect(await A(page, 'sw.engine.snapshot().layers[0].startCount')).toBe(starts); // background sound never restarted
+  expect(await A(page, 'sw.saved.scene')).toBe('midnight-studio');
+
+  // Display: Minimal is one slim bar, Immersive only the picture; a touch brings the buttons back.
+  await page.click('#stage [data-sheet="radio"]'); // close the sheet
+  await page.click('#stage .st-view');
+  await page.click('#stage .st-viewmenu [data-view="min"]');
+  await expect(page.locator('#stage .st-minbar')).toBeVisible();
+  await expect(page.locator('#stage .st-bar')).toBeHidden();
+  await page.click('#stage .st-min-all');
+  await page.click('#stage .st-view');
+  await page.click('#stage .st-viewmenu [data-view="imm"]');
+  await expect(page.locator('#stage .st-ui')).toBeHidden();
+  await page.mouse.click(120, 300);
+  await expect(page.locator('#stage .st-bar')).toBeVisible();
+
+  // What plays can be switched without leaving, and leaving hands every control back to the page.
+  await page.click('#stage .st-modes [data-mode="music"]');
+  expect(await A(page, 'sw.saved.mode')).toBe('music');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#stage')).toBeHidden();
+  await expect(page.locator('#view-discover #flowmap')).toHaveCount(1);
+  await expect(page.locator('#view-home #favs-block')).toHaveCount(1);
+  await expect(page.locator('main > #view-mixer, main > #view-scenes')).toHaveCount(2);
 });

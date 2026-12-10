@@ -58,8 +58,10 @@
         </section>
         <h2>Stations</h2>
         <div id="home-stations" class="cards"></div>
-        <h2>Favorites</h2>
-        <div id="home-favs"></div>
+        <div id="favs-block">
+          <h2>Favorites</h2>
+          <div id="home-favs"></div>
+        </div>
         <p class="explore"><button id="go-discover">Explore by genre, mood and more</button> <button id="go-scenes">Choose a scene</button></p>
       </section>
       <section id="view-discover" data-view="discover" class="discover" aria-labelledby="dc-h">
@@ -100,7 +102,7 @@
         <p class="hint">Picking a scene changes only what you see. Your music and sounds stay as they are. Use "Load complete" to also bring in its sounds.</p>
         <div class="scene-bar">
           <button id="open-stage" class="primary">Open full screen</button>
-          <label>Display <select id="sc-mode"></select></label>
+          <label>Picture <select id="sc-mode"></select></label>
           <label>Visualizer <select id="sc-viz"></select></label>
           <label class="st-check"><input type="checkbox" id="sc-clock"> Clock</label>
           <label class="st-check"><input type="checkbox" id="sc-np"> Now playing</label>
