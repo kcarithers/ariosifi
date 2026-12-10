@@ -3,7 +3,7 @@ import { MAX_LAYERS, type Mode, type PlaybackEngine } from './audio/contract';
 import { createEngine } from './audio/create';
 import { facet, loadCatalog, type Catalog, type Environment, type Preset, type Track } from './catalog';
 import { LatestCommit } from './flow/latest';
-import { distance, eligible, ENERGY_BANDS, energyBand, isPlayable, matchesFilters, nearCount, rank, type HardFilters, type MapPoint } from './flow/map';
+import { distance, eligible, ENERGY_BANDS, energyBand, isPlayable, matchesFilters, nearCount, rank, setBlocked, type HardFilters, type MapPoint } from './flow/map';
 import { FlowMap } from './ui/flowmap';
 import { useNativeEngineIfAvailable } from './audio/native';
 import { Favorites } from './state/favorites';
@@ -94,6 +94,7 @@ async function main() {
     }
   };
   const favs = new Favorites();
+  setBlocked(favs.data.blocked);
   let catalog: Catalog;
   try {
     catalog = await loadCatalog();
@@ -592,7 +593,10 @@ async function main() {
         .map((o) => {
           const n = countFor(tab, o.v);
           const t = o.title ? ` title="${esc(o.title)}"` : '';
-          return `<button class="chip${cur === o.v ? ' active' : ''}${n ? '' : ' none'}" data-facet="${tab}" data-value="${esc(o.v)}" aria-pressed="${cur === o.v}"${t}>${esc(o.l)} <span class="count" aria-label="${n} tracks">${n}</span></button>`;
+          const chip = `<button class="chip${cur === o.v ? ' active' : ''}${n ? '' : ' none'}" data-facet="${tab}" data-value="${esc(o.v)}" aria-pressed="${cur === o.v}"${t}>${esc(o.l)} <span class="count" aria-label="${n} tracks">${n}</span></button>`;
+          if (tab !== 'stations') return chip;
+          const fav = favs.has('stations', o.v); // a station can be saved from the list, so full screen can do it too
+          return `<span class="chip-pair">${chip}<button class="chip-fav" data-fav-station="${esc(o.v)}" aria-pressed="${fav}" aria-label="${fav ? 'Remove' : 'Add'} ${esc(o.l)} ${fav ? 'from' : 'to'} favorites" title="Favorite">${fav ? '♥' : '♡'}</button></span>`;
         })
         .join('');
     stationInfo();
@@ -606,17 +610,31 @@ async function main() {
   // Picking a Discover option (or a station card on Home) asks first, then switches straight away on OK.
   const dlg = $<HTMLDialogElement>('#confirm');
   let pending: { k: Facet; v: string } | null = null;
+  let pendingDo: (() => void) | null = null; // any other question the same dialog asks
+  const askFirst = (msg: string, yes: () => void) => {
+    pending = null;
+    pendingDo = yes;
+    $('#confirm-msg').textContent = msg;
+    dlg.showModal();
+  };
   const askSwitch = (k: Facet, v: string) => {
     if (saved.filters[k] === v && FACETS.every((f) => f === k || !saved.filters[f]) && engine?.current && !engine.paused) {
       status(`Already playing ${choiceLabel(k, v)}.`, 'info');
       return;
     }
     pending = { k, v };
+    pendingDo = null;
     $('#confirm-msg').textContent =
       k === 'favorites' ? 'Play your favorite tracks?' : (k === 'stations' || k === 'environments') && v ? `Switch to ${choiceLabel(k, v)}?` : `Switch to ${choiceLabel(k, v)} music?`;
     dlg.showModal();
   };
   chipsEl.addEventListener('click', (ev) => {
+    const fv = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-fav-station]');
+    if (fv) {
+      const on = favs.toggle('stations', fv.dataset.favStation!);
+      status(on ? `Saved ${stationName(fv.dataset.favStation!)} to favorites.` : `Removed ${stationName(fv.dataset.favStation!)} from favorites.`, 'info');
+      return;
+    }
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-facet]');
     if (!b) return;
     askSwitch(b.dataset.facet as Facet, b.dataset.value ?? '');
@@ -626,8 +644,11 @@ async function main() {
     ev.preventDefault();
     dlg.close('ok');
     const p = pending;
+    const d = pendingDo;
     pending = null;
-    if (p) void switchNow(p.k, p.v);
+    pendingDo = null;
+    if (d) d();
+    else if (p) void switchNow(p.k, p.v);
   });
   dlg.addEventListener('close', () => {
     pending = null;
@@ -832,8 +853,14 @@ async function main() {
     const tracks = favs.data.tracks.map((id) => trackOf(id)).filter((t): t is Track => !!t && isPlayable(t));
     const gone = favs.data.tracks.length - tracks.length;
     const stations = favs.data.stations.filter((id) => catalog.stations.some((s) => s.id === id && s.status === 'live'));
+    const blockedT = favs.data.blocked.map((id) => trackOf(id)).filter((t): t is Track => !!t);
+    const blockedHtml = blockedT.length
+      ? `<h2>Not for me</h2><p class="hint">These tracks are skipped everywhere.</p><ul class="fav-list">${blockedT
+          .map((t) => `<li><span>${esc(t.title)}</span> <span class="hint">${esc(stationName(t.station))}</span> <button class="small" data-unblock="${esc(t.id)}">Bring back</button></li>`)
+          .join('')}</ul>`
+      : '';
     if (!tracks.length && !stations.length && !gone) {
-      el.innerHTML = '<p class="hint">Tap ♡ in the player to save a track you like, or ♡ on a station card. They show up here.</p>';
+      el.innerHTML = '<p class="hint">Tap ♡ in the player to save a track you like, or ♡ on a station card. They show up here.</p>' + blockedHtml;
       return;
     }
     el.innerHTML =
@@ -847,11 +874,18 @@ async function main() {
             )
             .join('')}</ul>`
         : '') +
-      (gone ? `<p class="hint">${gone} saved track${gone === 1 ? ' is' : 's are'} no longer available.</p>` : '');
+      (gone ? `<p class="hint">${gone} saved track${gone === 1 ? ' is' : 's are'} no longer available.</p>` : '') +
+      blockedHtml;
   }
   $('#home-favs').addEventListener('click', async (ev) => {
     const t = ev.target as HTMLElement;
     if (t.closest('#fav-play')) return askSwitch('favorites', 'tracks');
+    const ub = t.closest<HTMLButtonElement>('[data-unblock]');
+    if (ub) {
+      favs.toggle('blocked', ub.dataset.unblock!);
+      status('Back on the radio.', 'info');
+      return;
+    }
     const un = t.closest<HTMLButtonElement>('[data-unfav-track]');
     if (un) {
       favs.toggle('tracks', un.dataset.unfavTrack!);
@@ -877,6 +911,7 @@ async function main() {
     const b = $<HTMLButtonElement>('#fav-track');
     const t = engine?.current;
     b.disabled = !t;
+    $<HTMLButtonElement>('#nope-track').disabled = !t;
     const on = !!t && favs.has('tracks', t.id);
     b.textContent = on ? '♥' : '♡';
     b.setAttribute('aria-pressed', String(on));
@@ -902,7 +937,24 @@ async function main() {
     const on = favs.toggle('tracks', t.id);
     status(on ? `Saved "${t.title}" to favorites.` : `Removed "${t.title}" from favorites.`, 'info');
   });
+  // "Not for me" asks first. On yes the track stops now and is never picked again; Favorites lists it with a way back.
+  const nopeTrack = () => {
+    const t = engine?.current;
+    if (!t) return;
+    askFirst(`Never play "${t.title}" again? You can bring it back under Favorites.`, () => {
+      favs.block(t.id);
+      status(`"${t.title}" will not play again. Bring it back under Favorites.`, 'info');
+      engine?.setUpcoming?.(upcomingList(5));
+      if (engine?.current?.id !== t.id) return;
+      const n = pickNext();
+      if (n && n.id !== t.id) void engine!.transitionTo(n);
+    });
+  };
+  $('#nope-track').addEventListener('click', nopeTrack);
   favs.onChange(() => {
+    setBlocked(favs.data.blocked);
+    engine?.setUpcoming?.(upcomingList(5));
+    if (saved.tab !== 'flow') renderDiscover();
     renderFavButton();
     renderFavs();
     renderStations();
@@ -947,6 +999,7 @@ async function main() {
     onShuffleAll: () => shuffleAll(),
     onShuffleStation: () => shuffleStation(),
     onShuffleLikes: () => shuffleLikes(),
+    onNope: () => nopeTrack(),
     shuffle: () => shuffleState(),
     isFavorite: () => $('#fav-track').getAttribute('aria-pressed') === 'true',
     onSheet: (name, body) => {

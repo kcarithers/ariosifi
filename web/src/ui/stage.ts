@@ -58,6 +58,8 @@ export interface StageOptions {
   onShuffleAll: () => void;
   onShuffleStation: () => void;
   onShuffleLikes: () => void;
+  /** "Not for me": ask, then skip the track and never play it again. */
+  onNope: () => void;
   /** Which shuffle is on: every station, the playing station, the liked tracks, or another kind of choice. */
   shuffle: () => 'all' | 'station' | 'likes' | 'other';
 }
@@ -136,6 +138,7 @@ export class Stage {
           <div class="st-song">
             <button class="icon st-fav" aria-label="Favorite this track" aria-pressed="false" title="Favorite">♡</button>
             <div class="st-song-t"><p class="st-title"></p><p class="st-sub"></p></div>
+            <button class="icon st-nope" aria-label="Not for me: never play this track again (asks first)" title="Not for me">${line('<circle cx="12" cy="12" r="8.5"/><path d="m6 18 12-12"/>')}</button>
           </div>
           <div class="st-pos"><span class="st-time">0:00</span><input class="st-seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Position in track" disabled><span class="st-dur">0:00</span></div>
         </div>
@@ -168,7 +171,7 @@ export class Stage {
       <div class="st-minbar" hidden><div class="st-min-t"><b class="st-min-title"></b><span class="st-min-sub hint"></span></div><button class="icon primary st-min-play" aria-label="Play">${ICON.play}</button><button class="st-min-all" aria-label="Show all the buttons">Controls</button></div>
       <p class="st-immhint" hidden>Touch anywhere for controls</p>`;
     const q = (s: string) => r.querySelector(s) as HTMLElement;
-    for (const k of ['bg', 'scene', 'viz', 'ui', 'exit', 'clock', 'np', 'title', 'sub', 'play', 'prev', 'next', 'fav', 'seek', 'time', 'dur', 'shall', 'shstn', 'shfav', 'hint', 'modes', 'view', 'viewmenu', 'bar', 'sheet', 'sheet-title', 'sheet-x', 'tall', 'lent', 'radio-own', 'scene-own', 'search', 'now-title', 'now-sub', 'now-play', 'now-prev', 'now-next', 'minbar', 'min-title', 'min-sub', 'min-play', 'min-all', 'immhint', 'viewseg'])
+    for (const k of ['bg', 'scene', 'viz', 'ui', 'exit', 'clock', 'np', 'title', 'sub', 'play', 'prev', 'next', 'fav', 'nope', 'seek', 'time', 'dur', 'shall', 'shstn', 'shfav', 'hint', 'modes', 'view', 'viewmenu', 'bar', 'sheet', 'sheet-title', 'sheet-x', 'tall', 'lent', 'radio-own', 'scene-own', 'search', 'now-title', 'now-sub', 'now-play', 'now-prev', 'now-next', 'minbar', 'min-title', 'min-sub', 'min-play', 'min-all', 'immhint', 'viewseg'])
       this.el[k] = q(`.st-${k}`);
     this.viz = new Visualizer(this.el.viz as HTMLCanvasElement, o.feed);
     this.scene = new SceneView(this.el.scene as HTMLCanvasElement);
@@ -181,6 +184,7 @@ export class Stage {
       o.onFavorite();
       this.update();
     });
+    this.el.nope.addEventListener('click', () => o.onNope());
     this.el.shfav.addEventListener('click', () => {
       o.onShuffleLikes();
       this.update();
@@ -432,6 +436,7 @@ export class Stage {
     this.el.fav.textContent = fav ? '♥' : '♡';
     this.el.fav.setAttribute('aria-pressed', String(fav));
     (this.el.fav as HTMLButtonElement).disabled = !np;
+    (this.el.nope as HTMLButtonElement).disabled = !np;
     const sh = this.o.shuffle();
     this.el.shall.setAttribute('aria-pressed', String(sh === 'all'));
     this.el.shstn.setAttribute('aria-pressed', String(sh === 'station'));

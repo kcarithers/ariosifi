@@ -101,9 +101,16 @@ export function nearCount(tracks: Track[], p: MapPoint, ctx: RankContext, radius
   return eligible(tracks, ctx).filter((t) => distance(t, p) <= radius).length;
 }
 
+const blocked = new Set<string>();
+/** Tracks the listener marked "not for me": never ranked, counted or queued (they can be brought back). */
+export function setBlocked(ids: Iterable<string>) {
+  blocked.clear();
+  for (const id of ids) blocked.add(id);
+}
+
 export function eligible(tracks: Track[], ctx: RankContext): Track[] {
   const f = ctx.filters ?? {};
-  return tracks.filter((t) => ctx.entitledTiers.includes(t.tier) && isPlayable(t) && matchesFilters(t, f));
+  return tracks.filter((t) => ctx.entitledTiers.includes(t.tier) && isPlayable(t) && !blocked.has(t.id) && matchesFilters(t, f));
 }
 
 /** Rank eligible candidates: hard filters first, then distance, then transition suitability among near ties. */
