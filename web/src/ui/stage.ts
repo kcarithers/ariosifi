@@ -54,13 +54,12 @@ export interface StageOptions {
   onSheet: (name: SheetName | null, body: HTMLElement) => void;
   onFavorite: () => void;
   isFavorite: () => boolean;
-  /** "Not for me": skip the track and never play it again. */
-  onNope: () => void;
   onSeek: (time: number) => void;
   onShuffleAll: () => void;
   onShuffleStation: () => void;
-  /** Which shuffle is on: every station, the playing station, or another kind of choice. */
-  shuffle: () => 'all' | 'station' | 'other';
+  onShuffleLikes: () => void;
+  /** Which shuffle is on: every station, the playing station, the liked tracks, or another kind of choice. */
+  shuffle: () => 'all' | 'station' | 'likes' | 'other';
 }
 
 export type SheetName = 'radio' | 'flow' | 'mixer' | 'scene';
@@ -136,7 +135,6 @@ export class Stage {
         <div class="st-np">
           <div class="st-song">
             <button class="icon st-fav" aria-label="Favorite this track" aria-pressed="false" title="Favorite">♡</button>
-            <button class="icon st-nope" aria-label="Not for me: skip this track and never play it again" title="Not for me">${line('<circle cx="12" cy="12" r="8.5"/><path d="m6 18 12-12"/>')}</button>
             <div class="st-song-t"><p class="st-title"></p><p class="st-sub"></p></div>
           </div>
           <div class="st-pos"><span class="st-time">0:00</span><input class="st-seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Position in track" disabled><span class="st-dur">0:00</span></div>
@@ -147,6 +145,7 @@ export class Stage {
           <button class="icon primary st-play" aria-label="Play" title="Play">${ICON.play}</button>
           <button class="icon st-next" aria-label="Next" title="Next">${ICON.next}</button>
           <button class="icon st-shf st-shstn" aria-pressed="false" aria-label="Shuffle this station">${SHUF}<small>Station</small></button>
+          <button class="icon st-shf st-shfav" aria-pressed="false" aria-label="Shuffle the tracks you liked"><span aria-hidden="true">♥</span><small>Likes</small></button>
         </div>
       </div>
       <section class="st-sheet" hidden>
@@ -169,7 +168,7 @@ export class Stage {
       <div class="st-minbar" hidden><div class="st-min-t"><b class="st-min-title"></b><span class="st-min-sub hint"></span></div><button class="icon primary st-min-play" aria-label="Play">${ICON.play}</button><button class="st-min-all" aria-label="Show all the buttons">Controls</button></div>
       <p class="st-immhint" hidden>Touch anywhere for controls</p>`;
     const q = (s: string) => r.querySelector(s) as HTMLElement;
-    for (const k of ['bg', 'scene', 'viz', 'ui', 'exit', 'clock', 'np', 'title', 'sub', 'play', 'prev', 'next', 'fav', 'nope', 'seek', 'time', 'dur', 'shall', 'shstn', 'hint', 'modes', 'view', 'viewmenu', 'bar', 'sheet', 'sheet-title', 'sheet-x', 'tall', 'lent', 'radio-own', 'scene-own', 'search', 'now-title', 'now-sub', 'now-play', 'now-prev', 'now-next', 'minbar', 'min-title', 'min-sub', 'min-play', 'min-all', 'immhint', 'viewseg'])
+    for (const k of ['bg', 'scene', 'viz', 'ui', 'exit', 'clock', 'np', 'title', 'sub', 'play', 'prev', 'next', 'fav', 'seek', 'time', 'dur', 'shall', 'shstn', 'shfav', 'hint', 'modes', 'view', 'viewmenu', 'bar', 'sheet', 'sheet-title', 'sheet-x', 'tall', 'lent', 'radio-own', 'scene-own', 'search', 'now-title', 'now-sub', 'now-play', 'now-prev', 'now-next', 'minbar', 'min-title', 'min-sub', 'min-play', 'min-all', 'immhint', 'viewseg'])
       this.el[k] = q(`.st-${k}`);
     this.viz = new Visualizer(this.el.viz as HTMLCanvasElement, o.feed);
     this.scene = new SceneView(this.el.scene as HTMLCanvasElement);
@@ -182,7 +181,10 @@ export class Stage {
       o.onFavorite();
       this.update();
     });
-    this.el.nope.addEventListener('click', () => o.onNope());
+    this.el.shfav.addEventListener('click', () => {
+      o.onShuffleLikes();
+      this.update();
+    });
     this.el.shall.addEventListener('click', () => {
       o.onShuffleAll();
       this.update();
@@ -430,10 +432,10 @@ export class Stage {
     this.el.fav.textContent = fav ? '♥' : '♡';
     this.el.fav.setAttribute('aria-pressed', String(fav));
     (this.el.fav as HTMLButtonElement).disabled = !np;
-    (this.el.nope as HTMLButtonElement).disabled = !np;
     const sh = this.o.shuffle();
     this.el.shall.setAttribute('aria-pressed', String(sh === 'all'));
     this.el.shstn.setAttribute('aria-pressed', String(sh === 'station'));
+    this.el.shfav.setAttribute('aria-pressed', String(sh === 'likes'));
     const m = this.o.mode();
     for (const x of this.el.modes.querySelectorAll<HTMLElement>('[data-mode]')) x.setAttribute('aria-pressed', String(x.dataset.mode === m));
   }
