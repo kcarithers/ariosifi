@@ -3,7 +3,7 @@ import { MAX_LAYERS, type Mode, type PlaybackEngine } from './audio/contract';
 import { createEngine } from './audio/create';
 import { facet, loadCatalog, type Catalog, type Environment, type Preset, type Track } from './catalog';
 import { LatestCommit } from './flow/latest';
-import { distance, eligible, ENERGY_BANDS, energyBand, isPlayable, matchesFilters, nearCount, rank, setBlocked, type HardFilters, type MapPoint } from './flow/map';
+import { distance, eligible, ENERGY_BANDS, energyBand, isPlayable, matchesFilters, nearCount, rank, type HardFilters, type MapPoint } from './flow/map';
 import { FlowMap } from './ui/flowmap';
 import { useNativeEngineIfAvailable } from './audio/native';
 import { Favorites } from './state/favorites';
@@ -94,7 +94,6 @@ async function main() {
     }
   };
   const favs = new Favorites();
-  setBlocked(favs.data.blocked);
   let catalog: Catalog;
   try {
     catalog = await loadCatalog();
@@ -832,15 +831,9 @@ async function main() {
     const el = $('#home-favs');
     const tracks = favs.data.tracks.map((id) => trackOf(id)).filter((t): t is Track => !!t && isPlayable(t));
     const gone = favs.data.tracks.length - tracks.length;
-    const blockedT = favs.data.blocked.map((id) => trackOf(id)).filter((t): t is Track => !!t);
-    const blockedHtml = blockedT.length
-      ? `<h2>Not for me</h2><p class="hint">These tracks are skipped everywhere.</p><ul class="fav-list">${blockedT
-          .map((t) => `<li><span>${esc(t.title)}</span> <span class="hint">${esc(stationName(t.station))}</span> <button class="small" data-unblock="${esc(t.id)}">Bring back</button></li>`)
-          .join('')}</ul>`
-      : '';
     const stations = favs.data.stations.filter((id) => catalog.stations.some((s) => s.id === id && s.status === 'live'));
     if (!tracks.length && !stations.length && !gone) {
-      el.innerHTML = '<p class="hint">Tap ♡ in the player to save a track you like, or ♡ on a station card. They show up here.</p>' + blockedHtml;
+      el.innerHTML = '<p class="hint">Tap ♡ in the player to save a track you like, or ♡ on a station card. They show up here.</p>';
       return;
     }
     el.innerHTML =
@@ -854,18 +847,11 @@ async function main() {
             )
             .join('')}</ul>`
         : '') +
-      (gone ? `<p class="hint">${gone} saved track${gone === 1 ? ' is' : 's are'} no longer available.</p>` : '') +
-      blockedHtml;
+      (gone ? `<p class="hint">${gone} saved track${gone === 1 ? ' is' : 's are'} no longer available.</p>` : '');
   }
   $('#home-favs').addEventListener('click', async (ev) => {
     const t = ev.target as HTMLElement;
     if (t.closest('#fav-play')) return askSwitch('favorites', 'tracks');
-    const ub = t.closest<HTMLButtonElement>('[data-unblock]');
-    if (ub) {
-      favs.toggle('blocked', ub.dataset.unblock!);
-      status('Back on the radio.', 'info');
-      return;
-    }
     const un = t.closest<HTMLButtonElement>('[data-unfav-track]');
     if (un) {
       favs.toggle('tracks', un.dataset.unfavTrack!);
@@ -895,22 +881,15 @@ async function main() {
     b.textContent = on ? '♥' : '♡';
     b.setAttribute('aria-pressed', String(on));
     b.setAttribute('aria-label', t ? `${on ? 'Remove' : 'Add'} "${t.title}" ${on ? 'from' : 'to'} favorites` : 'Favorite (nothing playing)');
-    $<HTMLButtonElement>('#nope-track').disabled = !t;
     stage?.update();
   };
-  // "Not for me": the track stops now and is never picked again; Favorites lists it with a way back.
-  const nopeTrack = () => {
-    const t = engine?.current;
-    if (!t) return;
-    favs.block(t.id);
-    status(`"${t.title}" will not play again. Bring it back under Favorites.`, 'info');
-    engine?.setUpcoming?.(upcomingList(5));
-    const n = pickNext();
-    if (n && n.id !== t.id) void engine!.transitionTo(n);
-  };
-  $('#nope-track').addEventListener('click', nopeTrack);
   // Shuffle all: every station, steered by the Flow Map. Shuffle station: stay with the station that is playing.
-  const shuffleState = () => (!activeFacet() ? 'all' : activeFacet() === 'stations' ? 'station' : 'other');
+  // Shuffle likes: only the tracks you saved with ♡, from every station.
+  const shuffleState = () => (!activeFacet() ? 'all' : activeFacet() === 'stations' ? 'station' : activeFacet() === 'favorites' ? 'likes' : 'other');
+  const shuffleLikes = () => {
+    if (favs.data.tracks.some((id) => !!trackOf(id) && isPlayable(trackOf(id)!))) void switchNow('favorites', 'tracks');
+    else status('No liked tracks yet. Tap ♡ on a track to like it.', 'info');
+  };
   const shuffleAll = () => void switchNow('stations', '');
   const shuffleStation = () => {
     const id = engine?.current?.station ?? saved.filters.stations;
@@ -924,9 +903,6 @@ async function main() {
     status(on ? `Saved "${t.title}" to favorites.` : `Removed "${t.title}" from favorites.`, 'info');
   });
   favs.onChange(() => {
-    setBlocked(favs.data.blocked);
-    engine?.setUpcoming?.(upcomingList(5));
-    renderDiscover();
     renderFavButton();
     renderFavs();
     renderStations();
@@ -964,13 +940,13 @@ async function main() {
       r.dispatchEvent(new Event('change', { bubbles: true }));
     },
     onFavorite: () => $('#fav-track').click(),
-    onNope: () => nopeTrack(),
     onSeek: (t) => {
       engine?.seek?.(t);
       renderPosition();
     },
     onShuffleAll: () => shuffleAll(),
     onShuffleStation: () => shuffleStation(),
+    onShuffleLikes: () => shuffleLikes(),
     shuffle: () => shuffleState(),
     isFavorite: () => $('#fav-track').getAttribute('aria-pressed') === 'true',
     onSheet: (name, body) => {
