@@ -1,6 +1,10 @@
-// Full-screen environment (VE-01): Scene, Visualizer, Minimal Player and Audio Only displays.
-// Visual state only: nothing here changes music, sounds or the Map. Controls hide after a few idle
-// seconds and come back on pointer, touch, keyboard or focus. Esc or the Exit button always leaves.
+// Full-screen environment (VE-01): Scene, Visualizer, Minimal Player and Audio Only pictures.
+// Full screen is the main way to use the app on a phone, and shares its frame with Chirpifi:
+// along the top, leave, what plays (Music, Sounds, Fusion) and Display; along the bottom, Radio,
+// Flow, Mixer and Scene, each opening a sheet that borrows the page's own controls. A sheet never
+// pauses the music or changes a layer it is not about. Display has three states: all the buttons
+// (they fade after a few idle seconds and come back on pointer, touch, keyboard or focus),
+// Minimal (one slim bar) and Immersive (only the picture). Esc or the Exit button always leaves.
 
 import type { Environment } from '../catalog';
 import { hasRecipe, SceneView } from './scenes/view';
@@ -9,7 +13,7 @@ import { Visualizer, VISUALIZERS, isVisualizerId, type AudioFeed, type Visualize
 export const DISPLAY_MODES = [
   { id: 'scene', name: 'Scene' },
   { id: 'visualizer', name: 'Visualizer' },
-  { id: 'minimal', name: 'Minimal Player' },
+  { id: 'minimal', name: 'Player only' },
   { id: 'audio', name: 'Audio Only' },
 ] as const;
 export type DisplayMode = (typeof DISPLAY_MODES)[number]['id'];
@@ -43,7 +47,34 @@ export interface StageOptions {
   onNext: () => void;
   isPlaying: () => boolean;
   nowPlaying: () => { title: string; sub: string } | null;
+  /** What plays: 'music' | 'soundscapes' | 'fusion'. */
+  mode: () => string;
+  onMode: (m: string) => void;
+  /** Lend the page's controls for a sheet into `body`; called with null when the sheet closes. */
+  onSheet: (name: SheetName | null, body: HTMLElement) => void;
+  onFavorite: () => void;
+  isFavorite: () => boolean;
 }
+
+export type SheetName = 'radio' | 'flow' | 'mixer' | 'scene';
+export type StageView = 'all' | 'min' | 'imm';
+const SHEETS: { id: SheetName; name: string; icon: string }[] = [
+  { id: 'radio', name: 'Radio', icon: '<rect x="3" y="8" width="18" height="12" rx="3"/><path d="m7 8 9-5"/><circle cx="8.5" cy="14" r="2.5"/><path d="M14 12h4M14 16h4"/>' },
+  { id: 'flow', name: 'Flow', icon: '<path d="M2 12h3l3-6 4 12 4-12 3 6h3"/>' },
+  { id: 'mixer', name: 'Mixer', icon: '<path d="M5 3v18M12 3v18M19 3v18"/><path d="M2 8h6M9 16h6M16 9h6"/>' },
+  { id: 'scene', name: 'Scene', icon: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.4"/><path d="m3 17 5-5 4 4 4-6 5 5"/>' },
+];
+const MODES = [
+  ['music', 'Music'],
+  ['soundscapes', 'Sounds'],
+  ['fusion', 'Fusion'],
+];
+const VIEWS: [StageView, string][] = [
+  ['all', 'All buttons'],
+  ['min', 'Minimal'],
+  ['imm', 'Immersive'],
+];
+const line = (d: string) => `<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
 export const IDLE_MS = 4000;
 
@@ -85,11 +116,9 @@ export class Stage {
       <p class="st-hint" aria-hidden="true">Audio only. Tap, move or press a key for controls.</p>
       <div class="st-ui">
         <div class="st-top">
-          <label>Display <select class="st-mode">${DISPLAY_MODES.map((m) => `<option value="${m.id}">${m.name}</option>`).join('')}</select></label>
-          <label>Visualizer <select class="st-vizsel">${VISUALIZERS.map((v) => `<option value="${v.id}">${v.name}</option>`).join('')}</select></label>
-          <label class="st-check"><input type="checkbox" class="st-clockchk"> Clock</label>
-          <label class="st-check"><input type="checkbox" class="st-npchk"> Now playing</label>
-          <button class="st-exit">Exit full screen</button>
+          <button class="icon st-exit" aria-label="Exit full screen" title="Exit full screen">${line('<path d="m6 6 12 12M18 6 6 18"/>')}</button>
+          <div class="st-modes" role="group" aria-label="What plays">${MODES.map(([v, n]) => `<button data-mode="${v}" aria-pressed="false">${n}</button>`).join('')}</div>
+          <button class="icon st-view" aria-label="Display: all buttons, minimal or immersive" aria-haspopup="menu" title="Display">${line('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')}</button>
         </div>
         <p class="st-clock" aria-hidden="true"></p>
         <div class="st-np"><p class="st-title"></p><p class="st-sub"></p></div>
@@ -97,35 +126,96 @@ export class Stage {
           <button class="icon st-prev" aria-label="Back" title="Back">${ICON.prev}</button>
           <button class="icon primary st-play" aria-label="Play" title="Play">${ICON.play}</button>
           <button class="icon st-next" aria-label="Next" title="Next">${ICON.next}</button>
+          <button class="icon st-fav" aria-label="Favorite this track" aria-pressed="false" title="Favorite">♡</button>
         </div>
-      </div>`;
+      </div>
+      <section class="st-sheet" hidden>
+        <header class="st-sheet-head"><h2 class="st-sheet-title"></h2><button class="st-tall">Taller</button><button class="icon st-sheet-x" aria-label="Close">${line('<path d="m6 6 12 12M18 6 6 18"/>')}</button></header>
+        <div class="st-sheet-body">
+          <div class="st-own st-radio-own" hidden>
+            <div class="st-now"><div class="st-now-t"><b class="st-now-title"></b><span class="st-now-sub hint"></span></div>
+              <button class="icon st-now-prev" aria-label="Back">${ICON.prev}</button><button class="icon primary st-now-play" aria-label="Play">${ICON.play}</button><button class="icon st-now-next" aria-label="Next">${ICON.next}</button></div>
+            <input class="st-search" type="search" placeholder="Search this list" aria-label="Search this list">
+          </div>
+          <div class="st-own st-scene-own" hidden>
+            <p class="st-own-label">Display</p>
+            <div class="st-viewseg" role="group" aria-label="Display">${VIEWS.map(([v, n]) => `<button data-view="${v}" aria-pressed="false">${n}</button>`).join('')}</div>
+          </div>
+          <div class="st-lent"></div>
+        </div>
+      </section>
+      <nav class="st-bar" aria-label="Controls">${SHEETS.map((x) => `<button data-sheet="${x.id}" aria-pressed="false">${line(x.icon)}<span>${x.name}</span></button>`).join('')}</nav>
+      <div class="st-viewmenu" role="menu" hidden>${VIEWS.map(([v, n]) => `<button role="menuitemradio" data-view="${v}" aria-checked="false">${n}</button>`).join('')}</div>
+      <div class="st-minbar" hidden><div class="st-min-t"><b class="st-min-title"></b><span class="st-min-sub hint"></span></div><button class="icon primary st-min-play" aria-label="Play">${ICON.play}</button><button class="st-min-all" aria-label="Show all the buttons">Controls</button></div>
+      <p class="st-immhint" hidden>Touch anywhere for controls</p>`;
     const q = (s: string) => r.querySelector(s) as HTMLElement;
-    for (const k of ['bg', 'scene', 'viz', 'ui', 'mode', 'vizsel', 'clockchk', 'npchk', 'exit', 'clock', 'np', 'title', 'sub', 'play', 'prev', 'next', 'hint'])
+    for (const k of ['bg', 'scene', 'viz', 'ui', 'exit', 'clock', 'np', 'title', 'sub', 'play', 'prev', 'next', 'fav', 'hint', 'modes', 'view', 'viewmenu', 'bar', 'sheet', 'sheet-title', 'sheet-x', 'tall', 'lent', 'radio-own', 'scene-own', 'search', 'now-title', 'now-sub', 'now-play', 'now-prev', 'now-next', 'minbar', 'min-title', 'min-sub', 'min-play', 'min-all', 'immhint', 'viewseg'])
       this.el[k] = q(`.st-${k}`);
     this.viz = new Visualizer(this.el.viz as HTMLCanvasElement, o.feed);
     this.scene = new SceneView(this.el.scene as HTMLCanvasElement);
 
-    const mode = this.el.mode as HTMLSelectElement;
-    const vizsel = this.el.vizsel as HTMLSelectElement;
-    const clockchk = this.el.clockchk as HTMLInputElement;
-    const npchk = this.el.npchk as HTMLInputElement;
-    mode.addEventListener('change', () => this.setPrefs({ ...this.prefs, mode: mode.value as DisplayMode }));
-    vizsel.addEventListener('change', () => this.setPrefs({ ...this.prefs, visualizer: vizsel.value as VisualizerId }));
-    clockchk.addEventListener('change', () => this.setPrefs({ ...this.prefs, clock: clockchk.checked }));
-    npchk.addEventListener('change', () => this.setPrefs({ ...this.prefs, nowPlaying: npchk.checked }));
     this.el.exit.addEventListener('click', () => this.close());
-    this.el.play.addEventListener('click', () => o.onPlayPause());
-    this.el.prev.addEventListener('click', () => o.onPrev());
-    this.el.next.addEventListener('click', () => o.onNext());
+    for (const k of ['play', 'now-play', 'min-play']) this.el[k].addEventListener('click', () => o.onPlayPause());
+    for (const k of ['prev', 'now-prev']) this.el[k].addEventListener('click', () => o.onPrev());
+    for (const k of ['next', 'now-next']) this.el[k].addEventListener('click', () => o.onNext());
+    this.el.fav.addEventListener('click', () => {
+      o.onFavorite();
+      this.update();
+    });
+    this.el.modes.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-mode]');
+      if (!b) return;
+      o.onMode(b.dataset.mode!);
+      this.update();
+    });
+    this.el.bar.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-sheet]');
+      if (b) this.setSheet(this.sheet === b.dataset.sheet ? null : (b.dataset.sheet as SheetName));
+    });
+    this.el['sheet-x'].addEventListener('click', () => this.setSheet(null));
+    this.el.tall.addEventListener('click', () => {
+      const on = r.classList.toggle('sheet-tall');
+      this.el.tall.textContent = on ? 'Smaller' : 'Taller';
+    });
+    // A touch on the picture closes the sheet, like in Chirpifi.
+    for (const k of ['bg', 'viz', 'ui']) this.el[k].addEventListener('pointerdown', (e) => {
+      if (this.sheet && e.target === e.currentTarget) this.setSheet(null);
+    });
+    this.el.view.addEventListener('click', () => {
+      this.el.viewmenu.hidden = !this.el.viewmenu.hidden;
+      this.renderView();
+    });
+    const pickView = (e: Event) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-view]');
+      if (b) this.setView(b.dataset.view as StageView);
+    };
+    this.el.viewmenu.addEventListener('click', pickView);
+    this.el.viewseg.addEventListener('click', pickView);
+    this.el['min-all'].addEventListener('click', () => this.setView('all'));
+    // Search narrows whatever list the Radio sheet is showing (stations, genres, moods...).
+    const search = this.el.search as HTMLInputElement;
+    const applySearch = () => {
+      const qy = search.value.trim().toLowerCase();
+      for (const c of this.el.lent.querySelectorAll<HTMLElement>('.chip, .card.station, .fav-list li')) c.classList.toggle('st-nomatch', !!qy && !(c.textContent ?? '').toLowerCase().includes(qy));
+    };
+    search.addEventListener('input', applySearch);
+    new MutationObserver(() => {
+      if (this.sheet === 'radio' && search.value) applySearch();
+    }).observe(this.el.lent, { childList: true, subtree: true });
 
     const wake = () => this.wake();
     for (const ev of ['pointermove', 'pointerdown', 'keydown', 'focusin', 'wheel']) r.addEventListener(ev, wake, { passive: true });
     r.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        this.close();
-      }
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      if (!this.el.viewmenu.hidden) this.el.viewmenu.hidden = true;
+      else if (this.sheet) this.setSheet(null);
+      else this.close();
     });
+    // Immersive shows only the picture: the first touch or key brings the buttons back.
+    for (const ev of ['pointerdown', 'keydown']) r.addEventListener(ev, () => {
+      if (this.view === 'imm') this.setView('all');
+    }, true);
     document.addEventListener('fullscreenchange', () => {
       // Leaving browser full screen (Esc, F11, swipe) also leaves the environment view.
       if (this.isOpen && !document.fullscreenElement && this.wentFullscreen) this.close();
@@ -136,6 +226,52 @@ export class Stage {
 
   private wentFullscreen = false;
   private scene: SceneView;
+  sheet: SheetName | null = null;
+  view: StageView = 'all';
+
+  /** Open one sheet (or none). The page lends its own controls, so there is one of each and nothing resets. */
+  setSheet(name: SheetName | null) {
+    if (name === this.sheet) return;
+    this.sheet = name;
+    (this.el.search as HTMLInputElement).value = '';
+    this.o.onSheet(null, this.el.lent);
+    this.el.sheet.hidden = !name;
+    this.el['radio-own'].hidden = name !== 'radio';
+    this.el['scene-own'].hidden = name !== 'scene';
+    this.o.root.classList.toggle('sheet-open', !!name);
+    if (name) {
+      const meta = SHEETS.find((x) => x.id === name)!;
+      this.el['sheet-title'].textContent = meta.name;
+      this.el.sheet.setAttribute('aria-label', meta.name);
+      this.o.onSheet(name, this.el.lent);
+      (this.el.sheet.querySelector('.st-sheet-body') as HTMLElement).scrollTop = 0;
+    }
+    for (const b of this.el.bar.querySelectorAll<HTMLElement>('[data-sheet]')) b.setAttribute('aria-pressed', String(b.dataset.sheet === name));
+    this.update();
+    this.wake();
+  }
+
+  /** All the buttons, Minimal (one slim bar) or Immersive (only the picture). */
+  setView(v: StageView) {
+    this.view = v;
+    if (v !== 'all') this.setSheet(null);
+    this.el.viewmenu.hidden = true;
+    this.o.root.dataset.view = v;
+    this.el.minbar.hidden = v !== 'min';
+    this.el.immhint.hidden = v !== 'imm';
+    if (this.hintTimer) clearTimeout(this.hintTimer);
+    if (v === 'imm') this.hintTimer = setTimeout(() => (this.el.immhint.hidden = true), 3000);
+    this.renderView();
+    this.update();
+    this.wake();
+  }
+  private hintTimer: ReturnType<typeof setTimeout> | null = null;
+  private renderView() {
+    for (const b of this.o.root.querySelectorAll<HTMLElement>('.st-viewmenu [data-view], .st-viewseg [data-view]')) {
+      const on = b.dataset.view === this.view;
+      b.setAttribute(b.getAttribute('role') === 'menuitemradio' ? 'aria-checked' : 'aria-pressed', String(on));
+    }
+  }
 
   open(env: Environment | null, opener?: HTMLElement | null) {
     this.opener = opener ?? (document.activeElement as HTMLElement | null);
@@ -159,12 +295,14 @@ export class Stage {
     this.clockTimer = setInterval(() => this.tickClock(), 15000);
     this.tickClock();
     this.syncDrawing();
+    this.setView('all');
     this.wake();
     (this.el.exit as HTMLButtonElement).focus({ preventScroll: true });
   }
 
   close() {
     if (!this.isOpen) return;
+    this.setSheet(null); // the page gets its controls back
     this.isOpen = false;
     this.o.root.hidden = true;
     document.body.classList.remove('stage-open');
@@ -197,16 +335,10 @@ export class Stage {
 
   private renderPrefs() {
     const p = this.prefs;
-    (this.el.mode as HTMLSelectElement).value = p.mode;
-    (this.el.vizsel as HTMLSelectElement).value = p.visualizer;
-    (this.el.clockchk as HTMLInputElement).checked = p.clock;
-    (this.el.npchk as HTMLInputElement).checked = p.nowPlaying;
     const r = this.o.root;
     r.dataset.mode = p.mode;
     this.el.clock.hidden = !p.clock || p.mode === 'audio';
     this.el.np.hidden = !p.nowPlaying && p.mode !== 'minimal';
-    // The visualizer picker only matters where a visualizer can show.
-    (this.el.vizsel.parentElement as HTMLElement).hidden = p.mode === 'minimal' || p.mode === 'audio';
     this.viz.setStyle(p.mode === 'visualizer' && p.visualizer === 'none' ? 'bars' : p.visualizer);
     this.tickClock();
     this.syncDrawing();
@@ -235,6 +367,18 @@ export class Stage {
     b.innerHTML = playing ? ICON.pause : ICON.play;
     b.setAttribute('aria-label', playing ? 'Pause' : 'Play');
     b.title = playing ? 'Pause' : 'Play';
+    for (const k of ['now-play', 'min-play']) {
+      this.el[k].innerHTML = playing ? ICON.pause : ICON.play;
+      this.el[k].setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    }
+    for (const k of ['now-title', 'min-title']) this.el[k].textContent = np?.title ?? 'Nothing playing';
+    for (const k of ['now-sub', 'min-sub']) this.el[k].textContent = np?.sub ?? '';
+    const fav = this.o.isFavorite();
+    this.el.fav.textContent = fav ? '♥' : '♡';
+    this.el.fav.setAttribute('aria-pressed', String(fav));
+    (this.el.fav as HTMLButtonElement).disabled = !np;
+    const m = this.o.mode();
+    for (const x of this.el.modes.querySelectorAll<HTMLElement>('[data-mode]')) x.setAttribute('aria-pressed', String(x.dataset.mode === m));
   }
 
   private tickClock() {
@@ -250,6 +394,7 @@ export class Stage {
       // Keep controls up while a control inside the toolbar has keyboard focus and is being used.
       const a = document.activeElement;
       if (a && a.tagName === 'SELECT' && this.o.root.contains(a)) return this.wake();
+      if (this.sheet || !this.el.viewmenu.hidden) return this.wake(); // a sheet or menu in use keeps the buttons up
       this.o.root.classList.add('idle');
     }, IDLE_MS);
   }

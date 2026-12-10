@@ -2,6 +2,8 @@
 
 Voice-free listening for focus and everyday listening: continuous instrumental radio steered by a two-axis Flow Map, independent ambient layers, and full-screen environments. Spec: [`docs/spec.md`](docs/spec.md). Plan: [`docs/p0-plan.md`](docs/p0-plan.md). Spike findings: [`docs/spike-report.md`](docs/spike-report.md).
 
+Full screen is the main way to use it on a phone, and shares its frame with Chirpifi. Along the top: leave, what plays (Music, Sounds, Fusion) and Display. Along the bottom: Radio (now playing, search, every Discover list and favorites), Flow (the whole Flow Map), Mixer (the levels and layers) and Scene (pictures and how they are shown). Each opens a sheet that borrows the page's own controls, so there is one of each and a sheet never pauses the music or changes another layer. Display has three states: all the buttons, Minimal (one slim bar) and Immersive (only the picture; a touch brings the buttons back). With the phone on its side the toolbar is a rail down the right edge and a sheet opens beside it.
+
 Platforms: desktop browsers use the Web Audio engine; the iOS and Android apps use native engines behind the same contract ([`docs/native-audio-contract.md`](docs/native-audio-contract.md)).
 
 ## Web audio spike

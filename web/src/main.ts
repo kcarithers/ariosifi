@@ -553,6 +553,7 @@ async function main() {
   // touches background sounds or the scene; music moves at the next safe boundary.
   const chipsEl = $('#dc-chips');
   const mapEl = $('#flowmap');
+  let mapLent = false; // the Flow sheet in full screen has borrowed the map
   const countFor = (k: Facet, v: string) => eligible(catalog.tracks, { entitledTiers: entitled(), filters: filterFor(k, v) }).length;
   const valuesOf = (k: Exclude<Tab, 'flow'>): { v: string; l: string; title?: string }[] => {
     if (k === 'stations') return catalog.stations.filter((s) => s.status === 'live').map((s) => ({ v: s.id, l: s.name }));
@@ -575,7 +576,7 @@ async function main() {
       b.classList.toggle('active', on);
     }
     const tab = saved.tab;
-    mapEl.hidden = tab !== 'flow';
+    mapEl.hidden = tab !== 'flow' && !mapLent;
     chipsEl.hidden = tab === 'flow';
     renderEmpty();
     if (tab === 'flow') {
@@ -916,7 +917,55 @@ async function main() {
     onNext: next,
     isPlaying: () => !!engine && !engine.paused,
     nowPlaying: () => (engine?.current ? { title: engine.current.title, sub: stationName(engine.current.station) } : null),
+    mode: () => saved.mode,
+    onMode: (m) => {
+      const r = document.querySelector<HTMLInputElement>(`input[name=mode][value="${m}"]`);
+      if (!r || r.checked) return;
+      r.checked = true;
+      r.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+    onFavorite: () => $('#fav-track').click(),
+    isFavorite: () => $('#fav-track').getAttribute('aria-pressed') === 'true',
+    onSheet: (name, body) => {
+      // Full-screen sheets borrow the page's own sections, so there is one of each control and
+      // opening or closing a sheet changes nothing by itself.
+      while (lent.length) {
+        const [el, mark, hid] = lent.pop()!;
+        mark.replaceWith(el);
+        el.hidden = hid;
+      }
+      if (mapLent) {
+        mapLent = false;
+        renderDiscover();
+      }
+      if (!name) return;
+      const lend = (el: HTMLElement) => {
+        const mark = document.createComment('lent');
+        el.before(mark);
+        lent.push([el, mark, el.hidden === true]);
+        el.hidden = false;
+        body.append(el);
+      };
+      if (name === 'radio') {
+        if (saved.tab === 'flow') {
+          saved.tab = 'stations';
+          save();
+          renderDiscover();
+        }
+        lend($('#view-discover'));
+        lend($('#favs-block'));
+      } else if (name === 'flow') {
+        mapLent = true;
+        lend(mapEl);
+        renderMapPoints();
+      } else if (name === 'mixer') lend($('#view-mixer'));
+      else {
+        lend($('#view-scenes'));
+        paintThumbs();
+      }
+    },
   });
+  const lent: [HTMLElement, Comment, boolean][] = [];
   const preview = new Visualizer($<HTMLCanvasElement>('#viz-preview'), feed);
   function syncPreview() {
     const show = saved.view === 'scenes' && saved.stage.visualizer !== 'none' && saved.stage.mode !== 'audio' && saved.stage.mode !== 'minimal';
