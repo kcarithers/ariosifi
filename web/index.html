@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0f1819" />
     <title>Ariosifi</title>
   </head>
@@ -140,6 +140,7 @@
     <div class="player" role="group" aria-label="Player">
       <div class="np">
         <button id="fav-track" class="fav" aria-pressed="false" aria-label="Add track to favorites" title="Favorite" disabled>♡</button>
+        <button id="nope-track" class="fav nope" aria-label="Not for me: skip this track and never play it again" title="Not for me" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="m6 18 12-12" /></svg></button>
         <div class="np-text">
           <p id="now" aria-live="polite">Loading…</p>
           <p id="now-sub" class="hint"></p>

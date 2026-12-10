@@ -48,13 +48,20 @@ describe('favorites storage', () => {
     expect(f.data.tracks).toEqual(['b', 'a']);
     expect(f.toggle('tracks', 'a')).toBe(false);
     expect(n).toBe(4);
-    expect(new Favorites(s).data).toEqual({ v: 1, tracks: ['b'], stations: ['velvet-room'] });
+    expect(new Favorites(s).data).toEqual({ v: 1, tracks: ['b'], stations: ['velvet-room'], blocked: [] });
     expect(JSON.parse(s.m.get(FAV_KEY)!).v).toBe(1);
   });
   it('survives corrupt or foreign data', () => {
-    expect(parseFavorites('{nope')).toEqual({ v: 1, tracks: [], stations: [] });
+    expect(parseFavorites('{nope')).toEqual({ v: 1, tracks: [], stations: [], blocked: [] });
     expect(parseFavorites('{"v":2,"tracks":["a"]}').tracks).toEqual([]);
-    expect(parseFavorites('{"v":1,"tracks":["a","a",3,null],"stations":"x"}')).toEqual({ v: 1, tracks: ['a'], stations: [] });
+    expect(parseFavorites('{"v":1,"tracks":["a","a",3,null],"stations":"x"}')).toEqual({ v: 1, tracks: ['a'], stations: [], blocked: [] });
+    // "Not for me" takes a track out of the favorites and keeps it in its own list.
+    const f2 = new Favorites(null);
+    f2.toggle('tracks', 'x');
+    f2.block('x');
+    expect(f2.data).toEqual({ v: 1, tracks: [], stations: [], blocked: ['x'] });
+    expect(f2.toggle('blocked', 'x')).toBe(false);
+    expect(f2.data.blocked).toEqual([]);
   });
 });
 
