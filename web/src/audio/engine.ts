@@ -73,6 +73,7 @@ export class AudioEngine implements PlaybackEngine {
   stalls = 0;
   /** Asked for the next track at a safe boundary. Reads the latest Map target when called. */
   nextProvider: (() => Track | null) | null = null;
+  skipping = false;
 
   private constructor(ctx: AudioContext, private events: EngineEvents) {
     this.ctx = ctx;
@@ -272,7 +273,9 @@ export class AudioEngine implements PlaybackEngine {
 
   /** Skip now with a short crossfade, using the latest target. */
   skip(): void {
+    this.skipping = true; // tells the provider this is a person asking to move on, not the track ending
     const next = this.nextProvider?.();
+    this.skipping = false;
     if (next) void this.transitionTo(next, this.skipFadeSec);
   }
 

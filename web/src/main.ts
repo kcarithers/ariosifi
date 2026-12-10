@@ -37,6 +37,8 @@ interface Saved {
   layers: ({ id: string; gain: number; muted: boolean } | null)[];
   vol: { master: number; music: number; ambient: number };
   tier: 'free' | 'plus';
+  /** Repeat the playing track when it ends. */
+  repeat?: boolean;
   /** Visual environment (visual state only). '' = none. */
   scene: string;
   stage: StagePrefs;
@@ -192,7 +194,8 @@ async function main() {
   };
 
   /** Next n ranked tracks for the native queue, without touching playback state. */
-  const upcomingList = (n: number): Track[] => {
+  const upcomingList = (n: number, moveOn = false): Track[] => {
+    if (saved.repeat && !moveOn && engine?.current) return Array<Track>(n).fill(engine.current); // Repeat: the same track again
     const cur = engine?.current?.id;
     return ranked().ranked.map((r) => r.track).filter((t) => t.id !== cur).slice(0, n);
   };
@@ -215,6 +218,7 @@ async function main() {
       setTimeout(() => {
         if (engine && !engine.paused && navigator.onLine !== false) {
           status('This track stopped loading, so moving to the next one.', 'warn');
+          engine.setUpcoming?.(upcomingList(5, true));
           engine.skip();
         }
       }, 20000),
@@ -310,7 +314,8 @@ async function main() {
       onLoadFailed,
     });
     // While backing off after repeated failures, don't hammer the network at every boundary.
-    engine.nextProvider = () => (retry.blocked() ? null : pickNext());
+    // Repeat plays the same track again when it ends; a skip still moves on.
+    engine.nextProvider = () => (retry.blocked() ? null : saved.repeat && !engine!.skipping && engine!.current ? engine!.current : pickNext());
     engine.setTier(saved.tier);
     engine.setMode(saved.mode);
     engine.setMaster(saved.vol.master);
@@ -464,7 +469,10 @@ async function main() {
   };
   const next = () => {
     if (!engine?.current) void startListening();
-    else engine.skip();
+    else {
+      engine.setUpcoming?.(upcomingList(5, true));
+      engine.skip();
+    }
   };
   $('#play').addEventListener('click', () => void togglePlay());
   $('#skip').addEventListener('click', next);
@@ -999,6 +1007,13 @@ async function main() {
     onShuffleAll: () => shuffleAll(),
     onShuffleStation: () => shuffleStation(),
     onShuffleLikes: () => shuffleLikes(),
+    onRepeat: () => {
+      saved.repeat = !saved.repeat;
+      save();
+      engine?.setUpcoming?.(upcomingList(5));
+      status(saved.repeat ? 'This track will repeat.' : 'Repeat is off.', 'info');
+    },
+    isRepeat: () => !!saved.repeat,
     onNope: () => nopeTrack(),
     shuffle: () => shuffleState(),
     isFavorite: () => $('#fav-track').getAttribute('aria-pressed') === 'true',
