@@ -145,7 +145,7 @@ export class Stage {
           <button class="icon primary st-play" aria-label="Play" title="Play">${ICON.play}</button>
           <button class="icon st-next" aria-label="Next" title="Next">${ICON.next}</button>
           <button class="icon st-shf st-shstn" aria-pressed="false" aria-label="Shuffle this station">${SHUF}<small>Station</small></button>
-          <button class="icon st-shf st-shfav" aria-pressed="false" aria-label="Shuffle the tracks you liked"><span aria-hidden="true">♥</span><small>Likes</small></button>
+          <button class="icon st-shf st-shfav" aria-pressed="false" aria-label="Shuffle the tracks you liked">${SHUF}<small>Likes</small></button>
         </div>
       </div>
       <section class="st-sheet" hidden>
