@@ -320,6 +320,8 @@ body.stage-open { overflow: hidden; }
 /* "not for me" sits at the far end of the song bar, away from the heart; it asks before it acts */
 .fav.nope svg, .st-nope svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; } .fav.nope { color: var(--dim); display: grid; place-items: center; }
 #stage .st-song .st-nope { margin-left: 2px; margin-right: -8px; color: #b9c1b8; }
+/* the heart is drawn like the not-for-me mark, so the two ends of the song bar match */
+#stage .st-song .st-nope svg { width: 20px; height: 20px; } #stage .st-fav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } #stage .st-fav[aria-pressed=true] svg { fill: currentColor; }
 /* a station chip with its heart */
 .chip-pair { display: inline-flex; align-items: center; } .chip-pair .chip { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .chip-fav { border-radius: 0 999px 999px 0; border-left: 0; padding: 6px 12px 6px 9px; font-size: .9rem; line-height: inherit; } .chip-fav[aria-pressed=true] { color: #ffb1c0; }

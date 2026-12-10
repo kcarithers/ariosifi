@@ -136,7 +136,7 @@ export class Stage {
         <p class="st-clock" aria-hidden="true"></p>
         <div class="st-np">
           <div class="st-song">
-            <button class="icon st-fav" aria-label="Favorite this track" aria-pressed="false" title="Favorite">♡</button>
+            <button class="icon st-fav" aria-label="Favorite this track" aria-pressed="false" title="Favorite">${line('<path d="M12 20s-7-4.400-7-9.800A3.900 3.900 0 0 1 12 7.600a3.900 3.900 0 0 1 7 2.600C19 15.600 12 20 12 20z"/>')}</button>
             <div class="st-song-t"><p class="st-title"></p><p class="st-sub"></p></div>
             <button class="icon st-nope" aria-label="Not for me: never play this track again (asks first)" title="Not for me">${line('<circle cx="12" cy="12" r="8.5"/><path d="m6 18 12-12"/>')}</button>
           </div>
@@ -433,7 +433,6 @@ export class Stage {
     for (const k of ['now-title', 'min-title']) this.el[k].textContent = np?.title ?? 'Nothing playing';
     for (const k of ['now-sub', 'min-sub']) this.el[k].textContent = np?.sub ?? '';
     const fav = this.o.isFavorite();
-    this.el.fav.textContent = fav ? '♥' : '♡';
     this.el.fav.setAttribute('aria-pressed', String(fav));
     (this.el.fav as HTMLButtonElement).disabled = !np;
     (this.el.nope as HTMLButtonElement).disabled = !np;
