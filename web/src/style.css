@@ -232,9 +232,11 @@ body.stage-open { overflow: hidden; }
 .st-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 0; }
 .st-seek::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 0; }
 .st-seek:disabled::-webkit-slider-thumb { background: #7b8a86; }
-.st-controls { display: flex; gap: 8px; justify-content: center; align-items: center; }
+/* play sits in the middle: seven equal places, the first left empty to balance Likes on the right */
+.st-controls { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; justify-items: center; align-items: center; width: min(430px, 100%); justify-self: center; }
+.st-controls .st-shall { grid-column: 2; }
 .st-controls button.icon.primary { width: 56px; height: 56px; }
-@media (max-width: 400px) { .st-controls { gap: 6px; } #stage .st-controls .icon:not(.primary):not(.st-shf) { width: 42px; height: 42px; } #stage .st-controls .st-shf { width: 48px; } }
+@media (max-width: 400px) { #stage .st-controls .icon:not(.primary):not(.st-shf) { width: 42px; height: 42px; } #stage .st-controls .st-shf { width: 48px; } }
 #stage .st-controls .st-shf { width: 52px; height: 46px; border-radius: 999px; display: flex; flex-direction: column; gap: 0; align-items: center; justify-content: center; text-shadow: none; }
 .st-shf small { font-size: .6rem; font-weight: 700; line-height: 1; } .st-shf > span { font-size: 1rem; line-height: 18px; } #stage .st-shf svg.ln { width: 18px; height: 18px; }
 #stage .st-controls .st-shf[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -300,7 +302,7 @@ body.stage-open { overflow: hidden; }
   .st-ui { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 12px;
     padding-right: calc(max(8px, env(safe-area-inset-right)) + 84px); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
   .st-top, .st-clock { grid-column: 1 / -1; } .st-clock { margin-top: 0; font-size: clamp(2rem, 9vh, 3.4rem); }
-  .st-np { grid-column: 1; grid-row: 3; align-self: end; margin-bottom: 0; justify-self: start; } .st-controls { grid-column: 2 / -1; grid-row: 3; align-self: end; justify-content: flex-start; gap: 8px; }
+  .st-np { grid-column: 1; grid-row: 3; align-self: end; margin-bottom: 0; justify-self: start; width: min(250px, calc(27vw - 14px)); position: relative; z-index: 1; } .st-controls { grid-column: 1 / -1; grid-row: 3; align-self: end; width: min(400px, 52%); position: relative; left: calc((max(8px, env(safe-area-inset-right)) + 84px - max(10px, env(safe-area-inset-left))) / 2); } /* centred on the screen, not on the space beside the rail */
   .st-ui { grid-template-columns: minmax(0, 290px) auto minmax(0, 1fr); }
   #stage .st-top .st-view { margin-right: 0; }
   .st-bar { left: auto; transform: none; right: max(8px, env(safe-area-inset-right)); top: calc(8px + var(--sat, env(safe-area-inset-top))); bottom: calc(8px + env(safe-area-inset-bottom)); width: 72px; grid-template-columns: 1fr; gap: 6px; }
