@@ -1,12 +1,13 @@
 // The map's live field: every playable track is a crisp dot, colored by its station. It moves with the
 // music: the playing track sends out a pulse on every beat (Ripple) or a sonar sweep turns around it
-// (Sonar), lighting the dots it passes. Dashed lines flow from the playing track to the next few picks.
+// (Sonar), lighting the dots it passes. Atoms draws each track as a nucleus with orbiting electrons,
+// joined to its nearest neighbors in a gently drifting web that lights up as the beat travels through it. Dashed lines flow from the playing track to the next few picks.
 // Still under reduced motion; paused while off screen.
 
 import { inRegion, type MapPoint } from '../flow/map';
 
-export type FieldStyle = 'ripple' | 'sonar';
-export const FIELD_STYLES: FieldStyle[] = ['ripple', 'sonar'];
+export type FieldStyle = 'ripple' | 'sonar' | 'atoms';
+export const FIELD_STYLES: FieldStyle[] = ['ripple', 'sonar', 'atoms'];
 
 export interface FieldPoint extends MapPoint {
   /** Light this dot up (the chosen station's tracks) while the rest dim. */
@@ -22,10 +23,41 @@ interface Dot {
   inside: boolean;
   hi: boolean;
   hit: number; // last time (s) a sweep lit it
+  ph: number; // per-dot phase for drift and orbits
+}
+
+const hash = (n: number) => {
+  const s = Math.sin(n * 12.9898) * 43758.5453;
+  return s - Math.floor(s);
+};
+
+/** Links from each dot to its nearest neighbors (up to k, within maxD), without duplicates. */
+function webOf(dots: { x: number; y: number }[], k = 3, maxD = 0.085): [number, number][] {
+  const seen = new Set<number>();
+  const out: [number, number][] = [];
+  const n = dots.length;
+  for (let i = 0; i < n; i++) {
+    const near: [number, number][] = [];
+    for (let j = 0; j < n; j++) {
+      if (i === j) continue;
+      const d = Math.hypot(dots[i].x - dots[j].x, (dots[i].y - dots[j].y) * 0.62);
+      if (d > maxD) continue;
+      near.push([d, j]);
+    }
+    near.sort((a, b) => a[0] - b[0]);
+    for (const [, j] of near.slice(0, k)) {
+      const key = i < j ? i * n + j : j * n + i;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push([i, j]);
+    }
+  }
+  return out;
 }
 
 export class StarSky {
   private dots: Dot[] = [];
+  private web: [number, number][] = [];
   private region: MapPoint[] | null = null;
   private highlight = false;
   private raf = 0;
@@ -66,7 +98,8 @@ export class StarSky {
 
   setPoints(points: FieldPoint[]) {
     this.highlight = points.some((p) => p.hi);
-    this.dots = points.map((p) => ({ x: p.attention, y: 1 - p.energy, color: p.color ?? '#dfe6ff', inside: false, hi: !!p.hi, hit: -10 }));
+    this.dots = points.map((p, i) => ({ x: p.attention, y: 1 - p.energy, color: p.color ?? '#dfe6ff', inside: false, hi: !!p.hi, hit: -10, ph: hash(i + p.attention * 31 + p.energy * 17) * 6.2832 }));
+    this.web = webOf(this.dots);
     this.count = this.dots.length;
     this.canvas.dataset.stars = String(this.count);
     this.markInside();
@@ -150,15 +183,17 @@ export class StarSky {
 
     // --- the moving part ---
     let boostOf: (d: Dot, px: number, py: number) => number = () => 0;
-    if (motion && this.style === 'ripple') {
-      // A ring leaves the playing track on every beat and crosses the map in two beats.
+    const atoms = this.style === 'atoms';
+    if (motion && (this.style === 'ripple' || atoms)) {
+      // A ring leaves the playing track on every beat and crosses the map in two beats. Atoms keeps the ring
+      // invisible and lets it travel through the web instead.
       const speed = reach / (2 * beat);
       const phase = sec / beat;
       const rings: number[] = [];
       for (let k = 0; k < 3; k++) rings.push(((phase % 1) + k) * beat * speed);
       const width = Math.max(10, w * 0.035);
       g.lineWidth = 1;
-      for (const r of rings) {
+      for (const r of atoms ? [] : rings) {
         const a = Math.max(0, 1 - r / reach) * (playing ? 0.35 : 0.15);
         if (a <= 0) continue;
         g.strokeStyle = `rgba(214, 228, 255, ${a})`;
@@ -227,31 +262,87 @@ export class StarSky {
       g.restore();
     }
 
-    // --- the dots ---
+    // --- positions (Atoms drift a little, so the web breathes) ---
+    const drift = atoms && motion ? (small ? 0.8 : 1.8) : 0;
+    const n = this.dots.length;
+    const px = new Float32Array(n);
+    const py = new Float32Array(n);
+    const boost = new Float32Array(n);
+    const lit: (boolean | null)[] = new Array(n);
     const focus = !!this.region;
-    for (const d of this.dots) {
-      const px = d.x * w;
-      const py = d.y * h;
-      const lit = focus ? d.inside : this.highlight ? d.hi : null;
-      const boost = boostOf(d, px, py);
-      let a = 0.72 + 0.28 * boost;
-      let r = base * (1 + 0.55 * boost);
-      if (lit === true) r *= 1.15;
-      else if (lit === false) {
+    for (let i = 0; i < n; i++) {
+      const d = this.dots[i];
+      px[i] = d.x * w + (drift ? Math.sin(sec * 0.7 + d.ph) * drift : 0);
+      py[i] = d.y * h + (drift ? Math.cos(sec * 0.55 + d.ph * 1.3) * drift : 0);
+      boost[i] = boostOf(d, px[i], py[i]);
+      lit[i] = focus ? d.inside : this.highlight ? d.hi : null;
+    }
+
+    // --- the web (Atoms) ---
+    if (atoms && this.web.length) {
+      const levels = 5;
+      const paths: Path2D[] = Array.from({ length: levels }, () => new Path2D());
+      for (const [a, b] of this.web) {
+        if (lit[a] === false && lit[b] === false) continue;
+        const e = Math.min(1, (boost[a] + boost[b]) / 2 + (lit[a] === false || lit[b] === false ? 0 : 0.0001));
+        const lv = Math.min(levels - 1, Math.floor(e * levels));
+        paths[lv].moveTo(px[a], py[a]);
+        paths[lv].lineTo(px[b], py[b]);
+      }
+      g.lineWidth = small ? 0.6 : 0.9;
+      for (let lv = 0; lv < levels; lv++) {
+        g.strokeStyle = `rgba(205, 220, 255, ${0.1 + (lv / (levels - 1)) * 0.5})`;
+        g.stroke(paths[lv]);
+      }
+    }
+
+    // --- the dots ---
+    const spin = (6.2832 * (playing ? bpm : 30)) / 60 / 2; // electrons: half a turn per beat
+    for (let i = 0; i < n; i++) {
+      const d = this.dots[i];
+      const b = boost[i];
+      let a = 0.72 + 0.28 * b;
+      let r = base * (1 + 0.55 * b) * (atoms ? 0.85 : 1);
+      if (lit[i] === true) r *= 1.15;
+      else if (lit[i] === false) {
         a *= 0.25;
         r *= 0.85;
       }
       g.globalAlpha = a;
       g.fillStyle = d.color;
       g.beginPath();
-      g.arc(px, py, r, 0, 6.2832);
+      g.arc(px[i], py[i], r, 0, 6.2832);
       g.fill();
-      if (boost > 0.35 && lit !== false) {
-        g.globalAlpha = (boost - 0.35) * 0.9;
+      if (atoms && !small && lit[i] !== false) {
+        // two electrons on a tilted orbit; the orbit line shows while the beat passes
+        const R = base * 3.3;
+        const tilt = d.ph;
+        const ct = Math.cos(tilt);
+        const st = Math.sin(tilt);
+        {
+          g.globalAlpha = 0.16 + b * 0.55;
+          g.strokeStyle = d.color;
+          g.lineWidth = 0.8;
+          g.beginPath();
+          g.ellipse(px[i], py[i], R, R * 0.38, tilt, 0, 6.2832);
+          g.stroke();
+        }
+        g.globalAlpha = 0.55 + 0.45 * b;
+        g.fillStyle = '#ffffff';
+        for (const off of [0, Math.PI]) {
+          const ang = (motion ? sec * spin : 0) + d.ph * 2 + off;
+          const ex = Math.cos(ang) * R;
+          const ey = Math.sin(ang) * R * 0.38;
+          g.beginPath();
+          g.arc(px[i] + ex * ct - ey * st, py[i] + ex * st + ey * ct, 1.25 + 0.6 * b, 0, 6.2832);
+          g.fill();
+        }
+      } else if (!atoms && b > 0.35 && lit[i] !== false) {
+        g.globalAlpha = (b - 0.35) * 0.9;
         g.strokeStyle = d.color;
         g.lineWidth = 1;
         g.beginPath();
-        g.arc(px, py, r + 3, 0, 6.2832);
+        g.arc(px[i], py[i], r + 3, 0, 6.2832);
         g.stroke();
       }
     }

@@ -79,6 +79,7 @@ export class FlowMap {
         <div class="fm-looks" role="tablist" aria-label="Look">
           <button type="button" role="tab" data-look="ripple" aria-selected="false">Ripple</button>
           <button type="button" role="tab" data-look="sonar" aria-selected="false">Sonar</button>
+          <button type="button" role="tab" data-look="atoms" aria-selected="false">Atoms</button>
         </div>
       </div>
       <div class="fm-wrap">
