@@ -435,7 +435,7 @@ async function main() {
       // with the short manual fade, instead of waiting a musical phrase and a full crossfade.
       if (distance(e.current, p) < 0.04) return;
       const next = pickNext();
-      if (next && next.id !== e.current.id) void e.transitionTo(next, 0.8); // same short fade as a skip (PR 18)
+      if (next && next.id !== e.current.id) void e.transitionTo(next, SKIP_FADE_SEC);
       return;
     }
     if (distance(e.current, p) < 0.12) return; // already close: next natural transition will follow the target
