@@ -204,7 +204,7 @@ pre { font-size: .75rem; white-space: pre-wrap; color: var(--dim); }
 
 /* ---- Music: one screen, the map stays put (Kyle 2026-12-11) ---- */
 .mu-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; margin: 2px 0 8px; }
-.mu-bar label { display: grid; gap: 2px; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); min-width: 0; }
+.mu-bar label { display: grid; gap: 0; font-size: 0; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); min-width: 0; }
 .mu-bar select { width: 100%; min-height: 42px; font-size: .95rem; text-transform: none; letter-spacing: 0; font-weight: 600; text-overflow: ellipsis; }
 @media (min-width: 700px) { .mu-bar { grid-template-columns: 1.1fr 1.6fr 1fr 1fr; } }
 .music-one .fm-tools, .music-one .fm-region, .music-one .fm-saved, .music-one .fm-readout, .music-one .fm-coverage { display: none !important; }
