@@ -97,6 +97,23 @@ test('Starmap: shows playable tracks as stars, keyboard moves the target, thin a
   await expect(page.locator('#flowmap [aria-live]')).toContainText('Target set');
 });
 
+test('Flowfield: clicking a far spot while music plays changes the song within a couple of seconds', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 1400 });
+  await page.goto('/?view=discover');
+  await page.click('.dc-tabs [data-tab="flow"]');
+  const plot = page.locator('#flowmap .fm-plot');
+  await plot.scrollIntoViewIfNeeded();
+  const b = (await plot.boundingBox())!;
+  await page.mouse.click(b.x + 0.1 * b.width, b.y + 0.9 * b.height); // calm corner: starts radio
+  await waitPlaying(page);
+  await page.waitForFunction(() => !(window as any).__ariosifi.engine.transitioning);
+  const before = await current(page);
+  const t0 = Date.now();
+  await page.mouse.click(b.x + 0.9 * b.width, b.y + 0.1 * b.height); // lively corner
+  await page.waitForFunction((id) => (window as any).__ariosifi.engine.current?.id !== id, before, { timeout: 4000 });
+  expect(Date.now() - t0).toBeLessThan(4000);
+});
+
 test('Starmap: draw a box and a freeform shape, play only inside, save and replay a constellation', async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 1400 });
   await page.goto('/?view=discover');

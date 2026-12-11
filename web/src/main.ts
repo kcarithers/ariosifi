@@ -415,7 +415,10 @@ async function main() {
 
   // Steering: keep the current track stable, then move toward the target at the next safe boundary.
   let steerTimer: ReturnType<typeof setTimeout> | null = null;
+  let steerNow = false; // set by a click / pointer up, cleared by each commit
   const steer = new LatestCommit<MapPoint>(async (p, isCurrent) => {
+    const now = steerNow;
+    steerNow = false;
     saved.target = p;
     save();
     engine?.setUpcoming?.(upcomingList(5));
@@ -426,8 +429,16 @@ async function main() {
       if (!e || !e.current) await startListening();
       return;
     }
-    if (distance(e.current, p) < 0.12) return; // already close: next natural transition will follow the target
     if (steerTimer) clearTimeout(steerTimer);
+    if (now) {
+      // A click or a released drag on the map is a request to hear that spot: change the song right away
+      // with the short manual fade, instead of waiting a musical phrase and a full crossfade.
+      if (distance(e.current, p) < 0.04) return;
+      const next = pickNext();
+      if (next && next.id !== e.current.id) void e.transitionTo(next, SKIP_FADE_SEC);
+      return;
+    }
+    if (distance(e.current, p) < 0.12) return; // already close: next natural transition will follow the target
     const beat = e.current.bpm ? 60 / e.current.bpm : 0.5;
     const boundary = Math.max(4, 16 * beat); // ~one musical phrase
     status(`Steering toward your target in about ${Math.round(boundary)} s.`, 'info');
@@ -448,6 +459,7 @@ async function main() {
     },
     onCommit: (p) => {
       steer.request(p);
+      steerNow = true;
       void steer.flush();
     },
     coverage: (p) => nearCount(catalog.tracks, p, { entitledTiers: entitled(), filters: baseFilters() }),
@@ -1431,7 +1443,7 @@ async function main() {
     );
   }, 500);
 
-  (window as any).__ariosifi = { engine, catalog, saved, map, steer, startListening, pickNext, history, favs, stage, retry, net, energyBand };
+  (window as any).__ariosifi = { engine, catalog, saved, map, homeSky, steer, startListening, pickNext, history, favs, stage, retry, net, energyBand };
   $('#now').textContent = saved.lastTrack && resumeTrack() ? 'Press Play to pick up where you left off' : 'Press Play to start';
   setPlayIcon(false);
   renderPosition();
