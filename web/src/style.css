@@ -119,8 +119,8 @@ button.link { background: transparent; border: 0; padding: 0; color: var(--ink);
 @media (max-width: 360px) { .flow-card { grid-template-columns: 1fr; } }
 
 /* ---- Discover ---- */
-.dc-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
-.dc-tabs button { white-space: nowrap; border-radius: 999px; padding: 6px 14px; color: var(--dim); }
+.dc-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; }
+.dc-tabs button { white-space: nowrap; border-radius: 999px; padding: 4px 12px; min-height: 38px; font-size: .9rem; color: var(--dim); }
 .dc-tabs button.active { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); font-weight: 700; }
 #dc-panel { margin-top: 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 240px; overflow-y: auto; }
