@@ -7,6 +7,12 @@
 
 import { inRegion, type MapPoint } from '../flow/map';
 
+/**
+ * Kill switch for the moving map. Off since 2026-12-11: Kyle heard the music skip about every second while
+ * the maps animated, so the field is drawn only when something changes (points, track, shape, look).
+ */
+export const ANIMATE_FIELD = false;
+
 export type FieldStyle = 'ripple' | 'sonar' | 'atoms';
 export const FIELD_STYLES: FieldStyle[] = ['ripple', 'sonar', 'atoms'];
 
@@ -156,7 +162,7 @@ export class StarSky {
 
   private loop = () => {
     cancelAnimationFrame(this.raf);
-    if (!this.visible || this.reduced || !this.canvas.isConnected) return;
+    if (!ANIMATE_FIELD || !this.visible || this.reduced || !this.canvas.isConnected) return;
     this.raf = requestAnimationFrame((t) => {
       // ~24 fps while music plays, ~8 fps for the idle breath: smooth enough, and it leaves the phone's
       // main thread free for the audio.
@@ -186,7 +192,7 @@ export class StarSky {
     const energy = at ? at.energy : 0;
     const beat = playing ? 7 - 4 * energy : 9;
     const reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
-    const motion = !this.reduced;
+    const motion = ANIMATE_FIELD && !this.reduced;
 
     // --- the moving part ---
     let boostOf: (d: Dot, px: number, py: number) => number = () => 0;
