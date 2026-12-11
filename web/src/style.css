@@ -168,20 +168,27 @@ button.link { background: transparent; border: 0; padding: 0; color: var(--ink);
 .fm-target, .fm-actual { position: absolute; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%; }
 /* Your target is a hollow ring, the playing track a filled dot: different in shape as well as colour. */
 .fm-target { width: 24px; height: 24px; border: 2px solid #fff; }
+/* Hold to change: a ring closes in on the target over 1 s, then flashes when the music follows. */
+.fm-target::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; pointer-events: none; }
+.fm-target.holding::after { animation: fm-hold 1s linear forwards; }
+.fm-target.set { animation: fm-set .45s ease-out; }
+@keyframes fm-hold { from { transform: scale(2.6); opacity: .25; } to { transform: scale(1); opacity: 1; } }
+@keyframes fm-set { 0% { box-shadow: 0 0 0 0 rgba(197,219,168,.9); } 100% { box-shadow: 0 0 0 16px rgba(197,219,168,0); } }
 .fm-actual { width: 12px; height: 12px; background: #fff; border: 2px solid #0b1016; box-shadow: 0 0 0 2px #fff; }
-.fm-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; } .fm-sliders input { width: 100%; }
-.fm-sliders label { font-weight: 600; }
 .fm-readout { margin-top: 8px; font-size: .9rem; }
 .tgt-key { color: #fff; } .act-key { color: #fff; }
 .fm-coverage { min-height: 1.2em; color: var(--act); }
 
 /* ---- Mixer ---- */
 .mix-rows { display: grid; gap: 10px; }
-.mix-sub { display: grid; gap: 10px; }
-.mix-sub:empty { display: none; }
 .mix-row { display: grid; grid-template-columns: minmax(120px, 42%) 1fr; align-items: center; gap: 14px; background: var(--panel); border-radius: 999px; padding: 0 16px 0 0; }
-.mix-row.sub { grid-template-columns: minmax(120px, 46%) 1fr 40px; margin-left: 12px; gap: 10px; }
-.mix-row.sub .mix-pill { font-size: .9rem; }
+.amb-pick { position: relative; cursor: pointer; }
+.amb-pick select { flex: 1; min-width: 0; appearance: none; -webkit-appearance: none; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231d1608' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 2px center / 12px; border: 0; color: inherit; font: inherit; font-weight: 700; padding: 0 18px 0 0; min-height: 50px; cursor: pointer; text-overflow: ellipsis; }
+.amb-pick select option { color: var(--ink); background: var(--panel); }
+.amb-slot.vacant .mix-pill { background: var(--raised); color: var(--dim); }
+.amb-slot.vacant .amb-pick select { background-image: none; }
+.amb-slot.vacant input[type=range] { opacity: .35; }
+.amb-slot { grid-template-columns: minmax(140px, 52%) 1fr; }
 .mix-pill .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mix-pill { display: flex; align-items: center; gap: 8px; min-height: 52px; border: 0; border-radius: 999px; background: var(--act); color: #1d1608; font-weight: 700; font-size: 1rem; padding: 0 16px; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .mix-row.muted .mix-pill { background: var(--raised); color: var(--dim); text-decoration: line-through; }
@@ -191,15 +198,9 @@ button.link { background: transparent; border: 0; padding: 0; color: var(--ink);
 .mix-row input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--act); border: 0; }
 .mix-row input[type=range]::-moz-range-progress { background: var(--act); height: 10px; border-radius: 999px; }
 .mix-row.muted input[type=range] { opacity: .45; }
-.mix-x { min-height: 40px; width: 40px; padding: 0; border-radius: 50%; color: var(--dim); background: transparent; font-size: 1.3rem; }
-.amb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
-.amb-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 92px; padding: 14px; border-radius: 16px; text-align: left; font-weight: 600; }
-.amb-tile .amb-ic { font-size: 1.6rem; line-height: 1; }
-.amb-tile.on { background: var(--act); border-color: var(--act); color: #1d1608; }
 .badge { font-size: .7em; background: #4a3f24; color: var(--act); padding: 2px 7px; border-radius: 6px; }
 details { margin-top: 18px; color: var(--dim); } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 pre { font-size: .75rem; white-space: pre-wrap; color: var(--dim); }
-@media (max-width: 600px) { .fm-sliders { grid-template-columns: 1fr; } }
 
 /* ---- Scenes ---- */
 .scene-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; color: var(--dim); }

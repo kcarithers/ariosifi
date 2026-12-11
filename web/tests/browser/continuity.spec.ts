@@ -119,21 +119,21 @@ test('rapid Map drags commit once with the latest coordinates and stack no trans
   await page.mouse.move(box.x + 10, box.y + box.height - 10);
   await page.mouse.down();
   for (let i = 0; i <= 30; i++) await page.mouse.move(box.x + 10 + (i / 30) * (box.width - 20), box.y + box.height - 10 - (i / 30) * (box.height - 20));
+  expect(await page.evaluate(() => (window as any).__ariosifi.steer.commits)).toBe(before); // dragging alone changes nothing
+  await page.waitForTimeout(1150); // the 1 s hold
   await page.mouse.up();
   await page.waitForTimeout(400);
   const r = await page.evaluate(() => {
     const sw = (window as any).__ariosifi;
     return { commits: sw.steer.commits, target: sw.saved.target, transitioning: sw.engine.snapshot().transitioning };
   });
-  expect(r.commits - before).toBeLessThanOrEqual(2); // pointerup flush (+ at most one quiet-period commit)
+  expect(r.commits - before).toBe(1); // one commit, after the hold
   expect(r.target.attention).toBeGreaterThan(0.95);
   expect(r.target.energy).toBeGreaterThan(0.95);
   // keyboard reaches the corners too
-  await page.focus('.fm-xs');
-  await page.keyboard.press('Home');
-  await page.focus('.fm-ys');
-  await page.keyboard.press('End');
+  await page.locator('.fm-plot').focus();
+  for (let i = 0; i < 10; i++) await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('Shift+ArrowUp');
   const k = await page.evaluate(() => (window as any).__ariosifi.map.value);
   expect(k).toEqual({ attention: 0, energy: 1 });
-  await expect(page.locator('.fm-xs')).toHaveAttribute('aria-valuetext', '0 percent');
 });

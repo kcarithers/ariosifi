@@ -938,10 +938,11 @@ async function main() {
   }
 
   const paintFill = (r: HTMLInputElement) => r.style.setProperty('--fill', `${+r.value * 100}%`);
-  $('#mix-rows').addEventListener('input', (ev) => {
-    if ((ev.target as HTMLElement).matches('input[type=range]')) paintFill(ev.target as HTMLInputElement);
-  });
-  const paintFills = () => document.querySelectorAll<HTMLInputElement>('#mix-rows input[type=range]').forEach(paintFill);
+  for (const box of ['#mix-rows', '#amb-slots'])
+    $(box).addEventListener('input', (ev) => {
+      if ((ev.target as HTMLElement).matches('input[type=range]')) paintFill(ev.target as HTMLInputElement);
+    });
+  const paintFills = () => document.querySelectorAll<HTMLInputElement>('.mix-row input[type=range]').forEach(paintFill);
 
   // ---- Ambiance: tap sounds to layer them (up to 4); the Mixer gets a row for each ----
   const AMB_ICONS: [RegExp, string][] = [
@@ -949,90 +950,55 @@ async function main() {
     [/stream|river|brook/, '💧'], [/room/, '🛋️'], [/noise-brown/, '🟤'], [/noise-pink/, '🌸'], [/noise/, '〰️'], [/bird/, '🐦'], [/thunder|storm/, '⛈️'],
   ];
   const ambIcon = (id: string) => AMB_ICONS.find(([r]) => r.test(id))?.[1] ?? '🔉';
-  const ambGrid = $('#amb-grid');
-  const slotOf = (id: string) => saved.layers.findIndex((l) => l?.id === id);
-  const setSound = async (id: string, on: boolean) => {
-    let i = slotOf(id);
-    if (on) {
-      if (i >= 0) return;
-      i = saved.layers.findIndex((l) => !l);
-      if (i < 0 || i >= MAX_LAYERS) {
-        status(`Up to ${MAX_LAYERS} sounds at once. Turn one off first.`, 'warn');
-        return;
-      }
-      const prevGain = saved.layers.find((l) => l)?.gain;
-      saved.layers[i] = { id, gain: prevGain ?? 0.55, muted: false };
-      // Picking a sound means you want to hear sounds: leave "Music only".
-      if (saved.mode === 'music') {
-        saved.mode = 'fusion';
-        for (const r of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) r.checked = r.value === saved.mode;
-        engine?.setMode(saved.mode);
-      }
-    } else {
-      if (i < 0) return;
-      saved.layers[i] = null;
+  const slotsEl = $('#amb-slots');
+  /** Pick (or clear) the sound in one slot, keeping its level. */
+  const setSlot = async (i: number, id: string, gain: number) => {
+    const a = catalog.ambient.find((x) => x.id === id);
+    saved.layers[i] = a ? { id: a.id, gain, muted: false } : null;
+    // Choosing a sound means you want to hear sounds: leave "Music only".
+    if (a && saved.mode === 'music') {
+      saved.mode = 'fusion';
+      for (const r of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) r.checked = r.value === saved.mode;
+      engine?.setMode(saved.mode);
     }
     save();
     renderLayers();
     renderContinue();
     if (!engine || engine.paused) {
-      if (on) await startListening(); // the tap is the gesture that starts audio
+      if (a) await startListening(); // the choice is the gesture that starts audio
       return;
     }
-    const a = catalog.ambient.find((x) => x.id === id);
-    if (on && a) await engine.setLayer(i, a, saved.layers[i]!.gain);
-    else if (!on) engine.clearLayer(i);
+    if (a) {
+      await engine.setLayer(i, a, gain);
+      engine.setLayerMute(i, false);
+    } else engine.clearLayer(i);
   };
-  const renderAmbiance = () => {
-    const n = saved.layers.filter(Boolean).length;
-    ambGrid.innerHTML = catalog.ambient
-      .map((a) => {
-        const on = slotOf(a.id) >= 0;
-        return `<button class="amb-tile${on ? ' on' : ''}" data-id="${esc(a.id)}" aria-pressed="${on}"><span class="amb-ic" aria-hidden="true">${ambIcon(a.id)}</span><span>${esc(a.title)}</span></button>`;
-      })
-      .join('');
-    $('#amb-note').textContent = n ? `${n} of ${MAX_LAYERS} playing. Set each sound's level in the Mixer.` : 'No background sounds. Music plays on its own.';
-  };
-  ambGrid.addEventListener('click', (ev) => {
-    const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('.amb-tile');
-    if (b) void setSound(b.dataset.id!, b.getAttribute('aria-pressed') !== 'true');
-  });
-
-  const layersEl = $('#layers');
+  // Ambiance: pre-mix up to 4 sounds, each a dropdown and its own level. The Mixer then has one Ambiance row.
   const renderLayers = () => {
-    renderAmbiance();
-    layersEl.innerHTML = '';
+    slotsEl.innerHTML = '';
     for (let i = 0; i < MAX_LAYERS; i++) {
       const s = saved.layers[i];
-      if (!s) continue;
-      const a = catalog.ambient.find((x) => x.id === s.id);
+      const used = new Set(saved.layers.filter((l, j) => l && j !== i).map((l) => l!.id));
       const row = document.createElement('div');
-      row.className = 'mix-row sub' + (s.muted ? ' muted' : '');
-      row.innerHTML = `<button class="mix-pill" aria-pressed="${!s.muted}"><span aria-hidden="true">${ambIcon(s.id)}</span><span class="nm">${esc(a?.title ?? s.id)}</span></button><input type="range" min="0" max="1" step="0.01" value="${s.gain}" aria-label="${esc(a?.title ?? s.id)} volume"><button class="mix-x" aria-label="Turn off ${esc(a?.title ?? s.id)}">×</button>`;
-      const [pill, x] = row.querySelectorAll('button') as unknown as HTMLButtonElement[];
+      row.className = 'mix-row amb-slot' + (s ? '' : ' vacant') + (s?.muted ? ' muted' : '');
+      row.innerHTML = `<label class="mix-pill amb-pick"><span aria-hidden="true">${s ? ambIcon(s.id) : '＋'}</span><select aria-label="Sound ${i + 1}"><option value="">${s ? 'None' : 'Add a sound'}</option>${catalog.ambient
+        .filter((a) => !used.has(a.id))
+        .map((a) => `<option value="${esc(a.id)}" ${s?.id === a.id ? 'selected' : ''}>${esc(a.title)}</option>`)
+        .join('')}</select></label><input type="range" min="0" max="1" step="0.01" value="${s?.gain ?? 0.55}" aria-label="Sound ${i + 1} level" ${s ? '' : 'disabled'}>`;
+      const sel = row.querySelector('select')!;
       const vol = row.querySelector<HTMLInputElement>('input')!;
+      sel.addEventListener('change', () => void setSlot(i, sel.value, +vol.value));
       vol.addEventListener('input', () => {
-        s.gain = +vol.value;
-        if (s.muted) {
-          s.muted = false;
-          engine?.setLayerMute(i, false);
-          row.classList.remove('muted');
-          pill.setAttribute('aria-pressed', 'true');
-        }
+        const l = saved.layers[i];
+        if (!l) return;
+        l.gain = +vol.value;
         save();
-        engine?.setLayerGain(i, +vol.value);
+        engine?.setLayerGain(i, l.gain);
       });
-      pill.addEventListener('click', () => {
-        s.muted = !s.muted;
-        save();
-        row.classList.toggle('muted', s.muted);
-        pill.setAttribute('aria-pressed', String(!s.muted));
-        engine?.setLayerMute(i, s.muted);
-        renderContinue();
-      });
-      x.addEventListener('click', () => void setSound(s.id, false));
-      layersEl.append(row);
+      slotsEl.append(row);
     }
+    const n = saved.layers.filter(Boolean).length;
+    $('#amb-note').textContent = n ? `${n} of ${MAX_LAYERS} sounds in your mix. Set the overall Ambiance level in the Mixer.` : 'No background sounds. Music plays on its own.';
     paintFills();
   };
 

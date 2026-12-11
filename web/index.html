@@ -92,8 +92,8 @@
       </section>
       <section id="view-ambiance" data-view="ambiance" aria-labelledby="am-h">
         <h2 id="am-h">Ambiance</h2>
-        <p class="hint">Tap sounds to layer them under your music, up to 4 at once. Sounds never change your scene, and scenes never change your sounds.</p>
-        <div id="amb-grid" class="amb-grid"></div>
+        <p class="hint">Mix up to 4 background sounds and set each one's level. Sounds never change your scene, and scenes never change your sounds.</p>
+        <div id="amb-slots" class="mix-rows"></div>
         <p id="amb-note" class="hint"></p>
       </section>
       <section id="view-mixer" data-view="mixer" aria-labelledby="mx-h">
@@ -102,9 +102,8 @@
           <div class="mix-row" data-bus="master"><button class="mix-pill" aria-pressed="true"><span aria-hidden="true">🔊</span><span class="nm">All</span></button><input id="vol-master" type="range" min="0" max="1" step="0.01" aria-label="All volume" /></div>
           <div class="mix-row" data-bus="music"><button class="mix-pill" aria-pressed="true"><span aria-hidden="true">🎵</span><span class="nm">Music</span></button><input id="vol-music" type="range" min="0" max="1" step="0.01" aria-label="Music volume" /></div>
           <div class="mix-row" data-bus="ambient"><button class="mix-pill" aria-pressed="true"><span aria-hidden="true">🌿</span><span class="nm">Ambiance</span></button><input id="vol-ambient" type="range" min="0" max="1" step="0.01" aria-label="Ambiance volume" /></div>
-          <div id="layers" class="mix-sub"></div>
         </div>
-        <p class="hint">Tap a name to mute or unmute it. <button id="mix-add" class="link-btn">Add sounds</button></p>
+        <p class="hint">Tap a name to mute or unmute it. <button id="mix-add" class="link-btn">Change sounds</button></p>
         <p class="hint" id="net-note"></p>
         <details><summary>Engine state</summary><pre id="debug"></pre></details>
       </section>

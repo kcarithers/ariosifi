@@ -24,29 +24,35 @@ test('Phones open on Music, not Home', async ({ browser }) => {
   await ctx.close();
 });
 
-test('Ambiance layers sounds; the Mixer gets a row per sound; scenery never changes', async ({ page }) => {
+test('Ambiance pre-mixes sounds in dropdown slots; the Mixer has All, Music, Ambiance; scenery never changes', async ({ page }) => {
   await page.goto('/?view=ambiance');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForFunction(() => (window as any).__ariosifi?.saved);
   const scene = await A(page, 'sw.saved.scene');
-  // The default mix has rain on; add waves, which starts playback (the tap is the gesture).
-  await expect(page.locator('.amb-tile[data-id="amb-rain-glass"]')).toHaveAttribute('aria-pressed', 'true');
-  await page.click('.amb-tile[data-id="amb-ocean-waves"]');
-  await expect(page.locator('.amb-tile[data-id="amb-ocean-waves"]')).toHaveAttribute('aria-pressed', 'true');
-  await page.waitForFunction(() => (window as any).__ariosifi.engine?.snapshot().layers.some((l: any) => l?.id === 'amb-ocean-waves'), null, { timeout: 15000 });
+  const slots = page.locator('#amb-slots .amb-slot');
+  await expect(slots).toHaveCount(4);
+  // The default mix has rain in slot 1; add waves in slot 2, which starts playback (the choice is the gesture).
+  await expect(slots.nth(0).locator('select')).toHaveValue('amb-rain-glass');
+  await slots.nth(1).locator('select').selectOption('amb-ocean-waves');
+  await page.waitForFunction(() => (window as any).__ariosifi.engine?.snapshot().layers[1]?.id === 'amb-ocean-waves', null, { timeout: 15000 });
+  // A sound already in the mix isn't offered twice.
+  await expect(slots.nth(2).locator('option[value="amb-rain-glass"]')).toHaveCount(0);
+  // Each slot has its own level.
+  await slots.nth(1).locator('input[type=range]').fill('0.2');
+  expect(await A(page, 'sw.saved.layers[1].gain')).toBeCloseTo(0.2);
   expect(await A(page, 'sw.saved.scene')).toBe(scene);
 
   await page.click('.views [data-view="mixer"]');
-  await expect(page.locator('#mix-rows .mix-pill')).toHaveText([/All/, /Music/, /Ambiance/, /Rain on glass/, /Gentle waves/]);
-  // Tap a name to mute it, tap again to unmute.
+  await expect(page.locator('#mix-rows .mix-pill')).toHaveText([/All/, /Music/, /Ambiance/]);
   await page.click('#mix-rows [data-bus="music"] .mix-pill');
   await expect(page.locator('#mix-rows [data-bus="music"]')).toHaveClass(/muted/);
   expect(await A(page, 'sw.saved.busMuted.music')).toBe(true);
   await page.click('#mix-rows [data-bus="music"] .mix-pill');
   expect(await A(page, 'sw.saved.busMuted.music')).toBe(false);
-  // Turn waves off from the Mixer.
-  await page.click('#layers .mix-row:has-text("Gentle waves") .mix-x');
-  await expect(page.locator('#layers .mix-row')).toHaveCount(1);
-  await page.waitForFunction(() => !(window as any).__ariosifi.engine.snapshot().layers.some((l: any) => l?.id === 'amb-ocean-waves'));
+
+  // Clearing a slot takes the sound out.
+  await page.click('.views [data-view="ambiance"]');
+  await slots.nth(1).locator('select').selectOption('');
+  await page.waitForFunction(() => !(window as any).__ariosifi.engine.snapshot().layers[1]);
 });

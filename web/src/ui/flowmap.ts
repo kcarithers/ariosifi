@@ -3,7 +3,7 @@
 // `onCommit` on pointer up or a keyboard/slider change). Box and Draw modes outline an area of the sky:
 // only the tracks inside it play, and the shape can be saved as a zone to play again later.
 
-import { fromIndex, snap, toIndex, toPercent, type MapPoint } from '../flow/map';
+import { snap, toPercent, type MapPoint } from '../flow/map';
 import type { Constellation, Constellations } from '../state/constellations';
 import { FIELD_STYLES, StarSky, type FieldPoint, type FieldStyle } from './sky';
 
@@ -19,6 +19,8 @@ export function savedLook(): FieldStyle {
 
 /** The feature's name everywhere it is shown. One place to change it. */
 export const MAP_NAME = 'Flowfield';
+/** How long a finger must rest on the map before the music follows (Kyle 2026-12-11). */
+export const HOLD_MS = 1000;
 
 export type DrawMode = 'steer' | 'box' | 'lasso';
 export interface Region {
@@ -60,8 +62,6 @@ export class FlowMap {
   private plot: HTMLDivElement;
   private target: HTMLDivElement;
   private actual: HTMLDivElement;
-  private xs: HTMLInputElement;
-  private ys: HTMLInputElement;
   private readout: HTMLElement;
   private live: HTMLElement;
   value: MapPoint;
@@ -109,20 +109,12 @@ export class FlowMap {
         <h3>Your zones</h3>
         <div class="fm-saved-list"></div>
       </div>
-      <div class="fm-sliders">
-        <label>Attention demand <span class="hint">(unobtrusive to engaging)</span>
-          <input type="range" class="fm-xs" min="0" max="99" step="1"></label>
-        <label>Energy <span class="hint">(low to high)</span>
-          <input type="range" class="fm-ys" min="0" max="99" step="1"></label>
-      </div>
       <p class="fm-readout"></p>
       <p class="fm-coverage hint"></p>
       <p class="sr-only" aria-live="polite"></p>`;
     this.plot = o.root.querySelector('.fm-plot')!;
     this.target = o.root.querySelector('.fm-target')!;
     this.actual = o.root.querySelector('.fm-actual')!;
-    this.xs = o.root.querySelector('.fm-xs')!;
-    this.ys = o.root.querySelector('.fm-ys')!;
     this.readout = o.root.querySelector('.fm-readout')!;
     this.live = o.root.querySelector('[aria-live]')!;
     this.cov = o.root.querySelector('.fm-coverage')!;
@@ -154,10 +146,6 @@ export class FlowMap {
     this.setMode('steer');
     this.bindPointer();
     this.bindKeys();
-    for (const s of [this.xs, this.ys]) {
-      s.addEventListener('input', () => this.fromSliders(false));
-      s.addEventListener('change', () => this.fromSliders(true));
-    }
     this.render(null);
   }
 
@@ -206,7 +194,7 @@ export class FlowMap {
     this.plot.dataset.mode = m;
     this.o.root.querySelector('.fm-tip')!.textContent =
       m === 'steer'
-        ? 'Drag the ring to steer. Or pick Box or Draw to outline the music you want.'
+        ? 'Hold a spot for a second to steer there. Or pick Box or Draw to outline the music you want.'
         : m === 'box'
           ? 'Drag a box over the dots you want to hear.'
           : 'Draw a loop around the dots you want to hear.';
@@ -306,7 +294,7 @@ export class FlowMap {
       .join('');
   }
 
-  /** Arrow keys on the plot: 1 step, Shift = 10 steps. Commits after a short pause, like a slider. */
+  /** Arrow keys on the plot: 1 step, Shift = 10 steps. Commits after a 1 s pause, like the hold. */
   private bindKeys() {
     let t: ReturnType<typeof setTimeout> | null = null;
     this.plot.addEventListener('keydown', (e) => {
@@ -323,7 +311,7 @@ export class FlowMap {
       this.render(null);
       this.o.onInput(this.value);
       if (t) clearTimeout(t);
-      t = setTimeout(() => this.commit(), 600);
+      t = setTimeout(() => this.commit(), HOLD_MS);
     });
   }
 
@@ -338,16 +326,36 @@ export class FlowMap {
     this.render(null);
   }
 
-  private fromSliders(commit: boolean) {
-    if (this.region) this.applyRegion(null);
-    this.value = { attention: fromIndex(+this.xs.value), energy: fromIndex(+this.ys.value) };
-    this.render(null);
-    this.o.onInput(this.value);
-    if (commit) this.commit();
-  }
-
   private bindPointer() {
     let dragging = false;
+    // Kyle 2026-12-11: nothing changes until the finger rests on a spot for 1 s. Moving restarts the hold;
+    // letting go early puts the ring back where the music is aimed.
+    let hold: ReturnType<typeof setTimeout> | null = null;
+    let anchor: MapPoint | null = null;
+    let held = false;
+    let committed = this.value;
+    const stopHold = () => {
+      if (hold) clearTimeout(hold);
+      hold = null;
+      this.target.classList.remove('holding');
+    };
+    const startHold = () => {
+      stopHold();
+      anchor = this.value;
+      held = false;
+      void this.target.offsetWidth; // restart the ring animation
+      this.target.classList.add('holding');
+      hold = setTimeout(() => {
+        hold = null;
+        held = true;
+        this.target.classList.remove('holding');
+        this.target.classList.add('set');
+        setTimeout(() => this.target.classList.remove('set'), 450);
+        committed = this.value;
+        this.o.onInput(this.value);
+        this.commit();
+      }, HOLD_MS);
+    };
     let drawing: MapPoint[] | null = null;
     const at = (e: PointerEvent): MapPoint => {
       const r = this.plot.getBoundingClientRect();
@@ -376,10 +384,12 @@ export class FlowMap {
         return;
       }
       dragging = true;
-      if (this.region) this.applyRegion(null);
+      committed = this.value;
       this.value = at(e);
+      this.target.hidden = false;
       this.render(null);
-      this.o.onInput(this.value);
+      this.target.hidden = false;
+      startHold();
     });
     this.plot.addEventListener('pointermove', (e) => {
       if (drawing) {
@@ -398,7 +408,8 @@ export class FlowMap {
       if (!dragging) return;
       this.value = at(e);
       this.render(null);
-      this.o.onInput(this.value);
+      this.target.hidden = false;
+      if (anchor && Math.hypot(this.value.attention - anchor.attention, this.value.energy - anchor.energy) > 0.025) startHold();
     });
     const end = (e: PointerEvent) => {
       if (drawing) {
@@ -420,12 +431,20 @@ export class FlowMap {
       }
       if (!dragging) return;
       dragging = false;
-      this.value = at(e);
-      this.render(null);
-      this.commit();
+      const pending = !!hold;
+      stopHold();
+      if (pending || !held) {
+        this.value = committed; // let go too soon: nothing changes
+        this.render(null);
+      }
     };
     this.plot.addEventListener('pointerup', end);
     this.plot.addEventListener('pointercancel', () => {
+      if (dragging) {
+        stopHold();
+        this.value = committed;
+        this.render(null);
+      }
       dragging = false;
       drawing = null;
       this.draft.setAttribute('d', '');
@@ -433,16 +452,13 @@ export class FlowMap {
   }
 
   private commit() {
+    if (this.region) this.applyRegion(null);
     this.live.textContent = `Target set: attention ${toPercent(this.value.attention)} percent, energy ${toPercent(this.value.energy)} percent.`;
     this.o.onCommit(this.value);
   }
 
   private render(_: unknown) {
     const v = this.value;
-    this.xs.value = String(toIndex(v.attention));
-    this.ys.value = String(toIndex(v.energy));
-    this.xs.setAttribute('aria-valuetext', `${toPercent(v.attention)} percent`);
-    this.ys.setAttribute('aria-valuetext', `${toPercent(v.energy)} percent`);
     this.target.hidden = !!this.region;
     this.target.style.left = `${v.attention * 100}%`;
     this.target.style.top = `${(1 - v.energy) * 100}%`;
