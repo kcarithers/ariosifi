@@ -76,9 +76,9 @@ export class FlowMap {
           <button type="button" data-mode="lasso" aria-pressed="false" title="Draw any shape around the music you want"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14c-2-4 1-9 7-9s9 3 8 7-6 5-9 4-5 1-4 4"/></svg>Draw</button>
         </div>
         <p class="fm-tip hint"></p>
-        <div class="fm-looks" role="group" aria-label="Look">
-          <button type="button" data-look="ripple" aria-pressed="false">Ripple</button>
-          <button type="button" data-look="sonar" aria-pressed="false">Sonar</button>
+        <div class="fm-looks" role="tablist" aria-label="Look">
+          <button type="button" role="tab" data-look="ripple" aria-selected="false">Ripple</button>
+          <button type="button" role="tab" data-look="sonar" aria-selected="false">Sonar</button>
         </div>
       </div>
       <div class="fm-wrap">
@@ -127,7 +127,7 @@ export class FlowMap {
     this.cov = o.root.querySelector('.fm-coverage')!;
     this.sky = new StarSky(o.root.querySelector<HTMLCanvasElement>('.fm-sky')!, { style: savedLook() });
     const looks = o.root.querySelectorAll<HTMLButtonElement>('.fm-looks [data-look]');
-    const markLook = () => looks.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.look === this.sky.style)));
+    const markLook = () => looks.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.look === this.sky.style)));
     markLook();
     looks.forEach((b) =>
       b.addEventListener('click', () => {
