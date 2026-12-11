@@ -8,6 +8,10 @@ import type { AmbientAsset, Tier, Track } from '../catalog';
 
 export type Mode = 'music' | 'soundscapes' | 'fusion';
 export const MAX_LAYERS = 4;
+/** Song-to-song fades: kept short so the old and new tracks barely overlap (Kyle, 2026-12-11). */
+export const CROSSFADE_SEC = 1.5;
+/** Fade for a person's skip, back, or station change. */
+export const SKIP_FADE_SEC = 0.8;
 export const LAYER_CAP: Record<Tier, number> = { free: 1, plus: 4 };
 
 export interface LayerState {

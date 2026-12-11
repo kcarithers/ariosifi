@@ -1,5 +1,6 @@
 // The map's live field: every playable track is a crisp dot, colored by its station. It moves with the
-// music: the playing track sends out a pulse on every beat (Ripple) or a sonar sweep turns around it
+// music: the playing track sends out slow pulses (Ripple) or a sonar sweep turns around it, faster for
+// livelier tracks
 // (Sonar), lighting the dots it passes. Atoms draws each track as a nucleus with orbiting electrons,
 // joined to its nearest neighbors in a gently drifting web that lights up as the beat travels through it. Dashed lines flow from the playing track to the next few picks.
 // Still under reduced motion; paused while off screen.
@@ -180,7 +181,10 @@ export class StarSky {
     const center = at ?? this.target ?? { attention: 0.5, energy: 0.5 };
     const cx = center.attention * w;
     const cy = (1 - center.energy) * h;
-    const beat = 60 / (playing ? bpm : 40); // idle: a slow breath
+    // Pace follows the playing track's energy, and stays slow: calm music sends a ring every ~7 s, lively
+    // music every ~3 s. Nothing playing: an even slower breath.
+    const energy = at ? at.energy : 0;
+    const beat = playing ? 7 - 4 * energy : 9;
     const reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
     const motion = !this.reduced;
 
@@ -212,7 +216,7 @@ export class StarSky {
       };
     } else if (motion && this.style === 'sonar') {
       // One turn every four beats; dots flash as the sweep passes and fade over a second.
-      const turn = 4 * beat;
+      const turn = 3 * beat; // one sweep: ~21 s calm, ~9 s lively
       const ang = ((sec / turn) % 1) * 6.2832;
       const prev = this.sweepPrev;
       this.sweepPrev = ang;
