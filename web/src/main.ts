@@ -3,8 +3,10 @@ import { MAX_LAYERS, type Mode, type PlaybackEngine } from './audio/contract';
 import { createEngine } from './audio/create';
 import { facet, loadCatalog, type Catalog, type Environment, type Preset, type Track } from './catalog';
 import { LatestCommit } from './flow/latest';
-import { distance, eligible, ENERGY_BANDS, energyBand, isPlayable, matchesFilters, nearCount, rank, setBlocked, type HardFilters, type MapPoint } from './flow/map';
-import { FlowMap } from './ui/flowmap';
+import { distance, eligible, ENERGY_BANDS, energyBand, hullOf, isPlayable, matchesFilters, nearCount, rank, regionCenter, setBlocked, type HardFilters, type MapPoint } from './flow/map';
+import { FlowMap, MAP_NAME, shapeIcon, type Region } from './ui/flowmap';
+import { StarSky } from './ui/sky';
+import { cleanPoints, Constellations } from './state/constellations';
 import { useNativeEngineIfAvailable } from './audio/native';
 import { Favorites } from './state/favorites';
 import { DEFAULT_STAGE_PREFS, DISPLAY_MODES, normalizeStagePrefs, Stage, type StagePrefs } from './ui/stage';
@@ -36,7 +38,10 @@ interface Saved {
   genre?: string;
   layers: ({ id: string; gain: number; muted: boolean } | null)[];
   vol: { master: number; music: number; ambient: number };
+  /** Always 'plus' for now: there are no plans until accounts and payments exist. */
   tier: 'free' | 'plus';
+  /** A shape drawn on the Starmap: only the stars inside it play. Cleared by any other Discover choice. */
+  region: Region | null;
   /** Repeat the playing track when it ends. */
   repeat?: boolean;
   /** Visual environment (visual state only). '' = none. */
@@ -60,7 +65,8 @@ function loadSaved(): Saved {
     filters: emptyFilters(),
     layers: [{ id: 'amb-rain-glass', gain: 0.55, muted: false }, null, null, null],
     vol: { master: 0.9, music: 0.85, ambient: 0.75 },
-    tier: 'free',
+    tier: 'plus',
+    region: null,
     scene: '',
     stage: { ...DEFAULT_STAGE_PREFS },
     lastTrack: '',
@@ -76,6 +82,10 @@ function loadSaved(): Saved {
     for (const k of FACETS) if (k !== first) out.filters[k] = '';
     if (!VIEWS.includes(out.view)) out.view = 'home';
     if (!out.tab || out.tab === ('favorites' as string)) out.tab = first && first !== 'favorites' ? first : 'stations';
+    // Kyle 2026-12-11: no Free/Plus picker. Everything is open until accounts and payments exist.
+    out.tier = 'plus';
+    const pts = first ? null : cleanPoints(out.region?.points);
+    out.region = pts ? { kind: out.region!.kind === 'box' ? 'box' : 'lasso', points: pts, id: out.region!.id, name: out.region!.name } : null;
     return out;
   } catch {
     return d;
@@ -146,14 +156,18 @@ async function main() {
     }
   };
   const activeFacet = (): Facet | null => FACETS.find((k) => saved.filters[k]) ?? null;
-  const hardFilters = (): HardFilters => {
+  /** The Discover choice without any drawn shape: what the Starmap shows as stars. */
+  const baseFilters = (): HardFilters => {
     const k = activeFacet();
     return k ? filterFor(k, saved.filters[k]) : {};
   };
+  const hardFilters = (): HardFilters => (saved.region && !activeFacet() ? { ...baseFilters(), region: saved.region.points } : baseFilters());
+  const regionName = () => saved.region?.name ?? (saved.region?.kind === 'box' ? 'your box' : 'your shape');
   const labelOf = (k: Facet, v: string) =>
     k === 'stations' ? stationName(v) : k === 'environments' ? themeOf(v)?.name ?? v : k === 'energy' ? `${v} energy` : k === 'favorites' ? 'your favorite tracks' : v;
   const choiceLabel = (k: Facet, v: string) => (v ? labelOf(k, v) : `any ${FACET_LABEL[k]}`);
   const activeFilterText = () => {
+    if (saved.region && !activeFacet()) return `the stars in ${regionName()}`;
     const k = activeFacet();
     return k ? (k === 'favorites' ? 'your favorite tracks' : `${FACET_LABEL[k]} "${labelOf(k, saved.filters[k])}"`) : '';
   };
@@ -189,7 +203,7 @@ async function main() {
     const pick = r.ranked.find((x) => x.track.id !== cur) ?? r.ranked[0];
     if (r.widened) status('Playing the closest available tracks to your target.', 'info');
     recent.unshift(pick.track.id);
-    recent.length = Math.min(recent.length, 4);
+    recent.length = Math.min(recent.length, saved.region ? 20 : 4); // a shape shuffles: remember more
     return pick.track;
   };
 
@@ -422,6 +436,7 @@ async function main() {
     }, boundary * 1000);
   }, 250);
 
+  const constellations = new Constellations();
   const map = new FlowMap({
     root: $('#flowmap'),
     initial: saved.target,
@@ -433,8 +448,50 @@ async function main() {
       steer.request(p);
       void steer.flush();
     },
-    coverage: (p) => nearCount(catalog.tracks, p, { entitledTiers: entitled(), filters: hardFilters() }),
+    coverage: (p) => nearCount(catalog.tracks, p, { entitledTiers: entitled(), filters: baseFilters() }),
+    countIn: (poly) => eligible(catalog.tracks, { entitledTiers: entitled(), filters: { ...baseFilters(), region: poly } }).length,
+    constellations,
+    onRegion: (r) => {
+      const same = !!r && !!saved.region && JSON.stringify(r.points) === JSON.stringify(saved.region.points);
+      saved.region = r;
+      if (r && !same) {
+        saved.target = regionCenter(r.points);
+        map.setValue(saved.target);
+      }
+      save();
+      renderHomeFlow();
+      renderContinue();
+      if (same) return; // saved or renamed: the music doesn't change
+      if (!r) {
+        status('Shape cleared. Steering by your target again.', 'info');
+        engine?.setUpcoming?.(upcomingList(5));
+        return;
+      }
+      if (!engine || !engine.current || engine.paused) {
+        void playRegion();
+        return;
+      }
+      onFiltersChanged();
+    },
+    onPlayRegion: () => void playRegion(),
   });
+  map.setRegion(saved.region);
+  /** Switch to a track inside the shape now (a tap, so it can start audio on phones too). */
+  async function playRegion() {
+    if (!saved.region) return;
+    if (steerTimer) clearTimeout(steerTimer);
+    engine?.setUpcoming?.(upcomingList(5));
+    const t = wantsMusic() ? pickNext() : null;
+    if (wantsMusic() && !t) return;
+    await startListening(t ?? undefined);
+    status(`Now playing ${activeFilterText()}.`, 'info');
+  }
+  const clearRegion = () => {
+    if (!saved.region) return;
+    saved.region = null;
+    map.setRegion(null);
+    renderHomeFlow();
+  };
   // Home's small Flow Map: shows the target and the playing track, and opens the full map.
   const renderHomeFlow = () => {
     const place = (el: HTMLElement, q: MapPoint) => {
@@ -447,8 +504,28 @@ async function main() {
     const act = $('#hf-actual');
     act.hidden = !cur;
     if (cur) place(act, { attention: cur.attention, energy: cur.energy });
-    $('#hf-readout').textContent = `Energy ${Math.round(t.energy * 100)}% · Attention ${Math.round(t.attention * 100)}%`;
+    $('#hf-target').hidden = !!saved.region;
+    $('#hf-region').setAttribute('d', saved.region ? saved.region.points.map((p, i) => `${i ? 'L' : 'M'}${(p.attention * 100).toFixed(2)} ${((1 - p.energy) * 100).toFixed(2)}`).join(' ') + ' Z' : '');
+    homeSky.setRegion(saved.region?.points ?? null);
+    $('#hf-readout').textContent = saved.region
+      ? `Playing from ${regionName()}`
+      : `Energy ${Math.round(t.energy * 100)}% · Attention ${Math.round(t.attention * 100)}%`;
+    const list = constellations.list.slice(0, 6);
+    $('#hf-consts').hidden = !list.length;
+    $('#hf-consts').innerHTML = list
+      .map((c) => `<button class="cst${saved.region?.id === c.id ? ' active' : ''}" data-cst="${c.id}" aria-pressed="${saved.region?.id === c.id}">${shapeIcon(c.points)}<span>${esc(c.name)}</span></button>`)
+      .join('');
   };
+  const homeSky = new StarSky($<HTMLCanvasElement>('#hf-sky'), { dust: 140 });
+  constellations.onChange(() => renderHomeFlow());
+  $('#hf-consts').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-cst]');
+    if (!b) return;
+    for (const f of FACETS) saved.filters[f] = '';
+    map.selectConstellation(b.dataset.cst!);
+    void playRegion();
+    renderDiscover();
+  });
   const openFlow = () => {
     showView('discover');
     document.querySelector<HTMLButtonElement>('.dc-tabs [data-tab="flow"]')?.click();
@@ -456,8 +533,17 @@ async function main() {
   };
   $('#go-flow').addEventListener('click', openFlow);
   $('#hf-mini').addEventListener('click', openFlow);
-  const renderMapPoints = () =>
-    map.setPoints(eligible(catalog.tracks, { entitledTiers: entitled(), filters: hardFilters() }).map((t) => ({ attention: t.attention, energy: t.energy })));
+  /** Stars for what the current choice can play. A chosen station shows the whole sky, with its own stars lit and outlined. */
+  const renderMapPoints = () => {
+    const st = saved.filters.stations;
+    const all = st ? eligible(catalog.tracks, { entitledTiers: entitled() }) : eligible(catalog.tracks, { entitledTiers: entitled(), filters: baseFilters() });
+    const pts = all.map((t) => ({ attention: t.attention, energy: t.energy, hi: !!st && t.station === st }));
+    map.setPoints(pts);
+    homeSky.setPoints(pts);
+    const area = st ? { name: stationName(st), points: hullOf(pts.filter((p) => p.hi), 0.025) } : null;
+    map.setStationArea(area);
+    $('#hf-station').setAttribute('d', area && area.points.length >= 3 ? area.points.map((p, i) => `${i ? 'L' : 'M'}${(p.attention * 100).toFixed(2)} ${((1 - p.energy) * 100).toFixed(2)}`).join(' ') + ' Z' : '');
+  };
 
   // ---- transport, modes, tier ----
   const togglePlay = async () => {
@@ -528,16 +614,6 @@ async function main() {
       }
     });
   }
-  const tierSel = $<HTMLSelectElement>('#tier');
-  tierSel.value = saved.tier;
-  tierSel.addEventListener('change', async () => {
-    saved.tier = tierSel.value as Saved['tier'];
-    save();
-    engine?.setTier(saved.tier);
-    renderLayers();
-    renderDiscover();
-    if (engine && !engine.paused && wantsAmbient()) await applyLayers();
-  });
 
   // ---- views ----
   const showView = (v: View) => {
@@ -577,7 +653,7 @@ async function main() {
     const box = $('#dc-empty');
     box.hidden = n > 0;
     if (n === 0)
-      $('#dc-empty-msg').textContent = `No tracks match ${activeFilterText()} yet${saved.tier === 'free' ? ' on the Free plan' : ''}. Pick another option or show all music.`;
+      $('#dc-empty-msg').textContent = `No tracks match ${activeFilterText()} yet. Pick another option or show all music.`;
   };
   const renderDiscover = () => {
     for (const b of document.querySelectorAll<HTMLButtonElement>('.dc-tabs [data-tab]')) {
@@ -611,6 +687,7 @@ async function main() {
   };
   const setFilter = (k: Facet | null, v: string) => {
     for (const f of FACETS) saved.filters[f] = f === k ? v : '';
+    if (k) clearRegion();
     save();
     renderDiscover();
     onFiltersChanged();
@@ -626,7 +703,7 @@ async function main() {
     dlg.showModal();
   };
   const askSwitch = (k: Facet, v: string) => {
-    if (saved.filters[k] === v && FACETS.every((f) => f === k || !saved.filters[f]) && engine?.current && !engine.paused) {
+    if (!saved.region && saved.filters[k] === v && FACETS.every((f) => f === k || !saved.filters[f]) && engine?.current && !engine.paused) {
       status(`Already playing ${choiceLabel(k, v)}.`, 'info');
       return;
     }
@@ -663,6 +740,7 @@ async function main() {
   });
   const switchNow = async (k: Facet, v: string) => {
     for (const f of FACETS) saved.filters[f] = f === k ? v : '';
+    clearRegion();
     save();
     renderDiscover();
     renderContinue();
@@ -682,6 +760,7 @@ async function main() {
     });
   }
   $('#dc-relax').addEventListener('click', () => {
+    clearRegion();
     setFilter(null, '');
     status('Showing all music.', 'info');
   });
@@ -706,11 +785,12 @@ async function main() {
           : saved.tab === 'energy'
             ? 'Energy is how driving the music feels, from calm (low) to lively (high).'
             : saved.tab === 'flow'
-              ? 'Drag the dot to choose how much energy and attention the music has. Faint dots are tracks you can hear.'
+              ? `Every star is a track you can hear: warm stars are lively, cool ones calm. Steer with the ring, or outline the stars you want.`
               : '';
   };
   const onFiltersChanged = () => {
     stationInfo();
+    renderMapPoints();
     renderContinue();
     renderStations();
     engine?.setUpcoming?.(upcomingList(5));
@@ -737,6 +817,7 @@ async function main() {
   const qs = params.get('station');
   if (qs && catalog.stations.some((s) => s.id === qs)) {
     for (const f of FACETS) saved.filters[f] = f === 'stations' ? qs : '';
+    clearRegion();
     saved.tab = 'stations';
   }
 
@@ -800,7 +881,8 @@ async function main() {
   const selectionText = () => {
     const k = activeFacet();
     if (k) return k === 'favorites' ? 'Your favorite tracks' : k === 'stations' ? stationName(saved.filters[k]) : labelOf(k, saved.filters[k]);
-    return 'All music, steered by your Flow Map';
+    if (saved.region) return `${saved.region.name ?? 'Your shape'} on the ${MAP_NAME}`;
+    return `All music, steered by your ${MAP_NAME}`;
   };
   function renderContinue() {
     const playing = !!engine && !engine.paused && !!engine.current;
@@ -1255,6 +1337,7 @@ async function main() {
   applyScene(saved.scene);
   showView(saved.view);
   renderContinue();
+  renderMapPoints();
   renderHomeFlow();
 
   // ---- the camera cut-out ----

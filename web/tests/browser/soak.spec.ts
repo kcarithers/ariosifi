@@ -17,7 +17,6 @@ test('soak: hours of playback with skips, station changes, hidden tab and networ
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/?view=discover');
-  await page.selectOption('#tier', 'plus');
   await pick(page, 'genres', 'Jazz');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
   await page.evaluate(async () => {

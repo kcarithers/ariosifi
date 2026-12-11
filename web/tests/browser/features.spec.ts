@@ -83,10 +83,10 @@ test('Discover: Energy and Environment tabs, and the no-matches message', async 
   expect(await A(page, 'sw.saved.filters.environments')).toBe('');
 });
 
-test('Flow Map: shows playable tracks, keyboard moves the target, thin areas are explained', async ({ page }) => {
+test('Starmap: shows playable tracks as stars, keyboard moves the target, thin areas are explained', async ({ page }) => {
   await page.goto('/?view=discover');
   await page.click('.dc-tabs [data-tab="flow"]');
-  expect(await page.locator('.fm-dots i').count()).toBeGreaterThan(5);
+  expect(Number(await page.locator('#flowmap .fm-sky').getAttribute('data-stars'))).toBeGreaterThan(5);
   await page.locator('.fm-plot').focus();
   for (let i = 0; i < 9; i++) await page.keyboard.press('Shift+ArrowUp');
   for (let i = 0; i < 9; i++) await page.keyboard.press('Shift+ArrowRight');
@@ -95,6 +95,74 @@ test('Flow Map: shows playable tracks, keyboard moves the target, thin areas are
   // Committed after a short pause: starts radio from the idle view.
   await waitPlaying(page);
   await expect(page.locator('#flowmap [aria-live]')).toContainText('Target set');
+});
+
+test('Starmap: draw a box and a freeform shape, play only inside, save and replay a constellation', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 1400 });
+  await page.goto('/?view=discover');
+  await page.click('.dc-tabs [data-tab="flow"]');
+  const plot = page.locator('#flowmap .fm-plot');
+  await plot.scrollIntoViewIfNeeded();
+  const b = (await plot.boundingBox())!;
+  const P = (x: number, y: number) => [b.x + x * b.width, b.y + (1 - y) * b.height] as const;
+
+  // Box: lower-left quarter of the sky (calm, unobtrusive).
+  await page.click('.fm-modes [data-mode="box"]');
+  await page.mouse.move(...P(0.02, 0.6));
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(...P(0.02 + i * 0.058, 0.6 - i * 0.058));
+  await page.mouse.up();
+  await expect(page.locator('.fm-region')).toBeVisible();
+  await expect(page.locator('.fm-region-text')).toContainText('inside');
+  await waitPlaying(page); // drawing from idle starts the radio inside the shape
+  const inside = () =>
+    A(page, `(() => { const t = sw.engine.current; const r = sw.saved.region.points; const xs = r.map(p => p.attention), ys = r.map(p => p.energy);
+      return t.attention >= Math.min(...xs) - 1e-6 && t.attention <= Math.max(...xs) + 1e-6 && t.energy >= Math.min(...ys) - 1e-6 && t.energy <= Math.max(...ys) + 1e-6; })()`);
+  expect(await A(page, 'sw.saved.region.kind')).toBe('box');
+  expect(await inside()).toBe(true);
+
+  // Save it as a constellation, then skip: still inside.
+  await page.fill('.fm-name', 'Deep work');
+  await page.click('.fm-save button');
+  await expect(page.locator('.fm-saved .cst')).toHaveCount(1);
+  await expect(page.locator('.fm-saved .cst')).toContainText('Deep work');
+  await page.click('#skip');
+  await page.waitForTimeout(1500);
+  expect(await inside()).toBe(true);
+
+  // Freeform: a loop in the lively corner replaces the box.
+  await page.click('.fm-modes [data-mode="lasso"]');
+  const c = [0.75, 0.75];
+  await page.mouse.move(...P(c[0] + 0.2, c[1]));
+  await page.mouse.down();
+  for (let i = 1; i <= 24; i++) await page.mouse.move(...P(c[0] + 0.2 * Math.cos((i / 24) * 6.283), c[1] + 0.2 * Math.sin((i / 24) * 6.283)));
+  await page.mouse.up();
+  expect(await A(page, 'sw.saved.region.kind')).toBe('lasso');
+  expect(await A(page, 'sw.saved.region.name ?? null')).toBe(null);
+
+  // The saved constellation survives a reload, shows on Home, and one tap plays it.
+  await page.reload();
+  await page.click('.views [data-view="home"]');
+  await expect(page.locator('#hf-consts .cst')).toContainText('Deep work');
+  await page.click('#hf-consts .cst');
+  await waitPlaying(page);
+  expect(await A(page, 'sw.saved.region.name')).toBe('Deep work');
+  expect(await inside()).toBe(true);
+  await expect(page.locator('#hf-readout')).toContainText('Deep work');
+
+  // Picking a Discover option clears the shape. A chosen station is outlined on the map.
+  await page.click('.views [data-view="discover"]');
+  await pick(page, 'stations', 'ancient-kingdoms');
+  expect(await A(page, 'sw.saved.region')).toBe(null);
+  await page.click('.dc-tabs [data-tab="flow"]');
+  await expect(page.locator('#flowmap .fm-station-label')).toHaveText('Ancient Kingdoms');
+  expect(await page.locator('#flowmap .fm-station-path').getAttribute('d')).toMatch(/^M.+Z$/);
+});
+
+test('No Free/Plus picker in the top bar', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#tier')).toHaveCount(0);
+  expect(await A(page, 'sw.saved.tier')).toBe('plus');
 });
 
 test('Scenes change only visuals; Load Complete previews and applies sounds without touching music', async ({ page }) => {
@@ -113,7 +181,7 @@ test('Scenes change only visuals; Load Complete previews and applies sounds with
 
   await page.click('[data-load-env="mountain-cabin"]');
   await expect(page.locator('#env-h')).toHaveText('Load Mountain Cabin?');
-  await expect(page.locator('#env-list')).toContainText('needs Plus, skipped'); // Free = one layer
+  await expect(page.locator('#env-list')).not.toContainText('needs Plus'); // no plans yet: every layer loads
   await expect(page.locator('#env-list')).toContainText('Music: stays as it is.');
   await page.click('#env-apply');
   await page.waitForFunction(() => (window as any).__ariosifi.engine.snapshot().layers[0]?.id === 'amb-fire-hearth');

@@ -11,7 +11,6 @@ test('ambient layers survive music transitions; layer changes never move music',
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/?view=discover');
-  await page.selectOption('#tier', 'plus');
   await pick(page, 'genres', 'Jazz'); // OK starts playback
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
 
@@ -95,6 +94,7 @@ test('Free allows one ambient layer; downgrade keeps settings and silences extra
     const sw = (window as any).__ariosifi;
     const e = sw.engine;
     const a = (id: string) => sw.catalog.ambient.find((x: any) => x.id === id);
+    e.setTier('free'); // the app opens everything for now; the engine still enforces plans for later
     const second = await e.setLayer(1, a('amb-fan-box'), 0.5);
     e.setTier('plus');
     const secondPlus = await e.setLayer(1, a('amb-fan-box'), 0.5);

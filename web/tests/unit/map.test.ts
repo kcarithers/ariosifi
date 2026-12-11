@@ -56,3 +56,30 @@ describe('ranking', () => {
     expect(r.ranked[0].track.id).toBe('unknown');
   });
 });
+
+describe('drawn shapes', () => {
+  const box = [
+    { attention: 0.2, energy: 0.2 },
+    { attention: 0.6, energy: 0.2 },
+    { attention: 0.6, energy: 0.6 },
+    { attention: 0.2, energy: 0.6 },
+  ];
+  it('tests points against a polygon', async () => {
+    const { inRegion, regionCenter } = await import('../../src/flow/map');
+    expect(inRegion({ attention: 0.4, energy: 0.4 }, box)).toBe(true);
+    expect(inRegion({ attention: 0.7, energy: 0.4 }, box)).toBe(false);
+    expect(inRegion({ attention: 0.4, energy: 0.4 }, box.slice(0, 2))).toBe(false);
+    const tri = [{ attention: 0, energy: 0 }, { attention: 1, energy: 0 }, { attention: 0, energy: 1 }];
+    expect(inRegion({ attention: 0.2, energy: 0.2 }, tri)).toBe(true);
+    expect(inRegion({ attention: 0.8, energy: 0.8 }, tri)).toBe(false);
+    expect(regionCenter(box).attention).toBeCloseTo(0.4, 1);
+  });
+  it('plays only tracks inside the shape, shuffled, never the outside ones', () => {
+    const tracks = [t('in1', 0.3, 0.3), t('in2', 0.5, 0.5), t('in3', 0.4, 0.25), t('out', 0.9, 0.9)];
+    let i = 0;
+    const seq = [0.9, 0.1, 0.5];
+    const r = rank(tracks, { attention: 0.9, energy: 0.9 }, { entitledTiers: ['free'], filters: { region: box }, random: () => seq[i++ % 3] });
+    expect(r.ranked.map((x) => x.track.id)).toEqual(['in2', 'in3', 'in1']);
+    expect(r.widened).toBe(false);
+  });
+});
