@@ -29,6 +29,56 @@ export interface HardFilters {
   energy?: string[];
   /** Exact track IDs (favorites). */
   ids?: string[];
+  /** A shape drawn on the Starmap (polygon in map coordinates): only tracks inside it play. */
+  region?: MapPoint[];
+}
+
+/** Ray-casting point-in-polygon test in map coordinates. Fewer than 3 points contains nothing. */
+export function inRegion(p: MapPoint, poly: MapPoint[]): boolean {
+  if (poly.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i];
+    const b = poly[j];
+    if (a.energy > p.energy !== b.energy > p.energy && p.attention < ((b.attention - a.attention) * (p.energy - a.energy)) / (b.energy - a.energy) + a.attention)
+      inside = !inside;
+  }
+  return inside;
+}
+
+/** Convex hull (counter-clockwise), pushed out by `pad` from its center so edge stars sit inside the line. */
+export function hullOf(points: MapPoint[], pad = 0): MapPoint[] {
+  const pts = [...points].sort((a, b) => a.attention - b.attention || a.energy - b.energy);
+  if (pts.length < 3) return pts;
+  const cross = (o: MapPoint, a: MapPoint, b: MapPoint) => (a.attention - o.attention) * (b.energy - o.energy) - (a.energy - o.energy) * (b.attention - o.attention);
+  const lower: MapPoint[] = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper: MapPoint[] = [];
+  for (const p of pts.reverse()) {
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  const hull = lower.slice(0, -1).concat(upper.slice(0, -1));
+  if (!pad) return hull;
+  const cx = hull.reduce((s, p) => s + p.attention, 0) / hull.length;
+  const cy = hull.reduce((s, p) => s + p.energy, 0) / hull.length;
+  const c = (v: number) => Math.min(1, Math.max(0, v));
+  return hull.map((p) => {
+    const dx = p.attention - cx;
+    const dy = p.energy - cy;
+    const d = Math.hypot(dx, dy) || 1;
+    return { attention: c(p.attention + (dx / d) * pad), energy: c(p.energy + (dy / d) * pad) };
+  });
+}
+
+/** Center of a shape's bounding box (where the target sits while a shape plays). */
+export function regionCenter(poly: MapPoint[]): MapPoint {
+  const xs = poly.map((p) => p.attention);
+  const ys = poly.map((p) => p.energy);
+  return { attention: snap((Math.min(...xs) + Math.max(...xs)) / 2), energy: snap((Math.min(...ys) + Math.max(...ys)) / 2) };
 }
 
 export const ENERGY_BANDS = ['Low', 'Medium', 'High'] as const;
@@ -43,6 +93,7 @@ const FACETS = ['stations', 'genres', 'moods', 'activities', 'instruments'] as c
 export function matchesFilters(t: Track, f: HardFilters): boolean {
   if (f.ids && !f.ids.includes(t.id)) return false;
   if (f.energy?.length && !f.energy.includes(energyBand(t.energy))) return false;
+  if (f.region && !inRegion(t, f.region)) return false;
   return FACETS.every((k) => {
     const want = f[k];
     if (!want?.length) return true;
@@ -60,6 +111,8 @@ export interface RankContext {
   radius?: number;
   /** Candidates within best + window are re-ranked by transition suitability. */
   rerankWindow?: number;
+  /** 0..1 random source for shuffling inside a drawn shape (tests pass a fixed one). */
+  random?: () => number;
 }
 
 export interface Ranked {
@@ -117,6 +170,14 @@ export function eligible(tracks: Track[], ctx: RankContext): Track[] {
 export function rank(tracks: Track[], target: MapPoint, ctx: RankContext): RankResult {
   const pool = eligible(tracks, ctx);
   if (pool.length === 0) return { ranked: [], widened: false, reason: 'no-eligible-tracks' };
+  if (ctx.filters?.region) {
+    // Inside a drawn shape every star is a good match: shuffle, keeping recent tracks and big tempo jumps back.
+    const rnd = ctx.random ?? Math.random;
+    const out = pool
+      .map((track) => ({ track, distance: distance(track, target), score: transitionPenalty(track, ctx) + rnd() * 0.25 }))
+      .sort((a, b) => a.score - b.score || a.track.id.localeCompare(b.track.id));
+    return { ranked: out, widened: false };
+  }
   const radius = ctx.radius ?? 0.15;
   const win = ctx.rerankWindow ?? 0.08;
   const byDist = pool

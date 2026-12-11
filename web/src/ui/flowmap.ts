@@ -1,7 +1,23 @@
-// Accessible Flow Map (FM-01, FM-02): a 2D plot plus two labeled sliders that share one state.
-// Immediate visual feedback while dragging; `onCommit` fires on pointer up or a keyboard/slider change.
+// The Starmap (spec: Flow Map, FM-01, FM-02): every track is a star on a 2D plot of attention by energy,
+// plus two labeled sliders that share one state. Steer mode moves the target (immediate visual feedback,
+// `onCommit` on pointer up or a keyboard/slider change). Box and Draw modes outline an area of the sky:
+// only the stars inside it play, and the shape can be saved as a constellation to play again later.
 
 import { fromIndex, snap, toIndex, toPercent, type MapPoint } from '../flow/map';
+import type { Constellation, Constellations } from '../state/constellations';
+import { StarSky } from './sky';
+
+/** The feature's name everywhere it is shown. One place to change it. */
+export const MAP_NAME = 'Starmap';
+
+export type DrawMode = 'steer' | 'box' | 'lasso';
+export interface Region {
+  kind: 'box' | 'lasso';
+  points: MapPoint[];
+  /** Set when it came from (or was saved as) a constellation. */
+  id?: string;
+  name?: string;
+}
 
 export interface FlowMapOptions {
   root: HTMLElement;
@@ -10,6 +26,22 @@ export interface FlowMapOptions {
   onCommit: (p: MapPoint) => void; // committed selection
   /** Eligible tracks near a point; drives the thin-coverage note (FM-04). */
   coverage?: (p: MapPoint) => number;
+  /** A shape was drawn, picked from the saved constellations, or cleared (null). */
+  onRegion?: (r: Region | null) => void;
+  /** "Play now" on the shape bar. */
+  onPlayRegion?: () => void;
+  /** Playable tracks inside a shape. */
+  countIn?: (poly: MapPoint[]) => number;
+  constellations?: Constellations;
+}
+
+const pathOf = (pts: MapPoint[], close = true) =>
+  pts.map((p, i) => `${i ? 'L' : 'M'}${(p.attention * 100).toFixed(2)} ${((1 - p.energy) * 100).toFixed(2)}`).join(' ') + (close ? ' Z' : '');
+const escHtml = (x: string) => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+/** A small picture of a shape, for constellation chips and Home. */
+export function shapeIcon(points: MapPoint[]) {
+  return `<svg class="cst-icon" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${pathOf(points)}" /></svg>`;
 }
 
 export class FlowMap {
@@ -25,10 +57,20 @@ export class FlowMap {
   constructor(private o: FlowMapOptions) {
     this.value = { attention: snap(o.initial.attention), energy: snap(o.initial.energy) };
     o.root.innerHTML = `
+      <div class="fm-tools">
+        <div class="fm-modes" role="group" aria-label="What dragging on the ${MAP_NAME} does">
+          <button type="button" data-mode="steer" aria-pressed="true" title="Drag the target to steer the radio"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Steer</button>
+          <button type="button" data-mode="box" aria-pressed="false" title="Drag a box around the stars you want"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5" stroke-dasharray="3 2.5"/></svg>Box</button>
+          <button type="button" data-mode="lasso" aria-pressed="false" title="Draw any shape around the stars you want"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14c-2-4 1-9 7-9s9 3 8 7-6 5-9 4-5 1-4 4"/></svg>Draw</button>
+        </div>
+        <p class="fm-tip hint"></p>
+      </div>
       <div class="fm-wrap">
         <span class="fm-axis fm-y" aria-hidden="true">Energy →</span>
-        <div class="fm-plot" role="group" tabindex="0" aria-label="Flow Map. Arrow keys move the target; the sliders below do the same.">
-          <div class="fm-dots" aria-hidden="true"></div>
+        <div class="fm-plot" role="group" tabindex="0" aria-label="${MAP_NAME}: every star is a track. Arrow keys move the target; the sliders below do the same.">
+          <canvas class="fm-sky" aria-hidden="true"></canvas>
+          <svg class="fm-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="fm-station-path" /><path class="fm-region-path" /><path class="fm-draft" /></svg>
+          <span class="fm-station-label" hidden></span>
           <span class="fm-corner tl" aria-hidden="true">Lively background</span>
           <span class="fm-corner tr" aria-hidden="true">Active focus</span>
           <span class="fm-corner bl" aria-hidden="true">Quiet background</span>
@@ -37,6 +79,18 @@ export class FlowMap {
           <div class="fm-target" title="Your target" aria-hidden="true"></div>
         </div>
         <span class="fm-axis fm-x" aria-hidden="true">Attention →</span>
+      </div>
+      <div class="fm-region" hidden>
+        <p class="fm-region-text"></p>
+        <div class="fm-region-actions">
+          <button type="button" class="primary fm-play">Play now</button>
+          <form class="fm-save"><input class="fm-name" maxlength="40" aria-label="Constellation name" placeholder="Name this constellation" /><button type="submit">Save</button></form>
+          <button type="button" class="fm-clear">Clear shape</button>
+        </div>
+      </div>
+      <div class="fm-saved" hidden>
+        <h3>Your constellations</h3>
+        <div class="fm-saved-list"></div>
       </div>
       <div class="fm-sliders">
         <label>Attention demand <span class="hint">(unobtrusive to engaging)</span>
@@ -54,8 +108,17 @@ export class FlowMap {
     this.ys = o.root.querySelector('.fm-ys')!;
     this.readout = o.root.querySelector('.fm-readout')!;
     this.live = o.root.querySelector('[aria-live]')!;
-    this.dots = o.root.querySelector('.fm-dots')!;
     this.cov = o.root.querySelector('.fm-coverage')!;
+    this.sky = new StarSky(o.root.querySelector<HTMLCanvasElement>('.fm-sky')!);
+    this.regionPath = o.root.querySelector('.fm-region-path')!;
+    this.draft = o.root.querySelector('.fm-draft')!;
+    this.regionBar = o.root.querySelector('.fm-region')!;
+    this.savedBox = o.root.querySelector('.fm-saved')!;
+    this.bindModes();
+    this.bindRegionBar();
+    o.constellations?.onChange(() => this.renderSaved());
+    this.renderSaved();
+    this.setMode('steer');
     this.bindPointer();
     this.bindKeys();
     for (const s of [this.xs, this.ys]) {
@@ -66,15 +129,144 @@ export class FlowMap {
   }
 
   private actualPoint: MapPoint | null = null;
-  private dots: HTMLElement;
   private cov: HTMLElement;
+  private sky: StarSky;
+  private regionPath: SVGPathElement;
+  private draft: SVGPathElement;
+  private regionBar: HTMLElement;
+  private savedBox: HTMLElement;
+  mode: DrawMode = 'steer';
+  region: Region | null = null;
 
-  /** Faint dots for the tracks the current selection can play, so thin areas are visible. */
-  setPoints(points: MapPoint[]) {
-    this.dots.innerHTML = points
-      .map((p) => `<i style="left:${(p.attention * 100).toFixed(1)}%;top:${((1 - p.energy) * 100).toFixed(1)}%"></i>`)
-      .join('');
+  /** Outline a station's part of the sky (the hull around its tracks), or none. */
+  setStationArea(area: { name: string; points: MapPoint[] } | null) {
+    const path = this.o.root.querySelector('.fm-station-path')!;
+    const label = this.o.root.querySelector<HTMLElement>('.fm-station-label')!;
+    const ok = !!area && area.points.length >= 3;
+    path.setAttribute('d', ok ? pathOf(area!.points) : '');
+    label.hidden = !ok;
+    if (!ok) return;
+    const top = area!.points.reduce((m, p) => (p.energy > m.energy ? p : m));
+    label.textContent = area!.name;
+    label.style.left = `${Math.min(85, Math.max(15, top.attention * 100))}%`;
+    label.style.top = `${(1 - top.energy) * 100}%`;
+    label.classList.toggle('below', top.energy > 0.9);
+  }
+
+  /** One star per track the current selection can play, so thin areas of the sky are visible. */
+  setPoints(points: (MapPoint & { hi?: boolean })[]) {
+    this.sky.setPoints(points);
     this.render(null);
+  }
+
+  get starCount() {
+    return this.sky.count;
+  }
+
+  setMode(m: DrawMode) {
+    this.mode = m;
+    for (const b of this.o.root.querySelectorAll<HTMLButtonElement>('.fm-modes [data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === m));
+    this.plot.dataset.mode = m;
+    this.o.root.querySelector('.fm-tip')!.textContent =
+      m === 'steer'
+        ? 'Drag the ring to steer. Or pick Box or Draw to outline the stars you want.'
+        : m === 'box'
+          ? 'Drag a box over the stars you want to hear.'
+          : 'Draw a loop around the stars you want to hear.';
+  }
+
+  /** Show a shape (or none) without telling the app; used on load and when the app clears it. */
+  setRegion(r: Region | null) {
+    this.region = r;
+    this.sky.setRegion(r?.points ?? null);
+    this.regionPath.setAttribute('d', r ? pathOf(r.points) : '');
+    this.plot.classList.toggle('has-region', !!r);
+    this.renderRegionBar();
+    this.renderSaved();
+    this.render(null);
+  }
+
+  /** Pick a saved constellation: it becomes the playing shape. */
+  selectConstellation(id: string) {
+    const c = this.o.constellations?.get(id);
+    if (!c) return;
+    this.applyRegion({ kind: c.kind, points: c.points, id: c.id, name: c.name });
+  }
+
+  private applyRegion(r: Region | null) {
+    this.setRegion(r);
+    this.live.textContent = r ? `${r.name ?? 'Shape'} selected: ${this.countText(r.points)}.` : 'Shape cleared.';
+    this.o.onRegion?.(r);
+  }
+
+  private countText(points: MapPoint[]) {
+    const n = this.o.countIn?.(points) ?? 0;
+    return n === 0 ? 'no stars inside yet' : `${n} star${n === 1 ? '' : 's'} inside`;
+  }
+
+  private bindModes() {
+    for (const b of this.o.root.querySelectorAll<HTMLButtonElement>('.fm-modes [data-mode]')) b.addEventListener('click', () => this.setMode(b.dataset.mode as DrawMode));
+  }
+
+  private bindRegionBar() {
+    const bar = this.regionBar;
+    bar.querySelector('.fm-play')!.addEventListener('click', () => this.o.onPlayRegion?.());
+    bar.querySelector('.fm-clear')!.addEventListener('click', () => this.applyRegion(null));
+    bar.querySelector('form')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const r = this.region;
+      const store = this.o.constellations;
+      if (!r || !store) return;
+      const input = bar.querySelector<HTMLInputElement>('.fm-name')!;
+      const c = store.add(input.value, r.kind, r.points);
+      input.value = '';
+      this.region = { ...r, id: c.id, name: c.name };
+      this.o.onRegion?.(this.region);
+      this.live.textContent = `Saved ${c.name}.`;
+      this.renderRegionBar();
+      this.renderSaved();
+    });
+    this.savedBox.addEventListener('click', (e) => {
+      const del = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-del]');
+      if (del) {
+        const id = del.dataset.del!;
+        const name = this.o.constellations?.get(id)?.name;
+        this.o.constellations?.remove(id);
+        if (this.region?.id === id) {
+          this.region = { ...this.region, id: undefined, name: undefined };
+          this.o.onRegion?.(this.region);
+          this.renderRegionBar();
+        }
+        this.live.textContent = `Removed ${name ?? 'constellation'}.`;
+        return;
+      }
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-cst]');
+      if (b) {
+        this.selectConstellation(b.dataset.cst!);
+        this.o.onPlayRegion?.();
+      }
+    });
+  }
+
+  private renderRegionBar() {
+    const r = this.region;
+    this.regionBar.hidden = !r;
+    if (!r) return;
+    this.regionBar.querySelector('.fm-region-text')!.innerHTML =
+      `<strong>${escHtml(r.name ?? (r.kind === 'box' ? 'Your box' : 'Your shape'))}</strong> · ${this.countText(r.points)}. The radio shuffles through them.`;
+    this.regionBar.querySelector<HTMLFormElement>('.fm-save')!.hidden = !!r.id || !this.o.constellations;
+  }
+
+  private renderSaved() {
+    const list: Constellation[] = this.o.constellations?.list ?? [];
+    this.savedBox.hidden = !list.length;
+    this.savedBox.querySelector('.fm-saved-list')!.innerHTML = list
+      .map(
+        (c) =>
+          `<span class="cst-pair"><button type="button" class="cst${this.region?.id === c.id ? ' active' : ''}" data-cst="${c.id}" aria-pressed="${this.region?.id === c.id}">${shapeIcon(c.points)}<span>${escHtml(c.name)}</span></button>` +
+          `<button type="button" class="cst-del" data-del="${c.id}" aria-label="Delete ${escHtml(c.name)}" title="Delete">×</button></span>`,
+      )
+      .join('');
   }
 
   /** Arrow keys on the plot: 1 step, Shift = 10 steps. Commits after a short pause, like a slider. */
@@ -89,6 +281,7 @@ export class FlowMap {
       else if (e.key === 'ArrowDown') v.energy -= step;
       else return;
       e.preventDefault();
+      if (this.region) this.applyRegion(null);
       this.value = { attention: snap(v.attention), energy: snap(v.energy) };
       this.render(null);
       this.o.onInput(this.value);
@@ -109,6 +302,7 @@ export class FlowMap {
   }
 
   private fromSliders(commit: boolean) {
+    if (this.region) this.applyRegion(null);
     this.value = { attention: fromIndex(+this.xs.value), energy: fromIndex(+this.ys.value) };
     this.render(null);
     this.o.onInput(this.value);
@@ -117,6 +311,7 @@ export class FlowMap {
 
   private bindPointer() {
     let dragging = false;
+    let drawing: MapPoint[] | null = null;
     const at = (e: PointerEvent): MapPoint => {
       const r = this.plot.getBoundingClientRect();
       return {
@@ -124,21 +319,68 @@ export class FlowMap {
         energy: snap(1 - (e.clientY - r.top) / r.height),
       };
     };
+    const raw = (e: PointerEvent): MapPoint => {
+      const r = this.plot.getBoundingClientRect();
+      const c = (v: number) => Math.min(1, Math.max(0, v));
+      return { attention: c((e.clientX - r.left) / r.width), energy: c(1 - (e.clientY - r.top) / r.height) };
+    };
+    const boxOf = (a: MapPoint, b: MapPoint): MapPoint[] => [
+      a,
+      { attention: b.attention, energy: a.energy },
+      b,
+      { attention: a.attention, energy: b.energy },
+    ];
     // touch-action: none is set on the plot only, so page scrolling outside it is untouched.
     this.plot.addEventListener('pointerdown', (e) => {
-      dragging = true;
       this.plot.setPointerCapture(e.pointerId);
+      if (this.mode !== 'steer') {
+        drawing = [raw(e)];
+        this.draft.setAttribute('d', '');
+        return;
+      }
+      dragging = true;
+      if (this.region) this.applyRegion(null);
       this.value = at(e);
       this.render(null);
       this.o.onInput(this.value);
     });
     this.plot.addEventListener('pointermove', (e) => {
+      if (drawing) {
+        const p = raw(e);
+        if (this.mode === 'box') {
+          drawing = [drawing[0], p];
+          this.draft.setAttribute('d', pathOf(boxOf(drawing[0], p)));
+        } else {
+          const l = drawing[drawing.length - 1];
+          if (Math.hypot(p.attention - l.attention, p.energy - l.energy) < 0.008) return;
+          drawing.push(p);
+          this.draft.setAttribute('d', pathOf(drawing, false));
+        }
+        return;
+      }
       if (!dragging) return;
       this.value = at(e);
       this.render(null);
       this.o.onInput(this.value);
     });
     const end = (e: PointerEvent) => {
+      if (drawing) {
+        const pts = drawing;
+        drawing = null;
+        this.draft.setAttribute('d', '');
+        if (this.mode === 'box') {
+          const b = pts[1] ?? pts[0];
+          if (Math.abs(b.attention - pts[0].attention) < 0.03 || Math.abs(b.energy - pts[0].energy) < 0.03) return; // a tap, not a box
+          this.applyRegion({ kind: 'box', points: boxOf(pts[0], b) });
+        } else {
+          const xs = pts.map((p) => p.attention);
+          const ys = pts.map((p) => p.energy);
+          if (pts.length < 5 || (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)) < 0.002) return;
+          const step = Math.ceil(pts.length / 120); // keep saved shapes small
+          this.applyRegion({ kind: 'lasso', points: pts.filter((_, i) => i % step === 0) });
+        }
+        return;
+      }
       if (!dragging) return;
       dragging = false;
       this.value = at(e);
@@ -146,7 +388,11 @@ export class FlowMap {
       this.commit();
     };
     this.plot.addEventListener('pointerup', end);
-    this.plot.addEventListener('pointercancel', () => (dragging = false));
+    this.plot.addEventListener('pointercancel', () => {
+      dragging = false;
+      drawing = null;
+      this.draft.setAttribute('d', '');
+    });
   }
 
   private commit() {
@@ -160,6 +406,7 @@ export class FlowMap {
     this.ys.value = String(toIndex(v.energy));
     this.xs.setAttribute('aria-valuetext', `${toPercent(v.attention)} percent`);
     this.ys.setAttribute('aria-valuetext', `${toPercent(v.energy)} percent`);
+    this.target.hidden = !!this.region;
     this.target.style.left = `${v.attention * 100}%`;
     this.target.style.top = `${(1 - v.energy) * 100}%`;
     const a = this.actualPoint;
@@ -168,13 +415,16 @@ export class FlowMap {
       this.actual.style.left = `${a.attention * 100}%`;
       this.actual.style.top = `${(1 - a.energy) * 100}%`;
     }
-    if (this.o.coverage) {
+    if (this.region) this.cov.textContent = '';
+    else if (this.o.coverage) {
       const n = this.o.coverage(v);
       this.cov.textContent =
         n === 0 ? 'No tracks sit right here yet, so the closest available ones will play.' : n < 3 ? `Only ${n} track${n === 1 ? '' : 's'} near here so far; nearby tracks fill in.` : '';
     }
+    const area = this.region ? `<span class="tgt-key">◌</span> Playing from ${escHtml(this.region.name ?? 'your shape')}` : '';
     this.readout.innerHTML =
-      `<span class="tgt-key">○</span> Your target: attention ${toPercent(v.attention)}%, energy ${toPercent(v.energy)}%` +
+      (area ||
+      `<span class="tgt-key">○</span> Your target: attention ${toPercent(v.attention)}%, energy ${toPercent(v.energy)}%`) +
       (a ? ` &nbsp; <span class="act-key">●</span> Now playing: attention ${toPercent(a.attention)}%, energy ${toPercent(a.energy)}%` : '');
   }
 }

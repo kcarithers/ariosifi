@@ -16,7 +16,6 @@
             <p class="maker">Quillfire Labs</p>
           </div>
         </div>
-        <label class="tier">Plan <select id="tier"><option value="free">Free</option><option value="plus">Plus (test)</option></select></label>
       </header>
       <p id="status" role="status"></p>
       <div id="retry" class="retry" hidden>
@@ -27,6 +26,24 @@
         <h2 id="home-h" class="sr-only">Home</h2>
         <p class="lead">Find your quiet.</p>
         <p class="lead-sub">Instrumental radio, at your own pace.</p>
+        <div class="flow-card star-hero">
+          <div class="flow-text">
+            <p class="eyebrow">Your music as a galaxy</p>
+            <h2 id="hf-h">Starmap</h2>
+            <p class="hint">Every star is a track. Steer by energy and attention, or draw around the stars you want and save it as a constellation.</p>
+            <p id="hf-readout" class="flow-readout"></p>
+            <div id="hf-consts" class="hf-consts" aria-label="Your constellations" hidden></div>
+            <button id="go-flow" class="primary" aria-describedby="hf-h">Open the Starmap</button>
+          </div>
+          <button id="hf-mini" class="flow-mini" aria-label="Open the Starmap">
+            <canvas id="hf-sky" class="fm-sky" aria-hidden="true"></canvas>
+            <svg class="fm-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="hf-station" class="fm-station-path" /><path id="hf-region" class="fm-region-path" /></svg>
+            <span class="fm-axis-in y" aria-hidden="true">Energy ↑</span>
+            <span class="fm-axis-in x" aria-hidden="true">Attention →</span>
+            <i id="hf-actual" class="hf-actual" hidden></i>
+            <i id="hf-target" class="hf-target"></i>
+          </button>
+        </div>
         <div class="continue">
           <div class="cl-text">
             <p class="eyebrow">Continue listening</p>
@@ -34,20 +51,6 @@
             <p id="cl-sub" class="hint"></p>
           </div>
           <button id="cl-resume" class="primary big">Resume</button>
-        </div>
-        <div class="flow-card">
-          <div class="flow-text">
-            <h2 id="hf-h">Flow Map</h2>
-            <p class="hint">Shape the next track without cutting off this one.</p>
-            <p id="hf-readout" class="flow-readout"></p>
-            <button id="go-flow" class="link-btn" aria-describedby="hf-h">Open the map</button>
-          </div>
-          <button id="hf-mini" class="flow-mini" aria-label="Open the Flow Map">
-            <span class="fm-axis-in y" aria-hidden="true">Energy ↑</span>
-            <span class="fm-axis-in x" aria-hidden="true">Attention →</span>
-            <i id="hf-actual" class="hf-actual" hidden></i>
-            <i id="hf-target" class="hf-target"></i>
-          </button>
         </div>
         <section class="modes-row" aria-label="Listening options">
           <fieldset class="modes"><legend class="sr-only">Mode</legend>
@@ -67,6 +70,7 @@
       <section id="view-discover" data-view="discover" class="discover" aria-labelledby="dc-h">
         <h2 id="dc-h">Discover</h2>
         <div class="dc-tabs" role="tablist" aria-label="Discover by">
+          <button role="tab" data-tab="flow" class="tab-star">✦ Starmap</button>
           <button role="tab" data-tab="stations">Stations</button>
           <button role="tab" data-tab="genres">Genres</button>
           <button role="tab" data-tab="moods">Moods</button>
@@ -74,7 +78,6 @@
           <button role="tab" data-tab="activities">Activities</button>
           <button role="tab" data-tab="instruments">Instruments</button>
           <button role="tab" data-tab="environments">Environments</button>
-          <button role="tab" data-tab="flow">Flow Map</button>
         </div>
         <div id="dc-panel" role="tabpanel">
           <div id="dc-chips" class="chips"></div>
