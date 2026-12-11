@@ -90,7 +90,7 @@ test('Starmap: shows playable tracks as stars, keyboard moves the target, thin a
   await page.locator('.fm-plot').focus();
   for (let i = 0; i < 9; i++) await page.keyboard.press('Shift+ArrowUp');
   for (let i = 0; i < 9; i++) await page.keyboard.press('Shift+ArrowRight');
-  await expect(page.locator('.fm-xs')).toHaveAttribute('aria-valuetext', '100 percent');
+  expect(await A(page, 'sw.map.value')).toEqual({ attention: 1, energy: 1 });
   await expect(page.locator('.fm-coverage')).not.toHaveText('');
   // Committed after a short pause: starts radio from the idle view.
   await waitPlaying(page);
@@ -104,14 +104,24 @@ test('Flowfield: clicking a far spot while music plays changes the song within a
   const plot = page.locator('#flowmap .fm-plot');
   await plot.scrollIntoViewIfNeeded();
   const b = (await plot.boundingBox())!;
-  await page.mouse.click(b.x + 0.1 * b.width, b.y + 0.9 * b.height); // calm corner: starts radio
+  // A quick tap changes nothing; the music follows only after a 1 s hold.
+  await page.mouse.click(b.x + 0.1 * b.width, b.y + 0.9 * b.height);
+  await page.waitForTimeout(1300);
+  expect(await current(page)).toBe(null);
+  const hold = async (x: number, y: number) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.waitForTimeout(1100);
+    await page.mouse.up();
+  };
+  await hold(b.x + 0.1 * b.width, b.y + 0.9 * b.height); // calm corner: starts radio
   await waitPlaying(page);
   await page.waitForFunction(() => !(window as any).__ariosifi.engine.transitioning);
   const before = await current(page);
   const t0 = Date.now();
-  await page.mouse.click(b.x + 0.9 * b.width, b.y + 0.1 * b.height); // lively corner
+  await hold(b.x + 0.9 * b.width, b.y + 0.1 * b.height); // lively corner
   await page.waitForFunction((id) => (window as any).__ariosifi.engine.current?.id !== id, before, { timeout: 4000 });
-  expect(Date.now() - t0).toBeLessThan(4000);
+  expect(Date.now() - t0).toBeLessThan(5000);
 });
 
 test('Starmap: draw a box and a freeform shape, play only inside, save and replay a constellation', async ({ page }) => {
@@ -159,7 +169,7 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
 
   // The saved constellation survives a reload, shows on Home, and one tap plays it.
   await page.reload();
-  await page.click('.views [data-view="home"]');
+  await page.click('#go-home');
   await expect(page.locator('#hf-consts .cst')).toContainText('Deep work');
   await page.click('#hf-consts .cst');
   await waitPlaying(page);
@@ -168,7 +178,7 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
   await expect(page.locator('#hf-readout')).toContainText('Deep work');
 
   // Picking a Discover option clears the shape. A chosen station is outlined on the map.
-  await page.click('.views [data-view="discover"]');
+  await page.click('.views [data-view="music"]');
   await pick(page, 'stations', 'ancient-kingdoms');
   expect(await A(page, 'sw.saved.region')).toBe(null);
   await page.click('.dc-tabs [data-tab="flow"]');
@@ -320,7 +330,6 @@ test('Full screen: Radio, Flow, Mixer and Scene open as sheets, change only thei
   // Flow: the whole map, inside full screen.
   await page.click('#stage [data-sheet="flow"]');
   await expect(page.locator('#stage .fm-plot')).toBeVisible();
-  await expect(page.locator('#stage .fm-xs')).toBeVisible();
   // Mixer: the same sliders the page has (one of each control).
   await page.click('#stage [data-sheet="mixer"]');
   await expect(page.locator('#stage #vol-music')).toBeVisible();

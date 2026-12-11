@@ -1,0 +1,78 @@
+import { expect, test } from '@playwright/test';
+
+const A = (page: any, fn: string) => page.evaluate(`(() => { const sw = window.__ariosifi; return ${fn}; })()`);
+
+test('Sections are Music, Ambiance, Mixer, Scenes; no Home button; the logo opens Home', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.views button')).toHaveText(['Music', 'Ambiance', 'Mixer', 'Scenes', 'My Sound']);
+  await expect(page.locator('#view-home')).toBeVisible();
+  await page.click('.views [data-view="music"]');
+  await expect(page.locator('#dc-h')).toHaveText('Music');
+  await page.click('#go-home');
+  await expect(page.locator('#view-home')).toBeVisible();
+  // Old links still work.
+  await page.goto('/?view=discover');
+  await expect(page.locator('#view-discover')).toBeVisible();
+});
+
+test('Phones open on Music, not Home', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await page.goto('http://localhost:4173/');
+  await expect(page.locator('#view-discover')).toBeVisible();
+  await expect(page.locator('#view-home')).toBeHidden();
+  await ctx.close();
+});
+
+test('Ambiance pre-mixes sounds in dropdown slots; the Mixer has All, Music, Ambiance; scenery never changes', async ({ page }) => {
+  await page.goto('/?view=ambiance');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.waitForFunction(() => (window as any).__ariosifi?.saved);
+  const scene = await A(page, 'sw.saved.scene');
+  const slots = page.locator('#amb-slots .amb-slot');
+  await expect(slots).toHaveCount(4);
+  // The default mix has rain in slot 1; add waves in slot 2, which starts playback (the choice is the gesture).
+  await expect(slots.nth(0).locator('select')).toHaveValue('amb-rain-glass');
+  await slots.nth(1).locator('select').selectOption('amb-ocean-waves');
+  await page.waitForFunction(() => (window as any).__ariosifi.engine?.snapshot().layers[1]?.id === 'amb-ocean-waves', null, { timeout: 15000 });
+  // A sound already in the mix isn't offered twice.
+  await expect(slots.nth(2).locator('option[value="amb-rain-glass"]')).toHaveCount(0);
+  // Each slot has its own level.
+  await slots.nth(1).locator('input[type=range]').fill('0.2');
+  expect(await A(page, 'sw.saved.layers[1].gain')).toBeCloseTo(0.2);
+  expect(await A(page, 'sw.saved.scene')).toBe(scene);
+
+  await page.click('.views [data-view="mixer"]');
+  await expect(page.locator('#mix-rows .mix-pill')).toHaveText([/All/, /Music/, /Ambiance/]);
+  await page.click('#mix-rows [data-bus="music"] .mix-pill');
+  await expect(page.locator('#mix-rows [data-bus="music"]')).toHaveClass(/muted/);
+  expect(await A(page, 'sw.saved.busMuted.music')).toBe(true);
+  await page.click('#mix-rows [data-bus="music"] .mix-pill');
+  expect(await A(page, 'sw.saved.busMuted.music')).toBe(false);
+
+  // Clearing a slot takes the sound out.
+  await page.click('.views [data-view="ambiance"]');
+  await slots.nth(1).locator('select').selectOption('');
+  await page.waitForFunction(() => !(window as any).__ariosifi.engine.snapshot().layers[1]);
+});
+
+test('My Sound shows what you heard and loved, by station and on the map; the station under the song plays that station', async ({ page }) => {
+  await page.goto('/?view=music');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.click('#play');
+  await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current, null, { timeout: 15000 });
+  await expect(page.locator('#now-sub')).toBeVisible();
+  const st = await A(page, 'sw.engine.current.station');
+  await page.click('#now-sub');
+  expect(await A(page, 'sw.saved.filters.stations')).toBe(st);
+  await page.click('#fav-track');
+  await page.waitForTimeout(1500);
+  await page.click('.views [data-view="sound"]');
+  await expect(page.locator('#ms-tiles .ms-tile')).toHaveCount(5);
+  await expect(page.locator('#ms-rows .ms-row').first()).toContainText('♥ 1');
+  await expect(page.locator('#ms-map circle').first()).toBeVisible();
+  await page.click('#ms-dims [data-dim="instruments"]');
+  await expect(page.locator('#ms-rows li').first()).toBeVisible();
+});

@@ -21,6 +21,10 @@ export interface FieldPoint extends MapPoint {
   hi?: boolean;
   /** CSS color, normally the station's. */
   color?: string;
+  /** Track id: lets a dot that leaves the map (marked "not for me") fade out instead of vanishing. */
+  id?: string;
+  /** A favorite: twinkles now and then. */
+  fav?: boolean;
 }
 
 interface Dot {
@@ -31,7 +35,20 @@ interface Dot {
   hi: boolean;
   hit: number; // last time (s) a sweep lit it
   ph: number; // per-dot phase for drift and orbits
+  id?: string;
+  fav: boolean;
 }
+
+/** Each station breathes at its own slow pace (5–9 s), all its dots together: "station tides". */
+const tides = new Map<string, [number, number]>();
+const tideOf = (color: string) => {
+  let t = tides.get(color);
+  if (!t) {
+    const h = [...color].reduce((a, c) => (a * 33 + c.charCodeAt(0)) % 10007, 5) / 10007;
+    tides.set(color, (t = [5 + 4 * h, h * 6.2832]));
+  }
+  return t;
+};
 
 const hash = (n: number) => {
   const s = Math.sin(n * 12.9898) * 43758.5453;
@@ -77,6 +94,12 @@ export class StarSky {
   private next: MapPoint[] = [];
   private target: MapPoint | null = null;
   private sweepPrev = 0;
+  private secPrev = 0;
+  /** Songs heard before the playing one, oldest first: drawn as a fading trail. */
+  private trail: MapPoint[] = [];
+  /** How far through the playing song (0–1): the next pick brightens as its turn nears. */
+  private progress = 0;
+  private ghosts: { x: number; y: number; color: string; t0: number }[] = [];
   count = 0;
 
   constructor(
@@ -105,7 +128,14 @@ export class StarSky {
 
   setPoints(points: FieldPoint[]) {
     this.highlight = points.some((p) => p.hi);
-    this.dots = points.map((p, i) => ({ x: p.attention, y: 1 - p.energy, color: p.color ?? '#dfe6ff', inside: false, hi: !!p.hi, hit: -10, ph: hash(i + p.attention * 31 + p.energy * 17) * 6.2832 }));
+    // A few dots leaving (a track marked "not for me") fade out; a whole new choice just redraws.
+    const keep = new Set(points.map((p) => p.id).filter(Boolean));
+    const gone = this.dots.filter((d) => d.id && !keep.has(d.id));
+    if (gone.length && gone.length <= 3) {
+      const t0 = performance.now() / 1000;
+      for (const d of gone) this.ghosts.push({ x: d.x, y: d.y, color: d.color, t0 });
+    }
+    this.dots = points.map((p, i) => ({ x: p.attention, y: 1 - p.energy, color: p.color ?? '#dfe6ff', inside: false, hi: !!p.hi, hit: -10, ph: hash(i + p.attention * 31 + p.energy * 17) * 6.2832, id: p.id, fav: !!p.fav }));
     this.web = webOf(this.dots);
     this.count = this.dots.length;
     this.canvas.dataset.stars = String(this.count);
@@ -132,6 +162,15 @@ export class StarSky {
   /** The next few tracks the radio would pick, drawn as flowing lines from the playing track. */
   setNext(points: MapPoint[]) {
     this.next = points.slice(0, 3);
+  }
+
+  /** Songs heard before the playing one, oldest first. */
+  setTrail(points: MapPoint[]) {
+    this.trail = points.slice(-8);
+  }
+
+  setProgress(p: number) {
+    this.progress = Math.max(0, Math.min(1, p || 0));
   }
 
   setTarget(p: MapPoint | null) {
@@ -214,8 +253,18 @@ export class StarSky {
         g.arc(cx, cy, r, 0, 6.2832);
         g.stroke();
       }
-      boostOf = (_d, px, py) => {
+      // Rings born on beats m: radius (phase - m) * half the reach. A dot is "reached" when a ring crosses it
+      // between frames, which starts its glow (the active station's dots light up, Kyle 2026-12-11).
+      const L = beat * speed;
+      const prevPhase = sec - this.secPrev < 0.5 ? this.secPrev / beat : phase;
+      const m0 = Math.floor(phase);
+      boostOf = (d, px, py) => {
         const dist = Math.hypot(px - cx, py - cy);
+        for (let m = m0 - 2; m <= m0; m++) {
+          const rNow = (phase - m) * L;
+          const rPrev = (prevPhase - m) * L;
+          if (dist > rPrev && dist <= rNow) d.hit = sec;
+        }
         let b = 0;
         for (const r of rings) b = Math.max(b, Math.exp(-((dist - r) ** 2) / (width * width)) * Math.max(0, 1 - r / reach));
         return b * (playing ? 1 : 0.5);
@@ -264,36 +313,121 @@ export class StarSky {
       };
     }
 
-    // --- flowing lines to the next picks ---
+    this.secPrev = sec;
+
+    // --- the active station: the chosen one, or else the playing track's (its nearest dot's color) ---
+    let activeColor: string | null = null;
+    if (!this.highlight && at && !atoms) {
+      let best = Infinity;
+      for (const d of this.dots) {
+        const e = (d.x - at.attention) ** 2 + (d.y - (1 - at.energy)) ** 2;
+        if (e < best) {
+          best = e;
+          activeColor = d.color;
+        }
+      }
+    }
+
+    // --- your path: songs heard fade out behind, the next picks lead on ahead ---
+    if (at && this.trail.length) {
+      g.save();
+      g.lineWidth = 1.4;
+      g.lineCap = 'round';
+      const pts = [...this.trail, at];
+      const n0 = pts.length;
+      for (let i = 0; i < n0 - 1; i++) {
+        const a = (i + 1) / n0; // older = fainter
+        g.strokeStyle = `rgba(255, 236, 200, ${0.08 + a * 0.4})`;
+        g.beginPath();
+        g.moveTo(pts[i].attention * w, (1 - pts[i].energy) * h);
+        g.lineTo(pts[i + 1].attention * w, (1 - pts[i + 1].energy) * h);
+        g.stroke();
+        g.fillStyle = `rgba(255, 236, 200, ${0.15 + a * 0.5})`;
+        g.beginPath();
+        g.arc(pts[i].attention * w, (1 - pts[i].energy) * h, 1.6 + a * 1.4, 0, 6.2832);
+        g.fill();
+      }
+      g.restore();
+    }
     if (at && this.next.length) {
       g.save();
       g.setLineDash([4, 5]);
       g.lineDashOffset = motion ? -sec * 14 : 0;
       g.lineWidth = 1.2;
+      let fx = cx;
+      let fy = cy;
       this.next.forEach((n, i) => {
+        const nx = n.attention * w;
+        const ny = (1 - n.energy) * h;
         g.strokeStyle = `rgba(255, 255, 255, ${0.55 - i * 0.15})`;
         g.beginPath();
-        g.moveTo(cx, cy);
-        g.lineTo(n.attention * w, (1 - n.energy) * h);
+        g.moveTo(fx, fy);
+        g.lineTo(nx, ny);
+        g.stroke();
+        fx = nx;
+        fy = ny;
+      });
+      g.setLineDash([]);
+      // Comets: the next pick brightens as the song nears its end; later picks glow more faintly.
+      this.next.forEach((n, i) => {
+        const nx = n.attention * w;
+        const ny = (1 - n.energy) * h;
+        const near = i === 0 ? 0.3 + 0.7 * this.progress : 0.25 / i;
+        const pulse = motion && i === 0 ? 0.85 + 0.15 * Math.sin(sec * (2 + 4 * this.progress)) : 1;
+        const rr = base * (2.2 + 2.6 * near) * pulse;
+        g.globalAlpha = 0.18 * near;
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.arc(nx, ny, rr * 2, 0, 6.2832);
+        g.fill();
+        g.globalAlpha = 0.5 + 0.5 * near;
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 1.3;
+        g.beginPath();
+        g.arc(nx, ny, rr, 0, 6.2832);
         g.stroke();
       });
+      g.globalAlpha = 1;
       g.restore();
     }
 
     // --- positions (Atoms drift a little, so the web breathes) ---
-    const drift = atoms && motion ? (small ? 0.8 : 1.8) : 0;
+    const drift = atoms && motion ? (small ? 1.4 : 3) : 0;
     const n = this.dots.length;
     const px = new Float32Array(n);
     const py = new Float32Array(n);
     const boost = new Float32Array(n);
     const lit: (boolean | null)[] = new Array(n);
+    const glow = new Float32Array(n);
     const focus = !!this.region;
     for (let i = 0; i < n; i++) {
       const d = this.dots[i];
-      px[i] = d.x * w + (drift ? Math.sin(sec * 0.7 + d.ph) * drift : 0);
-      py[i] = d.y * h + (drift ? Math.cos(sec * 0.55 + d.ph * 1.3) * drift : 0);
+      if (drift) {
+        // Each atom moves like its track (Kyle 2026-12-11): energy sets how fast and how far it wanders
+        // (calm tracks barely sway, lively ones bustle); attention sets how busy the path is (easy listening
+        // glides in smooth loops, demanding music adds a quicker, restless second motion).
+        const en = 1 - d.y;
+        const att = d.x;
+        const sp = 0.25 + 1.6 * en;
+        const amp = drift * (0.45 + 1.5 * en);
+        const t2 = sec * sp;
+        const jit = att * 0.55;
+        px[i] = d.x * w + amp * (Math.sin(t2 * 0.7 + d.ph) + jit * Math.sin(t2 * 2.3 + d.ph * 2.1));
+        py[i] = d.y * h + amp * (Math.cos(t2 * 0.55 + d.ph * 1.3) + jit * Math.cos(t2 * 1.9 + d.ph * 1.7));
+      } else {
+        px[i] = d.x * w;
+        py[i] = d.y * h;
+      }
       boost[i] = boostOf(d, px[i], py[i]);
       lit[i] = focus ? d.inside : this.highlight ? d.hi : null;
+      if (motion && !atoms && lit[i] !== false) {
+        const active = this.highlight ? d.hi : d.color === activeColor;
+        if (active) {
+          // Reached by the ring or sweep: light up and fade over ~2 s.
+          glow[i] = Math.exp(-(sec - d.hit) / 1.4) * (playing ? 1 : 0.6);
+          boost[i] = Math.max(boost[i], glow[i]);
+        } else boost[i] *= 0.45; // the rest of the map answers more quietly
+      }
     }
 
     // --- the web (Atoms) ---
@@ -329,10 +463,20 @@ export class StarSky {
     };
     const electrons = new Path2D();
     const hot: number[] = [];
-    const rest = base * (atoms ? 0.85 : 1);
+    const restBase = base * (atoms ? 0.85 : 1);
+    const tideScale = (c: string) => {
+      if (!motion) return 1;
+      const [per, ph] = tideOf(c);
+      return 1 + 0.22 * Math.sin((6.2832 * sec) / per + ph);
+    };
+    const tideCache = new Map<string, number>();
+    let rest = restBase;
     for (let i = 0; i < n; i++) {
       const d = this.dots[i];
       const gr = groupOf(d.color);
+      let ts = tideCache.get(d.color);
+      if (ts === undefined) tideCache.set(d.color, (ts = tideScale(d.color)));
+      rest = restBase * ts;
       const x = px[i];
       const y = py[i];
       if (boost[i] > 0.04 && lit[i] !== false) hot.push(i);
@@ -388,7 +532,20 @@ export class StarSky {
       g.beginPath();
       g.arc(px[i], py[i], r, 0, 6.2832);
       g.fill();
-      if (orbitsOn && b > 0.1) {
+      if (glow[i] > 0.05) {
+        // The station's dots light up: a soft halo and an expanding ring in the station's color.
+        const gl = glow[i];
+        g.globalAlpha = gl * 0.22;
+        g.beginPath();
+        g.arc(px[i], py[i], r * 2.8, 0, 6.2832);
+        g.fill();
+        g.globalAlpha = gl * 0.85;
+        g.strokeStyle = d.color;
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.arc(px[i], py[i], r + 3 + (1 - gl) * 7, 0, 6.2832);
+        g.stroke();
+      } else if (orbitsOn && b > 0.1) {
         g.globalAlpha = b * 0.55;
         g.strokeStyle = d.color;
         g.lineWidth = 0.8;
@@ -408,6 +565,44 @@ export class StarSky {
       g.globalAlpha = playing ? 0.7 : 0.55;
       g.fillStyle = '#ffffff';
       g.fill(electrons);
+    }
+    // --- favorites twinkle: a short four-point glint, each at its own moment (~every 6 s) ---
+    if (motion) {
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 1.1;
+      for (let i = 0; i < n; i++) {
+        const d = this.dots[i];
+        if (!d.fav || lit[i] === false) continue;
+        const f = ((sec / 6 + d.ph / 6.2832) % 1) / 0.12;
+        if (f >= 1) continue;
+        const k = Math.sin(f * Math.PI);
+        const L = base * (2 + 3.5 * k);
+        g.globalAlpha = k * 0.9;
+        g.beginPath();
+        g.moveTo(px[i] - L, py[i]);
+        g.lineTo(px[i] + L, py[i]);
+        g.moveTo(px[i], py[i] - L);
+        g.lineTo(px[i], py[i] + L);
+        g.stroke();
+      }
+    }
+    // --- "not for me" dots fade and shrink away ---
+    if (this.ghosts.length) {
+      const now = performance.now() / 1000;
+      this.ghosts = this.ghosts.filter((gh) => now - gh.t0 < 1.8);
+      for (const gh of this.ghosts) {
+        const k = 1 - (now - gh.t0) / 1.8;
+        g.globalAlpha = 0.8 * k;
+        g.fillStyle = gh.color;
+        g.beginPath();
+        g.arc(gh.x * w, gh.y * h, base * (0.4 + 1.6 * k), 0, 6.2832);
+        g.fill();
+        g.strokeStyle = gh.color;
+        g.lineWidth = 1;
+        g.beginPath();
+        g.arc(gh.x * w, gh.y * h, base * (1 + 5 * (1 - k)), 0, 6.2832);
+        g.stroke();
+      }
     }
     g.globalAlpha = 1;
   }

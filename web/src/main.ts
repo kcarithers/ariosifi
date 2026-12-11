@@ -10,6 +10,8 @@ import { FacetField } from './ui/facetfield';
 import { savedLook } from './ui/flowmap';
 import { cleanPoints, Constellations } from './state/constellations';
 import { useNativeEngineIfAvailable } from './audio/native';
+import { Listens } from './state/listens';
+import { breakdown, taste, type Dimension } from './state/insights';
 import { Favorites } from './state/favorites';
 import { DEFAULT_STAGE_PREFS, DISPLAY_MODES, normalizeStagePrefs, Stage, type StagePrefs } from './ui/stage';
 import { Visualizer, VISUALIZERS, type AudioFeed, type VisualizerId } from './ui/visualizers';
@@ -25,8 +27,13 @@ const FACET_LABEL: Record<Facet, string> = {
 };
 
 type Tab = Exclude<Facet, 'favorites'> | 'flow';
-const VIEWS = ['home', 'discover', 'mixer', 'scenes'] as const;
+const VIEWS = ['home', 'music', 'ambiance', 'mixer', 'scenes', 'sound'] as const;
 type View = (typeof VIEWS)[number];
+/** Old names still open the right section (saved sessions, `?view=discover` links). */
+const toView = (v: unknown): View | null => (v === 'discover' ? 'music' : VIEWS.includes(v as View) ? (v as View) : null);
+/** Phones have no Home button (Kyle 2026-12-11): Home is the PC landing page, reached from the logo. */
+const isPhone = () => matchMedia('(max-width: 699px)').matches;
+type Bus = 'master' | 'music' | 'ambient';
 
 interface Saved {
   v: 1;
@@ -40,6 +47,8 @@ interface Saved {
   genre?: string;
   layers: ({ id: string; gain: number; muted: boolean } | null)[];
   vol: { master: number; music: number; ambient: number };
+  /** Muted from the Mixer (tap a name). Volume is kept so unmuting restores it. */
+  busMuted?: Partial<Record<Bus, boolean>>;
   /** Always 'plus' for now: there are no plans until accounts and payments exist. */
   tier: 'free' | 'plus';
   /** A shape drawn on the Starmap: only the stars inside it play. Cleared by any other Discover choice. */
@@ -82,7 +91,7 @@ function loadSaved(): Saved {
     // Discover uses one option at a time: keep only the first filter from older saves.
     const first = FACETS.find((k) => out.filters[k]);
     for (const k of FACETS) if (k !== first) out.filters[k] = '';
-    if (!VIEWS.includes(out.view)) out.view = 'home';
+    out.view = toView(out.view) ?? 'home';
     if (!out.tab || out.tab === ('favorites' as string)) out.tab = first && first !== 'favorites' ? first : 'stations';
     // Kyle 2026-12-11: no Free/Plus picker. Everything is open until accounts and payments exist.
     out.tier = 'plus';
@@ -100,6 +109,8 @@ const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;').repl
 
 async function main() {
   const saved = loadSaved();
+  /** A bus volume as heard: zero while muted from the Mixer. */
+  const busVol = (k: Bus) => (saved.busMuted?.[k] ? 0 : saved.vol[k]);
   const save = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(saved));
@@ -108,6 +119,7 @@ async function main() {
     }
   };
   const favs = new Favorites();
+  const listens = new Listens();
   setBlocked(favs.data.blocked);
   let catalog: Catalog;
   try {
@@ -305,7 +317,11 @@ async function main() {
     engine = await createEngine({
       onTrackChange: (t) => {
         $('#now').textContent = t ? t.title : 'Nothing playing';
-        $('#now-sub').textContent = t ? stationName(t.station) : '';
+        const ns = $<HTMLButtonElement>('#now-sub');
+        ns.hidden = !t;
+        ns.textContent = t ? stationName(t.station) : '';
+        ns.dataset.station = t?.station ?? '';
+        ns.setAttribute('aria-label', t ? `Play the station ${stationName(t.station)}` : '');
         map.setActual(t ? { attention: t.attention, energy: t.energy } : null);
         renderHomeFlow();
         if (t) {
@@ -314,6 +330,7 @@ async function main() {
           saved.lastTrack = t.id;
           save();
         }
+        listens.start(t?.id ?? null);
         if (t && !goingBack && history[history.length - 1]?.id !== t.id) {
           history.push(t);
           if (history.length > 50) history.shift();
@@ -334,9 +351,9 @@ async function main() {
     engine.nextProvider = () => (retry.blocked() ? null : saved.repeat && !engine!.skipping && engine!.current ? engine!.current : pickNext());
     engine.setTier(saved.tier);
     engine.setMode(saved.mode);
-    engine.setMaster(saved.vol.master);
-    engine.setMusicVolume(saved.vol.music);
-    engine.setAmbientVolume(saved.vol.ambient);
+    engine.setMaster(busVol('master'));
+    engine.setMusicVolume(busVol('music'));
+    engine.setAmbientVolume(busVol('ambient'));
     engine.setLowBandwidth?.(net.low);
     (window as any).__ariosifi.engine = engine;
     return engine;
@@ -355,7 +372,7 @@ async function main() {
   /** Start or resume. With `first`, switch to that track right away (a confirmed Discover choice). */
   const startListening = async (first?: Track) => {
     const e = await ensureEngine();
-    await e.resume(saved.vol.master);
+    await e.resume(busVol('master'));
     if (wantsAmbient()) await applyLayers();
     if (wantsMusic() && first) await e.transitionTo(first, e.current ? SKIP_FADE_SEC : undefined);
     else if (wantsMusic() && !e.current) {
@@ -540,8 +557,12 @@ async function main() {
     const playing = !!cur && !!engine && !engine.paused;
     const at = cur ? { attention: cur.attention, energy: cur.energy } : null;
     const next = withNext && cur && !saved.region && !saved.repeat ? upcomingList(3).map((t) => ({ attention: t.attention, energy: t.energy })) : null;
+    const heard = cur ? history.slice(0, history[history.length - 1]?.id === cur.id ? -1 : undefined).map((t) => ({ attention: t.attention, energy: t.energy })) : [];
+    const pos = cur && engine ? engine.position() : null;
     for (const sky of [map.sky, homeSky, facetField.sky]) {
       sky.setPulse(at, cur?.bpm ?? null, playing);
+      sky.setTrail(heard);
+      sky.setProgress(pos && pos.duration ? pos.time / pos.duration : 0);
       sky.setTarget(saved.target);
       if (next || withNext) sky.setNext(next ?? []);
     }
@@ -557,7 +578,7 @@ async function main() {
     renderDiscover();
   });
   const openFlow = () => {
-    showView('discover');
+    showView('music');
     document.querySelector<HTMLButtonElement>('.dc-tabs [data-tab="flow"]')?.click();
     document.querySelector<HTMLElement>('#flowmap .fm-plot')?.focus({ preventScroll: true });
   };
@@ -567,7 +588,7 @@ async function main() {
   const renderMapPoints = () => {
     const st = saved.filters.stations;
     const all = st ? eligible(catalog.tracks, { entitledTiers: entitled() }) : eligible(catalog.tracks, { entitledTiers: entitled(), filters: baseFilters() });
-    const pts = all.map((t) => ({ attention: t.attention, energy: t.energy, hi: !!st && t.station === st, color: stationColor(t.station) }));
+    const pts = all.map((t) => ({ attention: t.attention, energy: t.energy, hi: !!st && t.station === st, color: stationColor(t.station), id: t.id, fav: favs.has('tracks', t.id) }));
     map.setPoints(pts);
     homeSky.setPoints(pts);
     const area = st ? { name: stationName(st), points: hullOf(pts.filter((p) => p.hi), 0.025), color: stationColor(st) } : null;
@@ -624,12 +645,21 @@ async function main() {
     engine?.seek?.(+seekEl.value);
     renderPosition();
   });
+  // Count listening time for My Sound (also while the screen is off).
+  let lastTick = Date.now();
   setInterval(() => {
+    const now = Date.now();
+    const dt = (now - lastTick) / 1000;
+    lastTick = now;
+    const cur = engine?.current;
+    if (cur && engine && !engine.paused) listens.tick(cur.id, dt, now);
     if (!document.hidden) {
       renderPosition();
       syncField();
     }
   }, 250);
+  addEventListener('pagehide', () => listens.save());
+  document.addEventListener('visibilitychange', () => document.hidden && listens.save());
   for (const r of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) {
     r.checked = r.value === saved.mode;
     r.addEventListener('change', async () => {
@@ -661,9 +691,13 @@ async function main() {
     for (const s of document.querySelectorAll<HTMLElement>('section[data-view]')) s.hidden = s.dataset.view !== v;
     syncPreview();
     if (v === 'scenes') paintThumbs();
+    if (v === 'sound') renderSound();
   };
   for (const b of document.querySelectorAll<HTMLButtonElement>('.views [data-view]')) b.addEventListener('click', () => showView(b.dataset.view as View));
-  $('#go-discover').addEventListener('click', () => showView('discover'));
+  $('#go-discover').addEventListener('click', () => showView('music'));
+  $('#go-ambiance').addEventListener('click', () => showView('ambiance'));
+  $('#go-home').addEventListener('click', () => showView('home'));
+  $('#mix-add').addEventListener('click', () => showView('ambiance'));
   $('#go-scenes').addEventListener('click', () => showView('scenes'));
 
   // ---- Discover: one option at a time ----
@@ -802,6 +836,27 @@ async function main() {
   dlg.addEventListener('close', () => {
     pending = null;
   });
+  // Tap the station under the song name: play that station. The song keeps going; what follows comes from it.
+  $('#now-sub').addEventListener('click', () => {
+    const id = $('#now-sub').dataset.station;
+    if (!id) return;
+    if (saved.filters.stations === id && !saved.region) {
+      status(`Already playing ${stationName(id)}.`, 'info');
+      return;
+    }
+    for (const f of FACETS) saved.filters[f] = f === 'stations' ? id : '';
+    clearRegion();
+    saved.tab = 'stations';
+    save();
+    renderDiscover();
+    renderContinue();
+    renderStations();
+    renderMapPoints();
+    if (steerTimer) clearTimeout(steerTimer);
+    engine?.setUpcoming?.(upcomingList(5));
+    syncField(true);
+    status(`Playing ${stationName(id)}. The next songs come from this station.`, 'info');
+  });
   const switchNow = async (k: Facet, v: string) => {
     for (const f of FACETS) saved.filters[f] = f === k ? v : '';
     clearRegion();
@@ -876,8 +931,9 @@ async function main() {
     else status(activeFilterText() ? `Playing ${activeFilterText()}.` : 'All music.', 'info');
   };
   const params = new URLSearchParams(location.search);
-  const qv = params.get('view') as View | null;
-  if (qv && VIEWS.includes(qv)) saved.view = qv;
+  const qv = toView(params.get('view'));
+  if (qv) saved.view = qv;
+  else if (saved.view === 'home' && isPhone()) saved.view = 'music';
   const qs = params.get('station');
   if (qs && catalog.stations.some((s) => s.id === qs)) {
     for (const f of FACETS) saved.filters[f] = f === 'stations' ? qs : '';
@@ -885,60 +941,201 @@ async function main() {
     saved.tab = 'stations';
   }
 
-  // ---- quick mixer ----
-  const bindVol = (sel: string, key: keyof Saved['vol'], fn: (e: PlaybackEngine, v: number) => void) => {
-    const s = $<HTMLInputElement>(sel);
-    s.value = String(saved.vol[key]);
-    s.addEventListener('input', () => {
-      saved.vol[key] = +s.value;
-      save();
-      if (engine && !engine.paused) fn(engine, +s.value);
-    });
+  // ---- Mixer: one row per sound (All, Music, Ambiance, then each background sound), Perchy-style ----
+  const setBus = (k: Bus, v: number) => {
+    if (!engine) return;
+    if (k === 'master') engine.setMaster(v);
+    else if (k === 'music') engine.setMusicVolume(v);
+    else engine.setAmbientVolume(v);
   };
-  bindVol('#vol-master', 'master', (e, v) => e.setMaster(v));
-  bindVol('#vol-music', 'music', (e, v) => e.setMusicVolume(v));
-  bindVol('#vol-ambient', 'ambient', (e, v) => e.setAmbientVolume(v));
+  for (const row of document.querySelectorAll<HTMLElement>('#mix-rows [data-bus]')) {
+    const k = row.dataset.bus as Bus;
+    const pill = row.querySelector<HTMLButtonElement>('.mix-pill')!;
+    const s = row.querySelector<HTMLInputElement>('input')!;
+    s.value = String(saved.vol[k]);
+    const paint = () => {
+      const m = !!saved.busMuted?.[k];
+      pill.setAttribute('aria-pressed', String(!m));
+      row.classList.toggle('muted', m);
+    };
+    paint();
+    s.addEventListener('input', () => {
+      saved.vol[k] = +s.value;
+      if (saved.busMuted?.[k]) {
+        saved.busMuted[k] = false; // moving a muted slider brings it back
+        paint();
+      }
+      save();
+      if (engine && !engine.paused) setBus(k, busVol(k));
+    });
+    pill.addEventListener('click', () => {
+      saved.busMuted = { ...saved.busMuted, [k]: !saved.busMuted?.[k] };
+      save();
+      paint();
+      if (engine && !engine.paused) setBus(k, busVol(k));
+    });
+  }
 
-  // ---- layer slots ----
-  const layersEl = $('#layers');
+  const paintFill = (r: HTMLInputElement) => r.style.setProperty('--fill', `${+r.value * 100}%`);
+  for (const box of ['#mix-rows', '#amb-slots'])
+    $(box).addEventListener('input', (ev) => {
+      if ((ev.target as HTMLElement).matches('input[type=range]')) paintFill(ev.target as HTMLInputElement);
+    });
+  const paintFills = () => document.querySelectorAll<HTMLInputElement>('.mix-row input[type=range]').forEach(paintFill);
+
+  // ---- Ambiance: tap sounds to layer them (up to 4); the Mixer gets a row for each ----
+  const AMB_ICONS: [RegExp, string][] = [
+    [/rain/, '🌧️'], [/fan/, '🌀'], [/ocean|wave/, '🌊'], [/fire|hearth/, '🔥'], [/desert/, '🏜️'], [/wind|breeze/, '🍃'],
+    [/stream|river|brook/, '💧'], [/room/, '🛋️'], [/noise-brown/, '🟤'], [/noise-pink/, '🌸'], [/noise/, '〰️'], [/bird/, '🐦'], [/thunder|storm/, '⛈️'],
+  ];
+  const ambIcon = (id: string) => AMB_ICONS.find(([r]) => r.test(id))?.[1] ?? '🔉';
+  const slotsEl = $('#amb-slots');
+  /** Pick (or clear) the sound in one slot, keeping its level. */
+  const setSlot = async (i: number, id: string, gain: number) => {
+    const a = catalog.ambient.find((x) => x.id === id);
+    saved.layers[i] = a ? { id: a.id, gain, muted: false } : null;
+    // Choosing a sound means you want to hear sounds: leave "Music only".
+    if (a && saved.mode === 'music') {
+      saved.mode = 'fusion';
+      for (const r of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) r.checked = r.value === saved.mode;
+      engine?.setMode(saved.mode);
+    }
+    save();
+    renderLayers();
+    renderContinue();
+    if (!engine || engine.paused) {
+      if (a) await startListening(); // the choice is the gesture that starts audio
+      return;
+    }
+    if (a) {
+      await engine.setLayer(i, a, gain);
+      engine.setLayerMute(i, false);
+    } else engine.clearLayer(i);
+  };
+  // Ambiance: pre-mix up to 4 sounds, each a dropdown and its own level. The Mixer then has one Ambiance row.
   const renderLayers = () => {
-    const cap = saved.tier === 'plus' ? 4 : 1;
-    layersEl.innerHTML = '';
+    slotsEl.innerHTML = '';
     for (let i = 0; i < MAX_LAYERS; i++) {
       const s = saved.layers[i];
-      const locked = i >= cap;
+      const used = new Set(saved.layers.filter((l, j) => l && j !== i).map((l) => l!.id));
       const row = document.createElement('div');
-      row.className = 'layer' + (locked ? ' locked' : '');
-      row.innerHTML = `
-        <label>Layer ${i + 1}${locked ? ' <span class="badge">Plus</span>' : ''}
-          <select ${locked ? 'disabled' : ''}><option value="">None</option>${catalog.ambient
-            .map((a) => `<option value="${a.id}" ${s?.id === a.id ? 'selected' : ''}>${a.title}</option>`)
-            .join('')}</select></label>
-        <label class="vol">Volume <input type="range" min="0" max="1" step="0.01" value="${s?.gain ?? 0.5}" ${locked ? 'disabled' : ''}></label>
-        <label class="mute"><input type="checkbox" ${s?.muted ? 'checked' : ''} ${locked ? 'disabled' : ''}> Mute</label>`;
-      const [sel, vol, mute] = row.querySelectorAll('select, input') as unknown as [HTMLSelectElement, HTMLInputElement, HTMLInputElement];
-      sel.addEventListener('change', async () => {
-        const a = catalog.ambient.find((x) => x.id === sel.value);
-        saved.layers[i] = a ? { id: a.id, gain: +vol.value, muted: mute.checked } : null;
-        save();
-        renderContinue();
-        if (!engine || engine.paused) return;
-        if (a) await engine.setLayer(i, a, +vol.value);
-        else engine.clearLayer(i);
-      });
+      row.className = 'mix-row amb-slot' + (s ? '' : ' vacant') + (s?.muted ? ' muted' : '');
+      row.innerHTML = `<label class="mix-pill amb-pick"><span aria-hidden="true">${s ? ambIcon(s.id) : '＋'}</span><select aria-label="Sound ${i + 1}"><option value="">${s ? 'None' : 'Add a sound'}</option>${catalog.ambient
+        .filter((a) => !used.has(a.id))
+        .map((a) => `<option value="${esc(a.id)}" ${s?.id === a.id ? 'selected' : ''}>${esc(a.title)}</option>`)
+        .join('')}</select></label><input type="range" min="0" max="1" step="0.01" value="${s?.gain ?? 0.55}" aria-label="Sound ${i + 1} level" ${s ? '' : 'disabled'}>`;
+      const sel = row.querySelector('select')!;
+      const vol = row.querySelector<HTMLInputElement>('input')!;
+      sel.addEventListener('change', () => void setSlot(i, sel.value, +vol.value));
       vol.addEventListener('input', () => {
-        if (saved.layers[i]) saved.layers[i]!.gain = +vol.value;
+        const l = saved.layers[i];
+        if (!l) return;
+        l.gain = +vol.value;
         save();
-        engine?.setLayerGain(i, +vol.value);
+        engine?.setLayerGain(i, l.gain);
       });
-      mute.addEventListener('change', () => {
-        if (saved.layers[i]) saved.layers[i]!.muted = mute.checked;
-        save();
-        engine?.setLayerMute(i, mute.checked);
-      });
-      layersEl.append(row);
+      slotsEl.append(row);
     }
+    const n = saved.layers.filter(Boolean).length;
+    $('#amb-note').textContent = n ? `${n} of ${MAX_LAYERS} sounds in your mix. Set the overall Ambiance level in the Mixer.` : 'No background sounds. Music plays on its own.';
+    paintFills();
   };
+
+  // ---- My Sound: what you listen to, love and skip, and how it maps to stations, genres and the field ----
+  let soundDim: Dimension = 'stations';
+  const DIM_LABEL: Record<Dimension, string> = { stations: 'Stations', genres: 'Genres', moods: 'Moods', instruments: 'Instruments', activities: 'Activities', energy: 'Energy' };
+  const dimLabel = (d: Dimension, v: string) => (d === 'stations' ? stationName(v) : d === 'energy' ? `${v[0].toUpperCase()}${v.slice(1)} energy` : v);
+  const fmtDur = (sec: number) => {
+    const m = Math.round(sec / 60);
+    return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60}m`;
+  };
+  function renderSound() {
+    const st = listens.data.tracks;
+    const fav = new Set(favs.data.tracks);
+    const nope = new Set(favs.data.blocked);
+    const known = catalog.tracks;
+    const total = Object.values(st).reduce((a, s) => a + s.sec, 0);
+    const heard = known.filter((t) => (st[t.id]?.sec ?? 0) >= 5);
+    const today = listens.data.days[new Date().toLocaleDateString('en-CA')] ?? 0;
+    $('#ms-tiles').innerHTML = [
+      [fmtDur(total), 'listened'],
+      [fmtDur(today), 'today'],
+      [String(heard.length), 'songs heard'],
+      [String(fav.size), 'favorites'],
+      [String(nope.size), 'not for me'],
+    ]
+      .map(([n, l]) => `<div class="ms-tile"><b>${n}</b><span>${l}</span></div>`)
+      .join('');
+
+    // Where your taste sits: heard tracks sized by time, favorites ringed, "not for me" crossed.
+    const tz = taste(known, st, fav, nope);
+    const maxSec = Math.max(1, ...heard.map((t) => st[t.id].sec));
+    const X = (t: { attention: number }) => (t.attention * 100).toFixed(2);
+    const Y = (t: { energy: number }) => ((1 - t.energy) * 62.5).toFixed(2);
+    const dots: string[] = [];
+    for (const t of known) {
+      const sec = st[t.id]?.sec ?? 0;
+      const f = fav.has(t.id);
+      const n = nope.has(t.id);
+      if (n) dots.push(`<path class="ms-nope" d="M${+X(t) - 1.2} ${+Y(t) - 1.2}l2.4 2.4m0 -2.4l-2.4 2.4"/>`);
+      else if (sec >= 5 || f) {
+        const r = 0.7 + 2.3 * Math.sqrt(sec / maxSec);
+        dots.push(`<circle cx="${X(t)}" cy="${Y(t)}" r="${r.toFixed(2)}" fill="${stationColor(t.station)}" opacity=".8"><title>${esc(t.title)} · ${esc(stationName(t.station))}${sec ? ` · ${fmtDur(sec)}` : ''}</title></circle>`);
+        if (f) dots.push(`<circle class="ms-fav" cx="${X(t)}" cy="${Y(t)}" r="${(r + 1).toFixed(2)}"/>`);
+      }
+    }
+    const mark = (p: { attention: number; energy: number } | null, cls: string, label: string) =>
+      p ? `<g class="${cls}"><circle cx="${X(p)}" cy="${Y(p)}" r="2.6"/><text x="${X(p)}" y="${(+Y(p) - 4).toFixed(2)}">${label}</text></g>` : '';
+    $('#ms-map').innerHTML = `<svg viewBox="0 0 100 62.5" role="img" aria-label="Your listening on the energy and attention map">
+      <path class="ms-grid" d="M50 0V62.5M0 31.25H100"/>${dots.join('')}
+      ${mark(tz.heard, 'ms-c heard', 'You listen')}${mark(tz.fav, 'ms-c fav', 'You love')}${mark(tz.nope, 'ms-c nope', 'Not for you')}
+      <text class="ms-ax" x="1.5" y="4">Lively</text><text class="ms-ax" x="1.5" y="61">Calm</text><text class="ms-ax end" x="98.5" y="61">Engaging →</text></svg>`;
+    const pct = (v: number) => `${Math.round(v * 100)}%`;
+    $('#ms-taste').textContent = tz.heard
+      ? `What you hear averages ${pct(tz.heard.energy)} energy and ${pct(tz.heard.attention)} attention.` +
+        (tz.fav ? ` Your favorites sit at ${pct(tz.fav.energy)} energy, ${pct(tz.fav.attention)} attention.` : '') +
+        (tz.nope ? ` Tracks you turned down average ${pct(tz.nope.energy)} energy, ${pct(tz.nope.attention)} attention.` : '')
+      : 'Play some music and this fills in with what you hear, love and skip.';
+
+    // Breakdown for the chosen dimension.
+    for (const b of document.querySelectorAll<HTMLButtonElement>('#ms-dims [data-dim]')) b.setAttribute('aria-selected', String(b.dataset.dim === soundDim));
+    const rows = breakdown(known, st, fav, nope, soundDim);
+    const top = Math.max(0.0001, ...rows.map((r) => r.share));
+    $('#ms-rows').innerHTML = rows.length
+      ? rows
+          .slice(0, 14)
+          .map(
+            (r) => `<li class="ms-row"${soundDim === 'stations' ? ` style="--c:${stationColor(r.value)}"` : ''}>
+            <span class="ms-name">${esc(dimLabel(soundDim, r.value))}</span>
+            <span class="ms-bar"><i style="width:${((r.share / top) * 100).toFixed(1)}%"></i></span>
+            <span class="ms-num">${r.sec ? fmtDur(r.sec) : '–'}</span>
+            <span class="ms-meta">${r.plays} play${r.plays === 1 ? '' : 's'}${r.skips ? ` · ${r.skips} skipped` : ''}${r.fav ? ` · <b class="ms-heart">♥ ${r.fav}</b>` : ''}${r.nope ? ` · <b class="ms-x">✕ ${r.nope}</b>` : ''}</span>
+          </li>`,
+          )
+          .join('')
+      : `<li class="hint">Nothing yet for ${DIM_LABEL[soundDim].toLowerCase()}.</li>`;
+
+    // Most played songs.
+    const topTracks = heard.sort((a, b) => st[b.id].sec - st[a.id].sec).slice(0, 8);
+    $('#ms-top').innerHTML = topTracks.length
+      ? topTracks
+          .map((t) => `<li><span class="ms-name">${fav.has(t.id) ? '♥ ' : ''}${esc(t.title)}</span><span class="hint">${esc(stationName(t.station))} · ${fmtDur(st[t.id].sec)} · ${st[t.id].plays} play${st[t.id].plays === 1 ? '' : 's'}</span></li>`)
+          .join('')
+      : '<li class="hint">Your most played songs show up here.</li>';
+    $('#ms-since').textContent = `Counting since ${new Date(listens.data.since).toLocaleDateString()}, on this device only.`;
+  }
+  $('#ms-dims').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-dim]');
+    if (!b) return;
+    soundDim = b.dataset.dim as Dimension;
+    renderSound();
+  });
+  $('#ms-reset').addEventListener('click', () =>
+    askFirst('Clear your listening history? Favorites and "not for me" stay.', () => {
+      listens.clear();
+      renderSound();
+    }),
+  );
 
   // ---- Home: Continue Listening, station cards, favorites ----
   const soundName = (id: string) => catalog.ambient.find((a) => a.id === id)?.title ?? id;
@@ -1107,6 +1304,7 @@ async function main() {
   $('#nope-track').addEventListener('click', nopeTrack);
   favs.onChange(() => {
     setBlocked(favs.data.blocked);
+    renderMapPoints();
     engine?.setUpcoming?.(upcomingList(5));
     if (saved.tab !== 'flow') renderDiscover();
     renderFavButton();
@@ -1380,7 +1578,13 @@ async function main() {
       map.setValue(saved.target);
       renderHomeFlow();
       saved.vol.music = p.music.volume;
+      if (saved.busMuted?.music) {
+        saved.busMuted.music = false;
+        $('#mix-rows [data-bus=music]').classList.remove('muted');
+        $('#mix-rows [data-bus=music] .mix-pill').setAttribute('aria-pressed', 'true');
+      }
       $<HTMLInputElement>('#vol-music').value = String(p.music.volume);
+      paintFills();
       engine?.setMusicVolume(p.music.volume);
       if (p.music.station) await switchNow('stations', p.music.station);
       else await startListening();
@@ -1443,7 +1647,7 @@ async function main() {
     );
   }, 500);
 
-  (window as any).__ariosifi = { engine, catalog, saved, map, homeSky, steer, startListening, pickNext, history, favs, stage, retry, net, energyBand };
+  (window as any).__ariosifi = { listens, engine, catalog, saved, map, homeSky, steer, startListening, pickNext, history, favs, stage, retry, net, energyBand };
   $('#now').textContent = saved.lastTrack && resumeTrack() ? 'Press Play to pick up where you left off' : 'Press Play to start';
   setPlayIcon(false);
   renderPosition();
