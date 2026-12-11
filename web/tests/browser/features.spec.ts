@@ -190,13 +190,13 @@ test('Scenes change only visuals; Load Complete previews and applies sounds with
   const track = await current(page);
   const starts = await A(page, 'sw.engine.snapshot().layers[0].startCount');
 
-  await page.click('[data-scene="midnight-studio"]');
+  await page.selectOption('#sc-scene', 'midnight-studio');
   expect(await A(page, 'sw.saved.scene')).toBe('midnight-studio');
   await expect(page.locator('body')).toHaveClass(/has-scene/);
   expect(await current(page)).toBe(track);
   expect(await A(page, 'sw.engine.snapshot().layers[0].startCount')).toBe(starts);
 
-  await page.click('[data-load-env="mountain-cabin"]');
+  await page.selectOption('#sc-env', 'env:mountain-cabin');
   await expect(page.locator('#env-h')).toHaveText('Load Mountain Cabin?');
   await expect(page.locator('#env-list')).not.toContainText('needs Plus'); // no plans yet: every layer loads
   await expect(page.locator('#env-list')).toContainText('Music: stays as it is.');
@@ -206,7 +206,7 @@ test('Scenes change only visuals; Load Complete previews and applies sounds with
   expect(await current(page)).toBe(track);
 
   // A preset's music is opt-in.
-  await page.click('[data-preset="ancient-scholar"]');
+  await page.selectOption('#sc-env', 'preset:ancient-scholar');
   await expect(page.locator('#env-music-row')).toBeVisible();
   await page.check('#env-music');
   await page.click('#env-apply');
@@ -278,11 +278,13 @@ test('Offline: explains, keeps sounds going, and recovers when the connection re
   expect(await A(page, 'sw.engine.snapshot().layers[0].startCount')).toBe(starts);
 });
 
-test('Scenes are drawn pictures: cards get thumbnails and full screen paints and animates the scene', async ({ page }) => {
+test('Scenes are drawn pictures: the preview shows the scene and full screen paints and animates it', async ({ page }) => {
   await page.goto('/?view=scenes');
-  await page.waitForFunction(() => document.querySelectorAll('.card.scene[data-painted]').length >= 20);
-  expect(await page.locator('[data-env="mountain-cabin"]').first().evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('data:image/jpeg');
-  await page.click('[data-scene="midnight-studio"]');
+  await page.waitForFunction(() => (window as any).__ariosifi?.saved);
+  await page.selectOption('#sc-scene', 'mountain-cabin');
+  expect(await page.locator('#sc-stage').evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('data:image/jpeg');
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true); // one screen, no scroll
+  await page.selectOption('#sc-scene', 'midnight-studio');
   await page.selectOption('#sc-viz', 'none');
   await page.click('#open-stage');
   const canvas = page.locator('#stage .st-scene');
@@ -326,7 +328,7 @@ test('Full screen: Radio, Flow, Mixer and Scene open as sheets, change only thei
   await expect(page.locator('#stage .fm-plot')).toHaveCount(0);
   // Scene: a new picture changes nothing you hear.
   await page.click('#stage [data-sheet="scene"]');
-  await page.click('#stage [data-scene="midnight-studio"]');
+  await page.selectOption('#stage #sc-scene', 'midnight-studio');
   expect(await A(page, 'sw.saved.scene')).toBe('midnight-studio');
   expect(await current(page)).toBe(first);
   // Radio: search narrows the list, and a station can be chosen without leaving.

@@ -8,19 +8,21 @@ export interface FavoritesData {
   stations: string[];
   /** Tracks marked "not for me": the radio never picks them. */
   blocked: string[];
+  /** Stations switched off in My Sound: the radio never picks from them unless you choose one directly. */
+  offStations: string[];
 }
 
-export type FavKind = 'tracks' | 'stations' | 'blocked';
+export type FavKind = 'tracks' | 'stations' | 'blocked' | 'offStations';
 
 export const FAV_KEY = 'ariosifi.favorites.v1';
 
 export function parseFavorites(raw: string | null): FavoritesData {
-  const empty: FavoritesData = { v: 1, tracks: [], stations: [], blocked: [] };
+  const empty: FavoritesData = { v: 1, tracks: [], stations: [], blocked: [], offStations: [] };
   try {
     const d = JSON.parse(raw || 'null');
     if (d?.v !== 1) return empty;
     const ids = (x: unknown) => (Array.isArray(x) ? [...new Set(x.filter((i) => typeof i === 'string'))] : []);
-    return { v: 1, tracks: ids(d.tracks), stations: ids(d.stations), blocked: ids(d.blocked) };
+    return { v: 1, tracks: ids(d.tracks), stations: ids(d.stations), blocked: ids(d.blocked), offStations: ids(d.offStations) };
   } catch {
     return empty;
   }

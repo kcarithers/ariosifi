@@ -27,6 +27,18 @@ describe('My Sound', () => {
     expect(l.data.tracks.a.sec).toBeCloseTo(PLAY_SEC + 2);
   });
 
+  it('keeps today separate from all time and starts today fresh on a new day', () => {
+    const l = new Listens(mem());
+    const yesterday = new Date(2026, 11, 10, 12).getTime();
+    const today = new Date(2026, 11, 11, 12).getTime();
+    l.start('a', yesterday);
+    l.tick('a', 4, yesterday);
+    l.tick('b', 3, today);
+    expect(Object.keys(l.tracksFor('all', today)).sort()).toEqual(['a', 'b']);
+    expect(Object.keys(l.tracksFor('today', today))).toEqual(['b']);
+    expect(l.tracksFor('today', new Date(2026, 11, 12, 12).getTime())).toEqual({});
+  });
+
   it('breaks listening, favorites and dislikes down by station and instrument, and finds where taste sits', () => {
     const tracks = [T('a', 'velvet', 0.2, 0.3, ['piano']), T('b', 'velvet', 0.4, 0.5, ['piano', 'sax']), T('c', 'neural', 0.9, 0.9, ['synth'])];
     const stats = { a: { plays: 2, sec: 300, skips: 0, last: 0 }, b: { plays: 1, sec: 100, skips: 1, last: 0 } };

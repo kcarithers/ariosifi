@@ -108,42 +108,56 @@
         <p class="hint" id="net-note"></p>
         <details><summary>Engine state</summary><pre id="debug"></pre></details>
       </section>
-      <section id="view-sound" data-view="sound" class="my-sound" aria-labelledby="ms-h">
-        <h2 id="ms-h">My Sound</h2>
-        <p class="hint">What you listen to, love and turn down, and how it maps to stations, genres, instruments and energy.</p>
-        <div id="ms-tiles" class="ms-tiles"></div>
-        <h3>Where your taste sits</h3>
-        <div id="ms-map" class="ms-map"></div>
-        <p id="ms-taste" class="hint"></p>
-        <h3>Breakdown</h3>
-        <div id="ms-dims" class="dc-tabs" role="tablist" aria-label="Break down by">
-          <button role="tab" data-dim="stations">Stations</button>
-          <button role="tab" data-dim="genres">Genres</button>
-          <button role="tab" data-dim="moods">Moods</button>
-          <button role="tab" data-dim="instruments">Instruments</button>
-          <button role="tab" data-dim="activities">Activities</button>
-          <button role="tab" data-dim="energy">Energy</button>
+      <section id="view-sound" data-view="sound" class="my-sound fit-view" aria-labelledby="ms-h">
+        <h2 id="ms-h" class="sr-only">My Sound</h2>
+        <div class="mu-bar ms-pick">
+          <label>When <select id="ms-range">
+            <option value="today">Today</option>
+            <option value="all" selected>All time</option>
+          </select></label>
+          <label>Show <select id="ms-show">
+            <option value="map">Taste map</option>
+            <option value="breakdown">Breakdown</option>
+            <option value="top">Most played</option>
+            <option value="stations">Stations on / off</option>
+          </select></label>
+          <label id="ms-by-wrap">By <select id="ms-by">
+            <option value="stations">Stations</option>
+            <option value="genres">Genres</option>
+            <option value="moods">Moods</option>
+            <option value="instruments">Instruments</option>
+            <option value="activities">Activities</option>
+            <option value="energy">Energy</option>
+          </select></label>
         </div>
-        <ul id="ms-rows" class="ms-rows"></ul>
-        <h3>Most played</h3>
-        <ul id="ms-top" class="ms-top"></ul>
-        <p class="hint"><span id="ms-since"></span> <button id="ms-reset" class="link-btn">Clear history</button></p>
+        <div id="ms-tiles" class="ms-strip"></div>
+        <div class="ms-stage">
+          <div id="ms-map" class="ms-map" data-pane="map"></div>
+          <ul id="ms-rows" class="ms-rows" data-pane="breakdown"></ul>
+          <ul id="ms-top" class="ms-top" data-pane="top"></ul>
+          <div id="ms-stations" class="ms-stations" data-pane="stations"></div>
+        </div>
+        <p id="ms-taste" class="hint ms-foot"></p>
+        <p class="hint ms-foot"><span id="ms-since"></span> <button id="ms-reset" class="link-btn">Clear history</button></p>
       </section>
-      <section id="view-scenes" data-view="scenes" aria-labelledby="sc-h">
-        <h2 id="sc-h">Scenes</h2>
-        <p class="hint">Picking a scene changes only what you see. Your music and sounds stay as they are. Use "Load complete" to also bring in its sounds.</p>
-        <div class="scene-bar">
-          <button id="open-stage" class="primary">Open full screen</button>
+      <section id="view-scenes" data-view="scenes" class="fit-view scenes-one" aria-labelledby="sc-h">
+        <h2 id="sc-h" class="sr-only">Scenes</h2>
+        <div class="mu-bar sc-pick">
+          <label>Scene <select id="sc-scene"></select></label>
           <label>Picture <select id="sc-mode"></select></label>
           <label>Visualizer <select id="sc-viz"></select></label>
+          <label>Complete set <select id="sc-env"></select></label>
+        </div>
+        <div id="sc-stage" class="sc-stage">
+          <canvas id="viz-preview" aria-label="Visualizer preview" role="img"></canvas>
+          <div class="sc-over"><b id="sc-name"></b><span id="sc-desc"></span></div>
+          <button id="open-stage" class="primary">Open full screen</button>
+        </div>
+        <div class="scene-bar">
           <label class="st-check"><input type="checkbox" id="sc-clock"> Clock</label>
           <label class="st-check"><input type="checkbox" id="sc-np"> Now playing</label>
+          <span class="hint sc-note">A scene changes only what you see. A complete set can also bring in its sounds.</span>
         </div>
-        <canvas id="viz-preview" aria-label="Visualizer preview" role="img"></canvas>
-        <div id="scene-cards" class="cards scenes"></div>
-        <h2>Complete environments</h2>
-        <p class="hint">Ready-made pairings of a scene, sounds and (if you choose) music.</p>
-        <div id="preset-cards" class="cards"></div>
       </section>
     </main>
     <dialog id="confirm" aria-labelledby="confirm-msg">

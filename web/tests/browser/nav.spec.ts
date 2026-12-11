@@ -80,10 +80,26 @@ test('My Sound shows what you heard and loved, by station and on the map; the st
   await page.waitForTimeout(1500);
   await page.click('.views [data-view="sound"]');
   await expect(page.locator('#ms-tiles .ms-tile')).toHaveCount(5);
-  await expect(page.locator('#ms-rows .ms-row').first()).toContainText('♥ 1');
   await expect(page.locator('#ms-map circle').first()).toBeVisible();
-  await page.click('#ms-dims [data-dim="instruments"]');
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true); // one screen
+  await page.selectOption('#ms-show', 'breakdown');
+  await expect(page.locator('#ms-map')).toBeHidden();
+  await expect(page.locator('#ms-rows .ms-row').first()).toContainText('♥ 1');
+  await page.selectOption('#ms-by', 'instruments');
   await expect(page.locator('#ms-rows li').first()).toBeVisible();
+
+  // Stations on / off: switching off the playing station moves on and it never comes back.
+  await page.click('.views [data-view="sound"]');
+  await page.selectOption('#ms-show', 'stations');
+  await page.click(`#ms-stations [data-off-station="${st}"]`);
+  await expect(page.locator(`#ms-stations [data-off-station="${st}"]`)).toHaveClass(/off/);
+  expect(await A(page, 'JSON.parse(localStorage.getItem("ariosifi.favorites.v1")).offStations')).toEqual([st]);
+  // Picked directly in Music it still plays; otherwise it never does.
+  expect(await A(page, 'sw.pickNext()?.station')).toBe(st);
+  const picks: string[] = await A(page, '(sw.saved.filters = {}, Array.from({ length: 30 }, () => sw.pickNext()?.station))');
+  expect(picks).not.toContain(st);
+  await page.click(`#ms-stations [data-off-station="${st}"]`);
+  await expect(page.locator(`#ms-stations [data-off-station="${st}"]`)).not.toHaveClass(/off/);
 });
 
 test('Resume picks up mid-song where you left off', async ({ page }) => {
