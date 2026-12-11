@@ -421,3 +421,24 @@ test('Full screen: Radio, Flow, Mixer and Scene open as sheets, change only thei
   await expect(page.locator('#view-home #favs-block')).toHaveCount(1);
   await expect(page.locator('main > #view-mixer, main > #view-scenes')).toHaveCount(2);
 });
+
+test('Android plays songs straight from the audio element; fades follow element volume', async ({ page }) => {
+  await page.goto('/?view=home&music=direct');
+  await page.click('#play');
+  await waitPlaying(page);
+  await page.waitForFunction(() => !(window as any).__ariosifi.engine.transitioning);
+  const vols = () => A(page, 'sw.engine.voices.map((v) => ({ vol: v.el.volume, node: v.node, paused: v.el.paused, on: !!v.track }))');
+  await page.waitForTimeout(300);
+  const before = (await vols()) as { vol: number; node: unknown; paused: boolean; on: boolean }[];
+  expect(await A(page, 'sw.engine.directMusic')).toBe(true);
+  expect(before.every((v) => v.node === null)).toBe(true);
+  expect(before.find((v) => v.on)!.vol).toBeGreaterThan(0.05);
+  // A skip fades the old song out on its element and the new one in.
+  await A(page, 'sw.engine.skip()');
+  await page.waitForFunction(() => !(window as any).__ariosifi.engine.transitioning, null, { timeout: 10000 });
+  await page.waitForTimeout(200);
+  const after = (await vols()) as { vol: number; paused: boolean; on: boolean }[];
+  expect(after.filter((v) => v.on)).toHaveLength(1);
+  expect(after.find((v) => v.on)!.vol).toBeGreaterThan(0.05);
+  expect(after.find((v) => !v.on)!.paused).toBe(true);
+});

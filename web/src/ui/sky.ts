@@ -8,10 +8,10 @@
 import { inRegion, type MapPoint } from '../flow/map';
 
 /**
- * Kill switch for the moving map. Off since 2026-12-11: Kyle heard the music skip about every second while
- * the maps animated, so the field is drawn only when something changes (points, track, shape, look).
+ * Kill switch for the moving map: false draws the field only when something changes (points, track,
+ * shape, look). Turning it off did not cure Kyle's skipping on Android (2026-12-11); the audio routing did.
  */
-export const ANIMATE_FIELD = false;
+export const ANIMATE_FIELD = true;
 
 export type FieldStyle = 'ripple' | 'sonar' | 'atoms';
 export const FIELD_STYLES: FieldStyle[] = ['ripple', 'sonar', 'atoms'];

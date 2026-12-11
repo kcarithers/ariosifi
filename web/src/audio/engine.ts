@@ -23,7 +23,7 @@ import workletUrl from './worklets.js?url';
 
 interface Voice {
   el: HTMLAudioElement;
-  node: MediaElementAudioSourceNode;
+  node: MediaElementAudioSourceNode | null;
   gain: GainNode;
   track: Track | null;
 }
@@ -53,6 +53,15 @@ export class AudioEngine implements PlaybackEngine {
   readonly musicAnalyser: AnalyserNode;
   readonly mixAnalyser: AnalyserNode;
   lowBandwidth = false;
+  /**
+   * Play songs straight from their <audio> elements instead of through Web Audio. Chrome on Android
+   * stutters (a "skipping CD" sound) when a long song is routed through createMediaElementSource, so
+   * there the elements play natively and fades/volumes are applied to element.volume from the same
+   * gain values. Ambient sounds still use Web Audio. Override with ?music=direct or ?music=graph.
+   */
+  readonly directMusic: boolean;
+  private volTimer: ReturnType<typeof setInterval> | null = null;
+  private probeSink: GainNode | null = null;
 
   private voices: Voice[] = [];
   private active = 0;
@@ -111,7 +120,9 @@ export class AudioEngine implements PlaybackEngine {
     this.musicBus.connect(this.musicAnalyser).connect(sink);
     this.limiter.connect(this.mixAnalyser).connect(sink);
     sink.connect(ctx.destination);
+    this.directMusic = wantsDirectMusic();
     for (let i = 0; i < 2; i++) this.voices.push(this.makeVoice());
+    if (this.directMusic) this.volTimer = setInterval(() => this.applyElementVolumes(), 40);
     ctx.addEventListener('statechange', () => {
       if (ctx.state !== 'running' && !this.userPaused)
         this.events.onStatus?.('Audio was paused by the browser or system. Press Play to resume.', 'warn');
@@ -145,10 +156,25 @@ export class AudioEngine implements PlaybackEngine {
     const el = new Audio();
     el.preload = 'auto';
     el.crossOrigin = 'anonymous';
-    const node = this.ctx.createMediaElementSource(el);
     const gain = this.ctx.createGain();
     gain.gain.value = 0;
-    node.connect(gain).connect(this.musicBus);
+    let node: MediaElementAudioSourceNode | null = null;
+    if (this.directMusic) {
+      // The gain node carries no music, only the scheduled fade. A constant 1 runs through it into a muted
+      // sink so the browser keeps computing the fade, and element.volume follows gain.value.
+      el.volume = 0;
+      if (!this.probeSink) {
+        this.probeSink = this.ctx.createGain();
+        this.probeSink.gain.value = 0;
+        this.probeSink.connect(this.ctx.destination);
+      }
+      const one = this.ctx.createConstantSource();
+      one.connect(gain).connect(this.probeSink);
+      one.start();
+    } else {
+      node = this.ctx.createMediaElementSource(el);
+      node.connect(gain).connect(this.musicBus);
+    }
     const voice: Voice = { el, node, gain, track: null };
     const isActive = () => this.voices[this.active] === voice && voice.track != null;
     el.addEventListener('waiting', () => {
@@ -179,6 +205,15 @@ export class AudioEngine implements PlaybackEngine {
         .finally(() => {
           if (v.el.src === url) v.el.removeAttribute('src');
         });
+    }
+  }
+
+  /** Direct mode: copy each voice's fade × music volume × mode × master onto its element. */
+  private applyElementVolumes() {
+    const bus = this.musicBus.gain.value * this.modeMusic.gain.value * this.master.gain.value;
+    for (const v of this.voices) {
+      const vol = Math.max(0, Math.min(1, v.gain.gain.value * bus));
+      if (Math.abs(v.el.volume - vol) > 0.002) v.el.volume = vol;
     }
   }
 
@@ -531,6 +566,7 @@ export class AudioEngine implements PlaybackEngine {
   }
 
   readSpectrum(freq: Uint8Array, wave: Uint8Array): boolean {
+    if (this.directMusic && this.mode !== 'soundscapes') return false; // music isn't in the graph: visualizers follow the BPM
     const a = this.mode === 'soundscapes' ? this.mixAnalyser : this.musicAnalyser;
     a.getByteFrequencyData(freq as Uint8Array<ArrayBuffer>);
     a.getByteTimeDomainData(wave as Uint8Array<ArrayBuffer>);
@@ -570,4 +606,16 @@ function silentWav(): Blob {
   b.setUint32(40, n, true);
   for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
   return new Blob([b.buffer], { type: 'audio/wav' });
+}
+
+/** Android browsers play songs straight from the element (see AudioEngine.directMusic). */
+function wantsDirectMusic(): boolean {
+  try {
+    const q = new URLSearchParams(location.search).get('music');
+    if (q === 'direct') return true;
+    if (q === 'graph') return false;
+  } catch {
+    /* no location in tests */
+  }
+  return typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 }
