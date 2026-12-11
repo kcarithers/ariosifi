@@ -5,8 +5,17 @@
 
 import { fromIndex, snap, toIndex, toPercent, type MapPoint } from '../flow/map';
 import type { Constellation, Constellations } from '../state/constellations';
-import { StarSky, type FieldPoint } from './sky';
+import { FIELD_STYLES, StarSky, type FieldPoint, type FieldStyle } from './sky';
 
+const LOOK_KEY = 'ariosifi.mapLook';
+export function savedLook(): FieldStyle {
+  try {
+    const v = localStorage.getItem(LOOK_KEY) as FieldStyle | null;
+    return v && FIELD_STYLES.includes(v) ? v : 'ripple';
+  } catch {
+    return 'ripple';
+  }
+}
 
 /** The feature's name everywhere it is shown. One place to change it. */
 export const MAP_NAME = 'Flowfield';
@@ -34,6 +43,8 @@ export interface FlowMapOptions {
   /** Playable tracks inside a shape. */
   countIn?: (poly: MapPoint[]) => number;
   constellations?: Constellations;
+  /** The look changed (Ripple or Sonar), so other maps can follow. */
+  onLook?: (s: FieldStyle) => void;
 }
 
 const pathOf = (pts: MapPoint[], close = true) =>
@@ -65,6 +76,10 @@ export class FlowMap {
           <button type="button" data-mode="lasso" aria-pressed="false" title="Draw any shape around the music you want"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14c-2-4 1-9 7-9s9 3 8 7-6 5-9 4-5 1-4 4"/></svg>Draw</button>
         </div>
         <p class="fm-tip hint"></p>
+        <div class="fm-looks" role="group" aria-label="Look">
+          <button type="button" data-look="ripple" aria-pressed="false">Ripple</button>
+          <button type="button" data-look="sonar" aria-pressed="false">Sonar</button>
+        </div>
       </div>
       <div class="fm-wrap">
         <span class="fm-axis fm-y" aria-hidden="true">Energy →</span>
@@ -110,7 +125,23 @@ export class FlowMap {
     this.readout = o.root.querySelector('.fm-readout')!;
     this.live = o.root.querySelector('[aria-live]')!;
     this.cov = o.root.querySelector('.fm-coverage')!;
-    this.sky = new StarSky(o.root.querySelector<HTMLCanvasElement>('.fm-sky')!);
+    this.sky = new StarSky(o.root.querySelector<HTMLCanvasElement>('.fm-sky')!, { style: savedLook() });
+    const looks = o.root.querySelectorAll<HTMLButtonElement>('.fm-looks [data-look]');
+    const markLook = () => looks.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.look === this.sky.style)));
+    markLook();
+    looks.forEach((b) =>
+      b.addEventListener('click', () => {
+        const s = b.dataset.look as FieldStyle;
+        this.sky.setStyle(s);
+        try {
+          localStorage.setItem(LOOK_KEY, s);
+        } catch {
+          /* fine */
+        }
+        markLook();
+        o.onLook?.(s);
+      }),
+    );
     this.regionPath = o.root.querySelector('.fm-region-path')!;
     this.draft = o.root.querySelector('.fm-draft')!;
     this.regionBar = o.root.querySelector('.fm-region')!;

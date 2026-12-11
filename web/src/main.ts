@@ -6,6 +6,7 @@ import { LatestCommit } from './flow/latest';
 import { distance, eligible, ENERGY_BANDS, energyBand, hullOf, isPlayable, matchesFilters, nearCount, rank, regionCenter, setBlocked, type HardFilters, type MapPoint } from './flow/map';
 import { FlowMap, MAP_NAME, shapeIcon, type Region } from './ui/flowmap';
 import { StarSky } from './ui/sky';
+import { savedLook } from './ui/flowmap';
 import { cleanPoints, Constellations } from './state/constellations';
 import { useNativeEngineIfAvailable } from './audio/native';
 import { Favorites } from './state/favorites';
@@ -474,6 +475,7 @@ async function main() {
       onFiltersChanged();
     },
     onPlayRegion: () => void playRegion(),
+    onLook: (s) => homeSky.setStyle(s),
   });
   map.setRegion(saved.region);
   /** Switch to a track inside the shape now (a tap, so it can start audio on phones too). */
@@ -531,7 +533,7 @@ async function main() {
       if (next || withNext) sky.setNext(next ?? []);
     }
   }
-  const homeSky = new StarSky($<HTMLCanvasElement>('#hf-sky'), { small: true });
+  const homeSky = new StarSky($<HTMLCanvasElement>('#hf-sky'), { small: true, style: savedLook() });
   constellations.onChange(() => renderHomeFlow());
   $('#hf-consts').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-cst]');
