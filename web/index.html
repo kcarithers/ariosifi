@@ -107,6 +107,27 @@
         <p class="hint" id="net-note"></p>
         <details><summary>Engine state</summary><pre id="debug"></pre></details>
       </section>
+      <section id="view-sound" data-view="sound" class="my-sound" aria-labelledby="ms-h">
+        <h2 id="ms-h">My Sound</h2>
+        <p class="hint">What you listen to, love and turn down, and how it maps to stations, genres, instruments and energy.</p>
+        <div id="ms-tiles" class="ms-tiles"></div>
+        <h3>Where your taste sits</h3>
+        <div id="ms-map" class="ms-map"></div>
+        <p id="ms-taste" class="hint"></p>
+        <h3>Breakdown</h3>
+        <div id="ms-dims" class="dc-tabs" role="tablist" aria-label="Break down by">
+          <button role="tab" data-dim="stations">Stations</button>
+          <button role="tab" data-dim="genres">Genres</button>
+          <button role="tab" data-dim="moods">Moods</button>
+          <button role="tab" data-dim="instruments">Instruments</button>
+          <button role="tab" data-dim="activities">Activities</button>
+          <button role="tab" data-dim="energy">Energy</button>
+        </div>
+        <ul id="ms-rows" class="ms-rows"></ul>
+        <h3>Most played</h3>
+        <ul id="ms-top" class="ms-top"></ul>
+        <p class="hint"><span id="ms-since"></span> <button id="ms-reset" class="link-btn">Clear history</button></p>
+      </section>
       <section id="view-scenes" data-view="scenes" aria-labelledby="sc-h">
         <h2 id="sc-h">Scenes</h2>
         <p class="hint">Picking a scene changes only what you see. Your music and sounds stay as they are. Use "Load complete" to also bring in its sounds.</p>
@@ -153,7 +174,7 @@
         <button id="nope-track" class="fav nope" aria-label="Not for me: never play this track again (asks first)" title="Not for me" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="m6 18 12-12" /></svg></button>
         <div class="np-text">
           <p id="now" aria-live="polite">Loading…</p>
-          <p id="now-sub" class="hint"></p>
+          <p class="np-sub"><button id="now-sub" class="np-station" type="button" title="Play this station" hidden></button></p>
         </div>
       </div>
       <div class="pos">
@@ -173,6 +194,7 @@
       <button data-view="ambiance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4 4 0 0 1-.6-8A5.5 5.5 0 0 1 17 8.5a3.3 3.3 0 0 1 .5 6.5z" /><path d="m8 18-1 3M12 18l-1 3M16 18l-1 3" /></svg><span>Ambiance</span></button>
       <button data-view="mixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18M12 3v18M19 3v18" /><path d="M2 8h6M9 16h6M16 9h6" /></svg><span>Mixer</span></button>
       <button data-view="scenes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="8" cy="9" r="1.4" /><path d="m3 17 5-5 4 4 4-6 5 5" /></svg><span>Scenes</span></button>
+      <button data-view="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M9 20V4M14 20v-7M19 20V8" /></svg><span>My Sound</span></button>
     </nav>
     </footer>
     <script type="module" src="/src/main.ts"></script>

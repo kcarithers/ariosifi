@@ -202,6 +202,33 @@ button.link { background: transparent; border: 0; padding: 0; color: var(--ink);
 details { margin-top: 18px; color: var(--dim); } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 pre { font-size: .75rem; white-space: pre-wrap; color: var(--dim); }
 
+/* ---- My Sound ---- */
+.my-sound h3 { font-size: 1rem; margin: 22px 0 8px; }
+.ms-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 12px; }
+.ms-tile { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: grid; gap: 2px; }
+.ms-tile b { font-size: 1.15rem; } .ms-tile span { color: var(--dim); font-size: .8rem; }
+.ms-map { background: #0b1016; border: 1px solid #26323a; border-radius: 14px; overflow: hidden; }
+.ms-map svg { display: block; width: 100%; height: auto; }
+.ms-grid { stroke: #26323a; stroke-width: .3; fill: none; }
+.ms-fav { fill: none; stroke: var(--act); stroke-width: .45; }
+.ms-nope { stroke: #e0736a; stroke-width: .55; stroke-linecap: round; }
+.ms-c circle { fill: none; stroke-width: .7; } .ms-c text { font-size: 2.6px; text-anchor: middle; font-weight: 700; }
+.ms-c.heard circle { stroke: #fff; } .ms-c.heard text { fill: #fff; }
+.ms-c.fav circle { stroke: var(--act); } .ms-c.fav text { fill: var(--act); }
+.ms-c.nope circle { stroke: #e0736a; stroke-dasharray: 1 .8; } .ms-c.nope text { fill: #e0736a; }
+.ms-ax { fill: var(--dim); font-size: 2.4px; } .ms-ax.end { text-anchor: end; }
+#ms-dims button[aria-selected=true] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+.ms-rows, .ms-top { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.ms-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name num" "bar bar" "meta meta"; gap: 3px 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.ms-name { grid-area: name; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-num { grid-area: num; color: var(--dim); font-variant-numeric: tabular-nums; font-size: .85rem; }
+.ms-bar { grid-area: bar; height: 8px; background: var(--raised); border-radius: 999px; overflow: hidden; }
+.ms-bar i { display: block; height: 100%; background: var(--c, var(--accent)); border-radius: 999px; min-width: 2px; }
+.ms-meta { grid-area: meta; color: var(--dim); font-size: .8rem; }
+.ms-heart { color: var(--act); font-weight: 700; } .ms-x { color: #e0736a; font-weight: 700; }
+.ms-top li { display: grid; gap: 1px; padding: 6px 0; border-top: 1px solid var(--line); }
+.ms-top .ms-name { grid-area: auto; }
+
 /* ---- Scenes ---- */
 .scene-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; color: var(--dim); }
 .st-check { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
@@ -232,6 +259,16 @@ pre { font-size: .75rem; white-space: pre-wrap; color: var(--dim); }
 .player .np p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .np-text { min-width: 0; }
 #now { font-weight: 700; }
+.np-sub { line-height: 1.2; }
+.np-station { background: transparent; border: 0; padding: 2px 0; min-height: 28px; border-radius: 6px; color: var(--accent); font-size: .85rem; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline; text-decoration-color: rgba(197,219,168,.4); text-underline-offset: 3px; }
+/* Phones: the song name gets the whole top row; the controls and the position share the next. */
+@media (max-width: 699px) {
+  .player { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "np np" "pos controls"; gap: 0 8px; }
+  .player .np { order: 0; }
+  .player .np-text { flex: 1; order: -1; }
+  .player .pos { grid-template-columns: 2.4em minmax(40px, 1fr) 2.4em; font-size: .8rem; gap: 4px; }
+  .player .controls { gap: 0; }
+}
 .player.buffering #now::after { content: " · loading…"; color: var(--dim); font-weight: 400; }
 .player .controls { grid-area: controls; display: flex; gap: 6px; align-items: center; }
 .player .pos { grid-area: pos; display: grid; grid-template-columns: 2.6em 1fr 2.6em; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
@@ -244,7 +281,7 @@ button.icon svg { width: 22px; height: 22px; fill: currentColor; }
 #seek::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); border: 0; }
 #seek::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--ink); border: 0; }
 #seek:disabled::-webkit-slider-thumb { background: #5b6b68; }
-.views { max-width: 820px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 4px 0 6px; }
+.views { max-width: 820px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 4px 0 6px; }
 .views button { display: flex; flex-direction: column; align-items: center; gap: 2px; background: transparent; border: 0; border-radius: 12px; color: var(--dim); padding: 4px 2px; min-height: 48px; font-size: .74rem; font-weight: 600; }
 .views button svg { width: 24px; height: 24px; padding: 2px 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; border-radius: 999px; box-sizing: content-box; }
 .views button.active { color: var(--accent); }

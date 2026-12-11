@@ -4,7 +4,7 @@ const A = (page: any, fn: string) => page.evaluate(`(() => { const sw = window._
 
 test('Sections are Music, Ambiance, Mixer, Scenes; no Home button; the logo opens Home', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.views button')).toHaveText(['Music', 'Ambiance', 'Mixer', 'Scenes']);
+  await expect(page.locator('.views button')).toHaveText(['Music', 'Ambiance', 'Mixer', 'Scenes', 'My Sound']);
   await expect(page.locator('#view-home')).toBeVisible();
   await page.click('.views [data-view="music"]');
   await expect(page.locator('#dc-h')).toHaveText('Music');
@@ -55,4 +55,24 @@ test('Ambiance pre-mixes sounds in dropdown slots; the Mixer has All, Music, Amb
   await page.click('.views [data-view="ambiance"]');
   await slots.nth(1).locator('select').selectOption('');
   await page.waitForFunction(() => !(window as any).__ariosifi.engine.snapshot().layers[1]);
+});
+
+test('My Sound shows what you heard and loved, by station and on the map; the station under the song plays that station', async ({ page }) => {
+  await page.goto('/?view=music');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.click('#play');
+  await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current, null, { timeout: 15000 });
+  await expect(page.locator('#now-sub')).toBeVisible();
+  const st = await A(page, 'sw.engine.current.station');
+  await page.click('#now-sub');
+  expect(await A(page, 'sw.saved.filters.stations')).toBe(st);
+  await page.click('#fav-track');
+  await page.waitForTimeout(1500);
+  await page.click('.views [data-view="sound"]');
+  await expect(page.locator('#ms-tiles .ms-tile')).toHaveCount(5);
+  await expect(page.locator('#ms-rows .ms-row').first()).toContainText('♥ 1');
+  await expect(page.locator('#ms-map circle').first()).toBeVisible();
+  await page.click('#ms-dims [data-dim="instruments"]');
+  await expect(page.locator('#ms-rows li').first()).toBeVisible();
 });
