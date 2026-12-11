@@ -16,7 +16,7 @@
 
 import type { AmbientAsset, Track, Tier } from '../catalog';
 import { equalPowerCurves, healLoopSeam, rampParam, sliderToGain } from './curves';
-import { LAYER_CAP, MAX_LAYERS, type EngineEvents, type EngineSnapshot, type Mode, type PlaybackEngine, type PlaybackPosition } from './contract';
+import { CROSSFADE_SEC, LAYER_CAP, MAX_LAYERS, SKIP_FADE_SEC, type EngineEvents, type EngineSnapshot, type Mode, type PlaybackEngine, type PlaybackPosition } from './contract';
 export { LAYER_CAP, MAX_LAYERS, type EngineEvents, type EngineSnapshot, type Mode };
 import workletUrl from './worklets.js?url';
 
@@ -65,8 +65,8 @@ export class AudioEngine implements PlaybackEngine {
 
   mode: Mode = 'fusion';
   tier: Tier = 'free';
-  crossfadeSec = 6;
-  skipFadeSec = 2.5;
+  crossfadeSec = CROSSFADE_SEC;
+  skipFadeSec = SKIP_FADE_SEC;
   loadTimeoutMs = 10000;
   transitions = 0;
   failedLoads = 0;
@@ -239,7 +239,7 @@ export class AudioEngine implements PlaybackEngine {
     }
     const now = this.ctx.currentTime + 0.02;
     const hasOut = out.track != null && !out.el.paused;
-    const f = hasOut ? fade : Math.min(fade, 1.5);
+    const f = hasOut ? fade : Math.min(fade, 1.0);
     const { fadeIn, fadeOut } = equalPowerCurves(64);
     inc.gain.gain.setValueCurveAtTime(fadeIn, now, f);
     if (hasOut) {
