@@ -4,7 +4,7 @@ const A = (page: any, fn: string) => page.evaluate(`(() => { const sw = window._
 
 test('Sections are Music, Ambiance, Mixer, Scenes; no Home button; the logo opens Home', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.views button')).toHaveText(['Music', 'Ambiance', 'Mixer', 'Scenes', 'My Sound']);
+  await expect(page.locator('.views button')).toHaveText(['Music', 'Ambiance', 'Mixer', 'My Sound', 'Scenes']);
   await expect(page.locator('#view-home')).toBeVisible();
   await page.click('.views [data-view="music"]');
   await expect(page.locator('#dc-h')).toHaveText('Music');
