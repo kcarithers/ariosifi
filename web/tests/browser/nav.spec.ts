@@ -48,8 +48,17 @@ test('Ambiance pre-mixes sounds in dropdown slots; the Mixer has All, Music, Amb
   await page.click('#mix-rows [data-bus="music"] .mix-pill');
   await expect(page.locator('#mix-rows [data-bus="music"]')).toHaveClass(/muted/);
   expect(await A(page, 'sw.saved.busMuted.music')).toBe(true);
+  expect(await A(page, 'sw.saved.mode')).toBe('soundscapes'); // music muted = Ambiance only
   await page.click('#mix-rows [data-bus="music"] .mix-pill');
   expect(await A(page, 'sw.saved.busMuted.music')).toBe(false);
+  expect(await A(page, 'sw.saved.mode')).toBe('fusion');
+
+  // Picking Music (as in full screen) mutes Ambiance in the Mixer; Fusion brings both back.
+  await page.evaluate(() => { const r = document.querySelector<HTMLInputElement>('input[name=mode][value=music]')!; r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); });
+  await expect(page.locator('#mix-rows [data-bus="ambient"]')).toHaveClass(/muted/);
+  await expect(page.locator('#mix-rows [data-bus="music"]')).not.toHaveClass(/muted/);
+  await page.evaluate(() => { const r = document.querySelector<HTMLInputElement>('input[name=mode][value=fusion]')!; r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); });
+  await expect(page.locator('#mix-rows [data-bus="ambient"]')).not.toHaveClass(/muted/);
 
   // Clearing a slot takes the sound out.
   await page.click('.views [data-view="ambiance"]');

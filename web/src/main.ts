@@ -714,6 +714,7 @@ async function main() {
       saved.mode = r.value as Mode;
       save();
       renderContinue();
+      document.dispatchEvent(new Event('ariosifi:mode')); // the Mixer shows Music / Ambiance muted to match
       if (!engine) return;
       engine.setMode(saved.mode);
       if (!engine.paused) {
@@ -1057,6 +1058,7 @@ async function main() {
     else if (k === 'music') engine.setMusicVolume(v);
     else engine.setAmbientVolume(v);
   };
+  const busPaint: Partial<Record<Bus, () => void>> = {};
   for (const row of document.querySelectorAll<HTMLElement>('#mix-rows [data-bus]')) {
     const k = row.dataset.bus as Bus;
     const pill = row.querySelector<HTMLButtonElement>('.mix-pill')!;
@@ -1082,8 +1084,33 @@ async function main() {
       save();
       paint();
       if (engine && !engine.paused) setBus(k, busVol(k));
+      if (k !== 'master') modeFromMixer();
     });
+    busPaint[k] = paint;
   }
+  /** The Mixer mirrors what plays: Music mutes Ambiance, Ambiance mutes Music, Fusion has both on. */
+  function mixerFromMode() {
+    const m = saved.mode;
+    saved.busMuted = { ...saved.busMuted, music: m === 'soundscapes', ambient: m === 'music' };
+    save();
+    for (const k of ['music', 'ambient'] as const) {
+      busPaint[k]?.();
+      if (engine && !engine.paused) setBus(k, busVol(k));
+    }
+  }
+  /** And the other way: unmuting or muting Music / Ambiance in the Mixer picks the matching mode. */
+  function modeFromMixer() {
+    const mu = !saved.busMuted?.music;
+    const am = !saved.busMuted?.ambient;
+    const want: Mode | null = mu && am ? 'fusion' : mu ? 'music' : am ? 'soundscapes' : null;
+    if (!want || want === saved.mode) return;
+    const r = document.querySelector<HTMLInputElement>(`input[name=mode][value="${want}"]`);
+    if (!r) return;
+    r.checked = true;
+    r.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  document.addEventListener('ariosifi:mode', mixerFromMode);
+  mixerFromMode();
 
   const paintFill = (r: HTMLInputElement) => r.style.setProperty('--fill', `${+r.value * 100}%`);
   for (const box of ['#mix-rows', '#amb-slots'])
@@ -1108,6 +1135,7 @@ async function main() {
       saved.mode = 'fusion';
       for (const r of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) r.checked = r.value === saved.mode;
       engine?.setMode(saved.mode);
+      document.dispatchEvent(new Event('ariosifi:mode'));
     }
     save();
     renderLayers();
@@ -1256,7 +1284,7 @@ async function main() {
   };
   function renderContinue() {
     const playing = !!engine && !engine.paused && !!engine.current;
-    const modeName = { music: 'Music only', soundscapes: 'Soundscapes only', fusion: 'Music and sounds' }[saved.mode];
+    const modeName = { music: 'Music only', soundscapes: 'Ambiance only', fusion: 'Music and ambiance' }[saved.mode];
     const sounds = saved.layers.filter((l): l is NonNullable<typeof l> => !!l && !l.muted).map((l) => soundName(l.id));
     const scene = envOf(saved.scene);
     $('#cl-title').textContent = playing ? `Now playing: ${engine!.current!.title}` : selectionText();
@@ -1360,6 +1388,7 @@ async function main() {
           for (const r of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) r.checked = r.value === 'fusion';
           engine?.setMode('fusion');
           save();
+          document.dispatchEvent(new Event('ariosifi:mode'));
         }
         await startListening(tr); // plays now; radio then continues with your current choice
         status(`Playing "${tr.title}". Afterwards, music continues with ${selectionText().toLowerCase()}.`, 'info');
@@ -1687,6 +1716,7 @@ async function main() {
         saved.busMuted.music = false;
         $('#mix-rows [data-bus=music]').classList.remove('muted');
         $('#mix-rows [data-bus=music] .mix-pill').setAttribute('aria-pressed', 'true');
+        modeFromMixer();
       }
       $<HTMLInputElement>('#vol-music').value = String(p.music.volume);
       paintFills();

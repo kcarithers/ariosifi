@@ -1,6 +1,6 @@
 // Full-screen environment (VE-01): Scene, Visualizer, Minimal Player and Audio Only pictures.
 // Full screen is the main way to use the app on a phone, and shares its frame with Chirpifi:
-// along the top, leave, what plays (Music, Sounds, Fusion) and Display; along the bottom, Radio,
+// along the top, leave, what plays (Music, Ambiance, Fusion) and Display; along the bottom, Radio,
 // Flow, Mixer and Scene, each opening a sheet that borrows the page's own controls. A sheet never
 // pauses the music or changes a layer it is not about. Display has three states: all the buttons
 // (they fade after a few idle seconds and come back on pointer, touch, keyboard or focus),
@@ -77,7 +77,7 @@ const SHEETS: { id: SheetName; name: string; icon: string }[] = [
 ];
 const MODES = [
   ['music', 'Music'],
-  ['soundscapes', 'Sounds'],
+  ['soundscapes', 'Ambiance'],
   ['fusion', 'Fusion'],
 ];
 const VIEWS: [StageView, string][] = [

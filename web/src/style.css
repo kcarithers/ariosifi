@@ -82,7 +82,7 @@ button.big { padding: 13px 22px; font-size: 1.05rem; border-radius: 14px; white-
 .hf-target { width: 18px; height: 18px; border: 2px solid #fff; }
 .hf-actual { width: 10px; height: 10px; background: #fff; border: 2px solid #0b1016; box-shadow: 0 0 0 1.5px #fff; }
 
-/* Music / Soundscapes / Fusion as one segmented control */
+/* Music / Ambiance / Fusion as one segmented control */
 .modes-row { margin-top: 14px; }
 .modes { border: 1px solid var(--line); background: var(--panel); border-radius: 16px; padding: 4px; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .modes label { position: relative; display: grid; place-items: center; min-height: 46px; border-radius: 12px; color: var(--dim); font-weight: 600; cursor: pointer; }
