@@ -77,6 +77,7 @@ export class StarSky {
   private next: MapPoint[] = [];
   private target: MapPoint | null = null;
   private sweepPrev = 0;
+  private secPrev = 0;
   count = 0;
 
   constructor(
@@ -214,8 +215,18 @@ export class StarSky {
         g.arc(cx, cy, r, 0, 6.2832);
         g.stroke();
       }
-      boostOf = (_d, px, py) => {
+      // Rings born on beats m: radius (phase - m) * half the reach. A dot is "reached" when a ring crosses it
+      // between frames, which starts its glow (the active station's dots light up, Kyle 2026-12-11).
+      const L = beat * speed;
+      const prevPhase = sec - this.secPrev < 0.5 ? this.secPrev / beat : phase;
+      const m0 = Math.floor(phase);
+      boostOf = (d, px, py) => {
         const dist = Math.hypot(px - cx, py - cy);
+        for (let m = m0 - 2; m <= m0; m++) {
+          const rNow = (phase - m) * L;
+          const rPrev = (prevPhase - m) * L;
+          if (dist > rPrev && dist <= rNow) d.hit = sec;
+        }
         let b = 0;
         for (const r of rings) b = Math.max(b, Math.exp(-((dist - r) ** 2) / (width * width)) * Math.max(0, 1 - r / reach));
         return b * (playing ? 1 : 0.5);
@@ -264,6 +275,21 @@ export class StarSky {
       };
     }
 
+    this.secPrev = sec;
+
+    // --- the active station: the chosen one, or else the playing track's (its nearest dot's color) ---
+    let activeColor: string | null = null;
+    if (!this.highlight && at && !atoms) {
+      let best = Infinity;
+      for (const d of this.dots) {
+        const e = (d.x - at.attention) ** 2 + (d.y - (1 - at.energy)) ** 2;
+        if (e < best) {
+          best = e;
+          activeColor = d.color;
+        }
+      }
+    }
+
     // --- flowing lines to the next picks ---
     if (at && this.next.length) {
       g.save();
@@ -281,19 +307,42 @@ export class StarSky {
     }
 
     // --- positions (Atoms drift a little, so the web breathes) ---
-    const drift = atoms && motion ? (small ? 0.8 : 1.8) : 0;
+    const drift = atoms && motion ? (small ? 1.4 : 3) : 0;
     const n = this.dots.length;
     const px = new Float32Array(n);
     const py = new Float32Array(n);
     const boost = new Float32Array(n);
     const lit: (boolean | null)[] = new Array(n);
+    const glow = new Float32Array(n);
     const focus = !!this.region;
     for (let i = 0; i < n; i++) {
       const d = this.dots[i];
-      px[i] = d.x * w + (drift ? Math.sin(sec * 0.7 + d.ph) * drift : 0);
-      py[i] = d.y * h + (drift ? Math.cos(sec * 0.55 + d.ph * 1.3) * drift : 0);
+      if (drift) {
+        // Each atom moves like its track (Kyle 2026-12-11): energy sets how fast and how far it wanders
+        // (calm tracks barely sway, lively ones bustle); attention sets how busy the path is (easy listening
+        // glides in smooth loops, demanding music adds a quicker, restless second motion).
+        const en = 1 - d.y;
+        const att = d.x;
+        const sp = 0.25 + 1.6 * en;
+        const amp = drift * (0.45 + 1.5 * en);
+        const t2 = sec * sp;
+        const jit = att * 0.55;
+        px[i] = d.x * w + amp * (Math.sin(t2 * 0.7 + d.ph) + jit * Math.sin(t2 * 2.3 + d.ph * 2.1));
+        py[i] = d.y * h + amp * (Math.cos(t2 * 0.55 + d.ph * 1.3) + jit * Math.cos(t2 * 1.9 + d.ph * 1.7));
+      } else {
+        px[i] = d.x * w;
+        py[i] = d.y * h;
+      }
       boost[i] = boostOf(d, px[i], py[i]);
       lit[i] = focus ? d.inside : this.highlight ? d.hi : null;
+      if (motion && !atoms && lit[i] !== false) {
+        const active = this.highlight ? d.hi : d.color === activeColor;
+        if (active) {
+          // Reached by the ring or sweep: light up and fade over ~2 s.
+          glow[i] = Math.exp(-(sec - d.hit) / 1.4) * (playing ? 1 : 0.6);
+          boost[i] = Math.max(boost[i], glow[i]);
+        } else boost[i] *= 0.45; // the rest of the map answers more quietly
+      }
     }
 
     // --- the web (Atoms) ---
@@ -388,7 +437,20 @@ export class StarSky {
       g.beginPath();
       g.arc(px[i], py[i], r, 0, 6.2832);
       g.fill();
-      if (orbitsOn && b > 0.1) {
+      if (glow[i] > 0.05) {
+        // The station's dots light up: a soft halo and an expanding ring in the station's color.
+        const gl = glow[i];
+        g.globalAlpha = gl * 0.22;
+        g.beginPath();
+        g.arc(px[i], py[i], r * 2.8, 0, 6.2832);
+        g.fill();
+        g.globalAlpha = gl * 0.85;
+        g.strokeStyle = d.color;
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.arc(px[i], py[i], r + 3 + (1 - gl) * 7, 0, 6.2832);
+        g.stroke();
+      } else if (orbitsOn && b > 0.1) {
         g.globalAlpha = b * 0.55;
         g.strokeStyle = d.color;
         g.lineWidth = 0.8;

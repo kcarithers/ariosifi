@@ -159,7 +159,7 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
 
   // The saved constellation survives a reload, shows on Home, and one tap plays it.
   await page.reload();
-  await page.click('.views [data-view="home"]');
+  await page.click('#go-home');
   await expect(page.locator('#hf-consts .cst')).toContainText('Deep work');
   await page.click('#hf-consts .cst');
   await waitPlaying(page);
@@ -168,7 +168,7 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
   await expect(page.locator('#hf-readout')).toContainText('Deep work');
 
   // Picking a Discover option clears the shape. A chosen station is outlined on the map.
-  await page.click('.views [data-view="discover"]');
+  await page.click('.views [data-view="music"]');
   await pick(page, 'stations', 'ancient-kingdoms');
   expect(await A(page, 'sw.saved.region')).toBe(null);
   await page.click('.dc-tabs [data-tab="flow"]');

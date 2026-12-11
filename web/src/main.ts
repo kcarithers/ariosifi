@@ -25,8 +25,13 @@ const FACET_LABEL: Record<Facet, string> = {
 };
 
 type Tab = Exclude<Facet, 'favorites'> | 'flow';
-const VIEWS = ['home', 'discover', 'mixer', 'scenes'] as const;
+const VIEWS = ['home', 'music', 'ambiance', 'mixer', 'scenes'] as const;
 type View = (typeof VIEWS)[number];
+/** Old names still open the right section (saved sessions, `?view=discover` links). */
+const toView = (v: unknown): View | null => (v === 'discover' ? 'music' : VIEWS.includes(v as View) ? (v as View) : null);
+/** Phones have no Home button (Kyle 2026-12-11): Home is the PC landing page, reached from the logo. */
+const isPhone = () => matchMedia('(max-width: 699px)').matches;
+type Bus = 'master' | 'music' | 'ambient';
 
 interface Saved {
   v: 1;
@@ -40,6 +45,8 @@ interface Saved {
   genre?: string;
   layers: ({ id: string; gain: number; muted: boolean } | null)[];
   vol: { master: number; music: number; ambient: number };
+  /** Muted from the Mixer (tap a name). Volume is kept so unmuting restores it. */
+  busMuted?: Partial<Record<Bus, boolean>>;
   /** Always 'plus' for now: there are no plans until accounts and payments exist. */
   tier: 'free' | 'plus';
   /** A shape drawn on the Starmap: only the stars inside it play. Cleared by any other Discover choice. */
@@ -82,7 +89,7 @@ function loadSaved(): Saved {
     // Discover uses one option at a time: keep only the first filter from older saves.
     const first = FACETS.find((k) => out.filters[k]);
     for (const k of FACETS) if (k !== first) out.filters[k] = '';
-    if (!VIEWS.includes(out.view)) out.view = 'home';
+    out.view = toView(out.view) ?? 'home';
     if (!out.tab || out.tab === ('favorites' as string)) out.tab = first && first !== 'favorites' ? first : 'stations';
     // Kyle 2026-12-11: no Free/Plus picker. Everything is open until accounts and payments exist.
     out.tier = 'plus';
@@ -100,6 +107,8 @@ const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;').repl
 
 async function main() {
   const saved = loadSaved();
+  /** A bus volume as heard: zero while muted from the Mixer. */
+  const busVol = (k: Bus) => (saved.busMuted?.[k] ? 0 : saved.vol[k]);
   const save = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(saved));
@@ -334,9 +343,9 @@ async function main() {
     engine.nextProvider = () => (retry.blocked() ? null : saved.repeat && !engine!.skipping && engine!.current ? engine!.current : pickNext());
     engine.setTier(saved.tier);
     engine.setMode(saved.mode);
-    engine.setMaster(saved.vol.master);
-    engine.setMusicVolume(saved.vol.music);
-    engine.setAmbientVolume(saved.vol.ambient);
+    engine.setMaster(busVol('master'));
+    engine.setMusicVolume(busVol('music'));
+    engine.setAmbientVolume(busVol('ambient'));
     engine.setLowBandwidth?.(net.low);
     (window as any).__ariosifi.engine = engine;
     return engine;
@@ -355,7 +364,7 @@ async function main() {
   /** Start or resume. With `first`, switch to that track right away (a confirmed Discover choice). */
   const startListening = async (first?: Track) => {
     const e = await ensureEngine();
-    await e.resume(saved.vol.master);
+    await e.resume(busVol('master'));
     if (wantsAmbient()) await applyLayers();
     if (wantsMusic() && first) await e.transitionTo(first, e.current ? SKIP_FADE_SEC : undefined);
     else if (wantsMusic() && !e.current) {
@@ -557,7 +566,7 @@ async function main() {
     renderDiscover();
   });
   const openFlow = () => {
-    showView('discover');
+    showView('music');
     document.querySelector<HTMLButtonElement>('.dc-tabs [data-tab="flow"]')?.click();
     document.querySelector<HTMLElement>('#flowmap .fm-plot')?.focus({ preventScroll: true });
   };
@@ -663,7 +672,10 @@ async function main() {
     if (v === 'scenes') paintThumbs();
   };
   for (const b of document.querySelectorAll<HTMLButtonElement>('.views [data-view]')) b.addEventListener('click', () => showView(b.dataset.view as View));
-  $('#go-discover').addEventListener('click', () => showView('discover'));
+  $('#go-discover').addEventListener('click', () => showView('music'));
+  $('#go-ambiance').addEventListener('click', () => showView('ambiance'));
+  $('#go-home').addEventListener('click', () => showView('home'));
+  $('#mix-add').addEventListener('click', () => showView('ambiance'));
   $('#go-scenes').addEventListener('click', () => showView('scenes'));
 
   // ---- Discover: one option at a time ----
@@ -876,8 +888,9 @@ async function main() {
     else status(activeFilterText() ? `Playing ${activeFilterText()}.` : 'All music.', 'info');
   };
   const params = new URLSearchParams(location.search);
-  const qv = params.get('view') as View | null;
-  if (qv && VIEWS.includes(qv)) saved.view = qv;
+  const qv = toView(params.get('view'));
+  if (qv) saved.view = qv;
+  else if (saved.view === 'home' && isPhone()) saved.view = 'music';
   const qs = params.get('station');
   if (qs && catalog.stations.some((s) => s.id === qs)) {
     for (const f of FACETS) saved.filters[f] = f === 'stations' ? qs : '';
@@ -885,59 +898,138 @@ async function main() {
     saved.tab = 'stations';
   }
 
-  // ---- quick mixer ----
-  const bindVol = (sel: string, key: keyof Saved['vol'], fn: (e: PlaybackEngine, v: number) => void) => {
-    const s = $<HTMLInputElement>(sel);
-    s.value = String(saved.vol[key]);
-    s.addEventListener('input', () => {
-      saved.vol[key] = +s.value;
-      save();
-      if (engine && !engine.paused) fn(engine, +s.value);
-    });
+  // ---- Mixer: one row per sound (All, Music, Ambiance, then each background sound), Perchy-style ----
+  const setBus = (k: Bus, v: number) => {
+    if (!engine) return;
+    if (k === 'master') engine.setMaster(v);
+    else if (k === 'music') engine.setMusicVolume(v);
+    else engine.setAmbientVolume(v);
   };
-  bindVol('#vol-master', 'master', (e, v) => e.setMaster(v));
-  bindVol('#vol-music', 'music', (e, v) => e.setMusicVolume(v));
-  bindVol('#vol-ambient', 'ambient', (e, v) => e.setAmbientVolume(v));
+  for (const row of document.querySelectorAll<HTMLElement>('#mix-rows [data-bus]')) {
+    const k = row.dataset.bus as Bus;
+    const pill = row.querySelector<HTMLButtonElement>('.mix-pill')!;
+    const s = row.querySelector<HTMLInputElement>('input')!;
+    s.value = String(saved.vol[k]);
+    const paint = () => {
+      const m = !!saved.busMuted?.[k];
+      pill.setAttribute('aria-pressed', String(!m));
+      row.classList.toggle('muted', m);
+    };
+    paint();
+    s.addEventListener('input', () => {
+      saved.vol[k] = +s.value;
+      if (saved.busMuted?.[k]) {
+        saved.busMuted[k] = false; // moving a muted slider brings it back
+        paint();
+      }
+      save();
+      if (engine && !engine.paused) setBus(k, busVol(k));
+    });
+    pill.addEventListener('click', () => {
+      saved.busMuted = { ...saved.busMuted, [k]: !saved.busMuted?.[k] };
+      save();
+      paint();
+      if (engine && !engine.paused) setBus(k, busVol(k));
+    });
+  }
 
-  // ---- layer slots ----
+  const paintFill = (r: HTMLInputElement) => r.style.setProperty('--fill', `${+r.value * 100}%`);
+  $('#mix-rows').addEventListener('input', (ev) => {
+    if ((ev.target as HTMLElement).matches('input[type=range]')) paintFill(ev.target as HTMLInputElement);
+  });
+  const paintFills = () => document.querySelectorAll<HTMLInputElement>('#mix-rows input[type=range]').forEach(paintFill);
+
+  // ---- Ambiance: tap sounds to layer them (up to 4); the Mixer gets a row for each ----
+  const AMB_ICONS: [RegExp, string][] = [
+    [/rain/, '🌧️'], [/fan/, '🌀'], [/ocean|wave/, '🌊'], [/fire|hearth/, '🔥'], [/desert/, '🏜️'], [/wind|breeze/, '🍃'],
+    [/stream|river|brook/, '💧'], [/room/, '🛋️'], [/noise-brown/, '🟤'], [/noise-pink/, '🌸'], [/noise/, '〰️'], [/bird/, '🐦'], [/thunder|storm/, '⛈️'],
+  ];
+  const ambIcon = (id: string) => AMB_ICONS.find(([r]) => r.test(id))?.[1] ?? '🔉';
+  const ambGrid = $('#amb-grid');
+  const slotOf = (id: string) => saved.layers.findIndex((l) => l?.id === id);
+  const setSound = async (id: string, on: boolean) => {
+    let i = slotOf(id);
+    if (on) {
+      if (i >= 0) return;
+      i = saved.layers.findIndex((l) => !l);
+      if (i < 0 || i >= MAX_LAYERS) {
+        status(`Up to ${MAX_LAYERS} sounds at once. Turn one off first.`, 'warn');
+        return;
+      }
+      const prevGain = saved.layers.find((l) => l)?.gain;
+      saved.layers[i] = { id, gain: prevGain ?? 0.55, muted: false };
+      // Picking a sound means you want to hear sounds: leave "Music only".
+      if (saved.mode === 'music') {
+        saved.mode = 'fusion';
+        for (const r of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) r.checked = r.value === saved.mode;
+        engine?.setMode(saved.mode);
+      }
+    } else {
+      if (i < 0) return;
+      saved.layers[i] = null;
+    }
+    save();
+    renderLayers();
+    renderContinue();
+    if (!engine || engine.paused) {
+      if (on) await startListening(); // the tap is the gesture that starts audio
+      return;
+    }
+    const a = catalog.ambient.find((x) => x.id === id);
+    if (on && a) await engine.setLayer(i, a, saved.layers[i]!.gain);
+    else if (!on) engine.clearLayer(i);
+  };
+  const renderAmbiance = () => {
+    const n = saved.layers.filter(Boolean).length;
+    ambGrid.innerHTML = catalog.ambient
+      .map((a) => {
+        const on = slotOf(a.id) >= 0;
+        return `<button class="amb-tile${on ? ' on' : ''}" data-id="${esc(a.id)}" aria-pressed="${on}"><span class="amb-ic" aria-hidden="true">${ambIcon(a.id)}</span><span>${esc(a.title)}</span></button>`;
+      })
+      .join('');
+    $('#amb-note').textContent = n ? `${n} of ${MAX_LAYERS} playing. Set each sound's level in the Mixer.` : 'No background sounds. Music plays on its own.';
+  };
+  ambGrid.addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('.amb-tile');
+    if (b) void setSound(b.dataset.id!, b.getAttribute('aria-pressed') !== 'true');
+  });
+
   const layersEl = $('#layers');
   const renderLayers = () => {
-    const cap = saved.tier === 'plus' ? 4 : 1;
+    renderAmbiance();
     layersEl.innerHTML = '';
     for (let i = 0; i < MAX_LAYERS; i++) {
       const s = saved.layers[i];
-      const locked = i >= cap;
+      if (!s) continue;
+      const a = catalog.ambient.find((x) => x.id === s.id);
       const row = document.createElement('div');
-      row.className = 'layer' + (locked ? ' locked' : '');
-      row.innerHTML = `
-        <label>Layer ${i + 1}${locked ? ' <span class="badge">Plus</span>' : ''}
-          <select ${locked ? 'disabled' : ''}><option value="">None</option>${catalog.ambient
-            .map((a) => `<option value="${a.id}" ${s?.id === a.id ? 'selected' : ''}>${a.title}</option>`)
-            .join('')}</select></label>
-        <label class="vol">Volume <input type="range" min="0" max="1" step="0.01" value="${s?.gain ?? 0.5}" ${locked ? 'disabled' : ''}></label>
-        <label class="mute"><input type="checkbox" ${s?.muted ? 'checked' : ''} ${locked ? 'disabled' : ''}> Mute</label>`;
-      const [sel, vol, mute] = row.querySelectorAll('select, input') as unknown as [HTMLSelectElement, HTMLInputElement, HTMLInputElement];
-      sel.addEventListener('change', async () => {
-        const a = catalog.ambient.find((x) => x.id === sel.value);
-        saved.layers[i] = a ? { id: a.id, gain: +vol.value, muted: mute.checked } : null;
-        save();
-        renderContinue();
-        if (!engine || engine.paused) return;
-        if (a) await engine.setLayer(i, a, +vol.value);
-        else engine.clearLayer(i);
-      });
+      row.className = 'mix-row sub' + (s.muted ? ' muted' : '');
+      row.innerHTML = `<button class="mix-pill" aria-pressed="${!s.muted}"><span aria-hidden="true">${ambIcon(s.id)}</span><span class="nm">${esc(a?.title ?? s.id)}</span></button><input type="range" min="0" max="1" step="0.01" value="${s.gain}" aria-label="${esc(a?.title ?? s.id)} volume"><button class="mix-x" aria-label="Turn off ${esc(a?.title ?? s.id)}">×</button>`;
+      const [pill, x] = row.querySelectorAll('button') as unknown as HTMLButtonElement[];
+      const vol = row.querySelector<HTMLInputElement>('input')!;
       vol.addEventListener('input', () => {
-        if (saved.layers[i]) saved.layers[i]!.gain = +vol.value;
+        s.gain = +vol.value;
+        if (s.muted) {
+          s.muted = false;
+          engine?.setLayerMute(i, false);
+          row.classList.remove('muted');
+          pill.setAttribute('aria-pressed', 'true');
+        }
         save();
         engine?.setLayerGain(i, +vol.value);
       });
-      mute.addEventListener('change', () => {
-        if (saved.layers[i]) saved.layers[i]!.muted = mute.checked;
+      pill.addEventListener('click', () => {
+        s.muted = !s.muted;
         save();
-        engine?.setLayerMute(i, mute.checked);
+        row.classList.toggle('muted', s.muted);
+        pill.setAttribute('aria-pressed', String(!s.muted));
+        engine?.setLayerMute(i, s.muted);
+        renderContinue();
       });
+      x.addEventListener('click', () => void setSound(s.id, false));
       layersEl.append(row);
     }
+    paintFills();
   };
 
   // ---- Home: Continue Listening, station cards, favorites ----
@@ -1380,7 +1472,13 @@ async function main() {
       map.setValue(saved.target);
       renderHomeFlow();
       saved.vol.music = p.music.volume;
+      if (saved.busMuted?.music) {
+        saved.busMuted.music = false;
+        $('#mix-rows [data-bus=music]').classList.remove('muted');
+        $('#mix-rows [data-bus=music] .mix-pill').setAttribute('aria-pressed', 'true');
+      }
       $<HTMLInputElement>('#vol-music').value = String(p.music.volume);
+      paintFills();
       engine?.setMusicVolume(p.music.volume);
       if (p.music.station) await switchNow('stations', p.music.station);
       else await startListening();

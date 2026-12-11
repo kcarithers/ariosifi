@@ -21,7 +21,7 @@ input[type=range] { accent-color: var(--accent); min-height: 30px; }
 
 /* ---- top: wordmark ---- */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.brand { display: flex; align-items: center; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; background: transparent; border: 0; padding: 0; text-align: left; color: inherit; }
 .logo { width: 38px; height: 38px; border-radius: 11px; background: var(--raised); display: grid; place-items: center; }
 .logo svg { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 h1 .dot { color: var(--accent); }
@@ -176,15 +176,30 @@ button.link { background: transparent; border: 0; padding: 0; color: var(--ink);
 .fm-coverage { min-height: 1.2em; color: var(--act); }
 
 /* ---- Mixer ---- */
-.quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
-.quick label { font-weight: 600; } .quick input { width: 100%; }
-.layer { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
-.layer.locked { opacity: .55; } .layer input[type=range] { width: 100%; }
-#layers { margin-top: 14px; }
+.mix-rows { display: grid; gap: 10px; }
+.mix-sub { display: grid; gap: 10px; }
+.mix-sub:empty { display: none; }
+.mix-row { display: grid; grid-template-columns: minmax(120px, 42%) 1fr; align-items: center; gap: 14px; background: var(--panel); border-radius: 999px; padding: 0 16px 0 0; }
+.mix-row.sub { grid-template-columns: minmax(120px, 46%) 1fr 40px; margin-left: 12px; gap: 10px; }
+.mix-row.sub .mix-pill { font-size: .9rem; }
+.mix-pill .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mix-pill { display: flex; align-items: center; gap: 8px; min-height: 52px; border: 0; border-radius: 999px; background: var(--act); color: #1d1608; font-weight: 700; font-size: 1rem; padding: 0 16px; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mix-row.muted .mix-pill { background: var(--raised); color: var(--dim); text-decoration: line-through; }
+.mix-row input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 10px; min-height: 0; border-radius: 999px; background: linear-gradient(to right, var(--act) var(--fill, 50%), var(--line) var(--fill, 50%)); accent-color: var(--act); }
+.mix-row input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 999px; }
+.mix-row input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -8px; border-radius: 50%; background: var(--act); border: 0; }
+.mix-row input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--act); border: 0; }
+.mix-row input[type=range]::-moz-range-progress { background: var(--act); height: 10px; border-radius: 999px; }
+.mix-row.muted input[type=range] { opacity: .45; }
+.mix-x { min-height: 40px; width: 40px; padding: 0; border-radius: 50%; color: var(--dim); background: transparent; font-size: 1.3rem; }
+.amb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+.amb-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 92px; padding: 14px; border-radius: 16px; text-align: left; font-weight: 600; }
+.amb-tile .amb-ic { font-size: 1.6rem; line-height: 1; }
+.amb-tile.on { background: var(--act); border-color: var(--act); color: #1d1608; }
 .badge { font-size: .7em; background: #4a3f24; color: var(--act); padding: 2px 7px; border-radius: 6px; }
 details { margin-top: 18px; color: var(--dim); } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 pre { font-size: .75rem; white-space: pre-wrap; color: var(--dim); }
-@media (max-width: 600px) { .fm-sliders, .quick { grid-template-columns: 1fr; } .layer { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .fm-sliders { grid-template-columns: 1fr; } }
 
 /* ---- Scenes ---- */
 .scene-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; color: var(--dim); }
