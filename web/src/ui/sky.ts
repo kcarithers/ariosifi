@@ -143,7 +143,8 @@ export class StarSky {
   private resize() {
     const r = this.canvas.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    // Past 2x the dots look the same and every frame costs more to fill.
+    const dpr = Math.min(this.opts.small ? 1.5 : 2, window.devicePixelRatio || 1);
     this.w = r.width;
     this.h = r.height;
     this.canvas.width = Math.round(r.width * dpr);
@@ -156,7 +157,9 @@ export class StarSky {
     cancelAnimationFrame(this.raf);
     if (!this.visible || this.reduced || !this.canvas.isConnected) return;
     this.raf = requestAnimationFrame((t) => {
-      if (t - this.last > 30) {
+      // ~24 fps while music plays, ~8 fps for the idle breath: smooth enough, and it leaves the phone's
+      // main thread free for the audio.
+      if (t - this.last > (this.pulse.playing ? 40 : 120)) {
         this.last = t;
         this.draw(t);
       }
@@ -215,16 +218,21 @@ export class StarSky {
       this.sweepPrev = ang;
       const passed = (a: number) => (prev <= ang ? a > prev && a <= ang : a > prev || a <= ang);
       const tail = 0.9;
-      for (let i = 0; i < 18; i++) {
-        const a0 = ang - (tail * (i + 1)) / 18;
-        const a1 = ang - (tail * i) / 18;
-        g.fillStyle = `rgba(150, 220, 200, ${(playing ? 0.14 : 0.07) * (1 - i / 18)})`;
-        g.beginPath();
-        g.moveTo(cx, cy);
-        g.arc(cx, cy, reach, a0, a1);
-        g.closePath();
-        g.fill();
-      }
+      // The fading tail is one conic-gradient wedge (it was 18 separate full-size fills per frame).
+      const peak = playing ? 0.14 : 0.07;
+      if (typeof g.createConicGradient === 'function') {
+        const grad = g.createConicGradient(ang - tail, cx, cy);
+        const end = tail / 6.2832;
+        grad.addColorStop(0, 'rgba(150, 220, 200, 0)');
+        grad.addColorStop(end, `rgba(150, 220, 200, ${peak})`);
+        grad.addColorStop(Math.min(1, end + 0.0001), 'rgba(150, 220, 200, 0)');
+        g.fillStyle = grad;
+      } else g.fillStyle = `rgba(150, 220, 200, ${peak / 2})`;
+      g.beginPath();
+      g.moveTo(cx, cy);
+      g.arc(cx, cy, reach, ang - tail, ang);
+      g.closePath();
+      g.fill();
       g.strokeStyle = `rgba(170, 240, 215, ${playing ? 0.75 : 0.35})`;
       g.lineWidth = 1.2;
       g.beginPath();
@@ -297,47 +305,87 @@ export class StarSky {
     }
 
     // --- the dots ---
+    // Batched: one path per station color for the resting dots, one for all electrons, and only the dots
+    // the beat is lighting are drawn one by one. Hundreds of separate fills per frame kept phones' main
+    // thread busy enough to starve the audio element (heard as skipping).
     const spin = (6.2832 * (playing ? bpm : 30)) / 60 / 2; // electrons: half a turn per beat
+    const R = base * 3.3;
+    const orbitsOn = atoms && !small;
+    const groups = new Map<string, { bright: Path2D; dim: Path2D; orbit: Path2D }>();
+    const groupOf = (c: string) => {
+      let gr = groups.get(c);
+      if (!gr) groups.set(c, (gr = { bright: new Path2D(), dim: new Path2D(), orbit: new Path2D() }));
+      return gr;
+    };
+    const electrons = new Path2D();
+    const hot: number[] = [];
+    const rest = base * (atoms ? 0.85 : 1);
     for (let i = 0; i < n; i++) {
       const d = this.dots[i];
-      const b = boost[i];
-      let a = 0.72 + 0.28 * b;
-      let r = base * (1 + 0.55 * b) * (atoms ? 0.85 : 1);
-      if (lit[i] === true) r *= 1.15;
+      const gr = groupOf(d.color);
+      const x = px[i];
+      const y = py[i];
+      if (boost[i] > 0.04 && lit[i] !== false) hot.push(i);
       else if (lit[i] === false) {
-        a *= 0.25;
-        r *= 0.85;
+        const r = rest * 0.85;
+        gr.dim.moveTo(x + r, y);
+        gr.dim.arc(x, y, r, 0, 6.2832);
+      } else {
+        const r = lit[i] === true ? rest * 1.15 : rest;
+        gr.bright.moveTo(x + r, y);
+        gr.bright.arc(x, y, r, 0, 6.2832);
       }
-      g.globalAlpha = a;
-      g.fillStyle = d.color;
-      g.beginPath();
-      g.arc(px[i], py[i], r, 0, 6.2832);
-      g.fill();
-      if (atoms && !small && lit[i] !== false) {
-        // two electrons on a tilted orbit; the orbit line shows while the beat passes
-        const R = base * 3.3;
+      if (orbitsOn && lit[i] !== false) {
         const tilt = d.ph;
         const ct = Math.cos(tilt);
         const st = Math.sin(tilt);
-        {
-          g.globalAlpha = 0.16 + b * 0.55;
-          g.strokeStyle = d.color;
-          g.lineWidth = 0.8;
-          g.beginPath();
-          g.ellipse(px[i], py[i], R, R * 0.38, tilt, 0, 6.2832);
-          g.stroke();
-        }
-        g.globalAlpha = 0.55 + 0.45 * b;
-        g.fillStyle = '#ffffff';
+        gr.orbit.moveTo(x + R * ct, y + R * st);
+        gr.orbit.ellipse(x, y, R, R * 0.38, tilt, 0, 6.2832);
+        const er = 1.25 + 0.6 * boost[i];
         for (const off of [0, Math.PI]) {
           const ang = (motion ? sec * spin : 0) + d.ph * 2 + off;
           const ex = Math.cos(ang) * R;
           const ey = Math.sin(ang) * R * 0.38;
-          g.beginPath();
-          g.arc(px[i] + ex * ct - ey * st, py[i] + ex * st + ey * ct, 1.25 + 0.6 * b, 0, 6.2832);
-          g.fill();
+          const qx = x + ex * ct - ey * st;
+          const qy = y + ex * st + ey * ct;
+          electrons.moveTo(qx + er, qy);
+          electrons.arc(qx, qy, er, 0, 6.2832);
         }
-      } else if (!atoms && b > 0.35 && lit[i] !== false) {
+      }
+    }
+    if (orbitsOn) {
+      g.globalAlpha = 0.16;
+      g.lineWidth = 0.8;
+      for (const [c, gr] of groups) {
+        g.strokeStyle = c;
+        g.stroke(gr.orbit);
+      }
+    }
+    for (const [c, gr] of groups) {
+      g.fillStyle = c;
+      g.globalAlpha = 0.72 * 0.25;
+      g.fill(gr.dim);
+      g.globalAlpha = 0.72;
+      g.fill(gr.bright);
+    }
+    for (const i of hot) {
+      const d = this.dots[i];
+      const b = boost[i];
+      let r = rest * (1 + 0.55 * b);
+      if (lit[i] === true) r *= 1.15;
+      g.globalAlpha = 0.72 + 0.28 * b;
+      g.fillStyle = d.color;
+      g.beginPath();
+      g.arc(px[i], py[i], r, 0, 6.2832);
+      g.fill();
+      if (orbitsOn && b > 0.1) {
+        g.globalAlpha = b * 0.55;
+        g.strokeStyle = d.color;
+        g.lineWidth = 0.8;
+        g.beginPath();
+        g.ellipse(px[i], py[i], R, R * 0.38, d.ph, 0, 6.2832);
+        g.stroke();
+      } else if (!atoms && b > 0.35) {
         g.globalAlpha = (b - 0.35) * 0.9;
         g.strokeStyle = d.color;
         g.lineWidth = 1;
@@ -345,6 +393,11 @@ export class StarSky {
         g.arc(px[i], py[i], r + 3, 0, 6.2832);
         g.stroke();
       }
+    }
+    if (orbitsOn) {
+      g.globalAlpha = playing ? 0.7 : 0.55;
+      g.fillStyle = '#ffffff';
+      g.fill(electrons);
     }
     g.globalAlpha = 1;
   }
