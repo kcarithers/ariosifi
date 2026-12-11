@@ -176,6 +176,27 @@ export const restoreTitles = (catalog, ids) =>
     return true;
   });
 
+/** Move tracks to another station: { id: stationId }. The first station is kept in provenance.originalStation. */
+export const moveStation = (catalog, stationById) =>
+  edit(catalog, Object.keys(stationById), (t) => {
+    const to = String(stationById[t.id]);
+    if (!to || t.station === to) return false;
+    t.provenance = { ...(t.provenance ?? {}) };
+    if (t.provenance.originalStation === undefined) t.provenance.originalStation = t.station;
+    t.station = to;
+    if (t.provenance.originalStation === to) delete t.provenance.originalStation;
+    return true;
+  });
+
+export const restoreStations = (catalog, ids) =>
+  edit(catalog, ids, (t) => {
+    const orig = t.provenance?.originalStation;
+    if (orig === undefined) return false;
+    t.station = orig;
+    delete t.provenance.originalStation;
+    return true;
+  });
+
 export const LEVELS = ['low', 'mid', 'high'];
 export const level = (v) => (v < 1 / 3 ? 'low' : v < 2 / 3 ? 'mid' : 'high');
 

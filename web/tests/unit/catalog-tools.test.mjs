@@ -80,3 +80,17 @@ describe('rename', () => {
     expect(r.warnings.map((w) => `${w.id}:${w.field}`)).toContain('b:title');
   });
 });
+
+describe('moveStation', () => {
+  it('moves, remembers the first station, and restores it', async () => {
+    const { moveStation, restoreStations } = await import('../../scripts/lib/catalog-tools.mjs');
+    const c = cat([tr('a', { provenance: {} })]);
+    expect(moveStation(c, { a: 's2' }).changed).toEqual(['a']);
+    moveStation(c, { a: 's3' });
+    expect(c.tracks[0].station).toBe('s3');
+    expect(c.tracks[0].provenance.originalStation).toBe('s1');
+    expect(restoreStations(c, ['a']).changed).toEqual(['a']);
+    expect(c.tracks[0].station).toBe('s1');
+    expect(c.tracks[0].provenance.originalStation).toBeUndefined();
+  });
+});
