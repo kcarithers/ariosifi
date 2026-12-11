@@ -549,8 +549,12 @@ async function main() {
     const playing = !!cur && !!engine && !engine.paused;
     const at = cur ? { attention: cur.attention, energy: cur.energy } : null;
     const next = withNext && cur && !saved.region && !saved.repeat ? upcomingList(3).map((t) => ({ attention: t.attention, energy: t.energy })) : null;
+    const heard = cur ? history.slice(0, history[history.length - 1]?.id === cur.id ? -1 : undefined).map((t) => ({ attention: t.attention, energy: t.energy })) : [];
+    const pos = cur && engine ? engine.position() : null;
     for (const sky of [map.sky, homeSky, facetField.sky]) {
       sky.setPulse(at, cur?.bpm ?? null, playing);
+      sky.setTrail(heard);
+      sky.setProgress(pos && pos.duration ? pos.time / pos.duration : 0);
       sky.setTarget(saved.target);
       if (next || withNext) sky.setNext(next ?? []);
     }
@@ -576,7 +580,7 @@ async function main() {
   const renderMapPoints = () => {
     const st = saved.filters.stations;
     const all = st ? eligible(catalog.tracks, { entitledTiers: entitled() }) : eligible(catalog.tracks, { entitledTiers: entitled(), filters: baseFilters() });
-    const pts = all.map((t) => ({ attention: t.attention, energy: t.energy, hi: !!st && t.station === st, color: stationColor(t.station) }));
+    const pts = all.map((t) => ({ attention: t.attention, energy: t.energy, hi: !!st && t.station === st, color: stationColor(t.station), id: t.id, fav: favs.has('tracks', t.id) }));
     map.setPoints(pts);
     homeSky.setPoints(pts);
     const area = st ? { name: stationName(st), points: hullOf(pts.filter((p) => p.hi), 0.025), color: stationColor(st) } : null;
@@ -1199,6 +1203,7 @@ async function main() {
   $('#nope-track').addEventListener('click', nopeTrack);
   favs.onChange(() => {
     setBlocked(favs.data.blocked);
+    renderMapPoints();
     engine?.setUpcoming?.(upcomingList(5));
     if (saved.tab !== 'flow') renderDiscover();
     renderFavButton();
