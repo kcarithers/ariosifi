@@ -1,5 +1,5 @@
 import './style.css';
-import { MAX_LAYERS, type Mode, type PlaybackEngine } from './audio/contract';
+import { MAX_LAYERS, SKIP_FADE_SEC, type Mode, type PlaybackEngine } from './audio/contract';
 import { createEngine } from './audio/create';
 import { facet, loadCatalog, type Catalog, type Environment, type Preset, type Track } from './catalog';
 import { LatestCommit } from './flow/latest';
@@ -297,7 +297,7 @@ async function main() {
     const e = engine;
     if (!e) return;
     const t = pickNext();
-    if (t) await e.transitionTo(t, e.current ? 2.5 : undefined);
+    if (t) await e.transitionTo(t, e.current ? SKIP_FADE_SEC : undefined);
   };
 
   const ensureEngine = async () => {
@@ -357,7 +357,7 @@ async function main() {
     const e = await ensureEngine();
     await e.resume(saved.vol.master);
     if (wantsAmbient()) await applyLayers();
-    if (wantsMusic() && first) await e.transitionTo(first, e.current ? 1.5 : undefined);
+    if (wantsMusic() && first) await e.transitionTo(first, e.current ? SKIP_FADE_SEC : undefined);
     else if (wantsMusic() && !e.current) {
       const t = resumeTrack() ?? pickNext();
       if (t) await e.transitionTo(t);
@@ -383,7 +383,7 @@ async function main() {
     history.pop();
     const prev = history[history.length - 1];
     goingBack = true;
-    const r = await e.transitionTo(prev, 2.5);
+    const r = await e.transitionTo(prev, SKIP_FADE_SEC);
     if (r === 'failed') goingBack = false;
   };
 

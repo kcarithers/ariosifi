@@ -99,7 +99,7 @@ public final class AudioEngine {
     private volatile boolean transitioning = false;
     private Track queuedTrack; private double queuedFade;
     private int transitions = 0, failedLoads = 0;
-    public double crossfadeSec = 6, skipFadeSec = 2.5;
+    public double crossfadeSec = 1.5, skipFadeSec = 0.8;
     private final List<Track> upcoming = new ArrayList<>();
     private Listener listener;
 
@@ -322,7 +322,7 @@ public final class AudioEngine {
             if (in.src != null) in.src.close();
             in.src = src; in.track = t;
             hasOut = out.src != null;
-            f = hasOut ? fade : Math.min(fade, 1.5);
+            f = hasOut ? fade : Math.min(fade, 1.0);
             in.gain.go(0, 0.001);
             in.gain.go(1, f, 1);
             if (hasOut) out.gain.go(0, f, 2);
