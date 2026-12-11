@@ -62,3 +62,35 @@ describe('coverage', () => {
     expect(md).toContain('High energy / low attention');
   });
 });
+
+describe('rename', () => {
+  it('renames, keeps the original title once, and restores it', async () => {
+    const { rename, restoreTitles } = await import('../../scripts/lib/catalog-tools.mjs');
+    const c = cat([tr('a', { title: 'The Drafting Table', provenance: { source: 'gemini-carbon' } }), tr('b')]);
+    expect(rename(c, { a: 'Signal Lock', zz: 'Nope' })).toEqual({ changed: ['a'], missing: ['zz'] });
+    rename(c, { a: 'Grid Runner' });
+    expect(c.tracks[0].title).toBe('Grid Runner');
+    expect(c.tracks[0].provenance.geminiTitle).toBe('The Drafting Table');
+    expect(restoreTitles(c, ['a', 'b']).changed).toEqual(['a']);
+    expect(c.tracks[0].title).toBe('The Drafting Table');
+    expect(c.tracks[0].provenance.geminiTitle).toBeUndefined();
+  });
+  it('warns about repeated titles', () => {
+    const r = validateCatalog(cat([tr('a', { title: 'Same' }), tr('b', { title: 'same ' })]), {});
+    expect(r.warnings.map((w) => `${w.id}:${w.field}`)).toContain('b:title');
+  });
+});
+
+describe('moveStation', () => {
+  it('moves, remembers the first station, and restores it', async () => {
+    const { moveStation, restoreStations } = await import('../../scripts/lib/catalog-tools.mjs');
+    const c = cat([tr('a', { provenance: {} })]);
+    expect(moveStation(c, { a: 's2' }).changed).toEqual(['a']);
+    moveStation(c, { a: 's3' });
+    expect(c.tracks[0].station).toBe('s3');
+    expect(c.tracks[0].provenance.originalStation).toBe('s1');
+    expect(restoreStations(c, ['a']).changed).toEqual(['a']);
+    expect(c.tracks[0].station).toBe('s1');
+    expect(c.tracks[0].provenance.originalStation).toBeUndefined();
+  });
+});

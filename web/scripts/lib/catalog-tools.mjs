@@ -23,6 +23,7 @@ export function validateCatalog(catalog, { stations = [], environments = [], pre
   const envIds = new Set(environments.map((e) => e.id));
 
   const seen = new Map();
+  const titles = new Map();
   const urls = new Map();
   const hashes = new Map();
   for (const t of tracks) {
@@ -31,6 +32,11 @@ export function validateCatalog(catalog, { stations = [], environments = [], pre
     else if (seen.has(t.id)) err(id, 'id', 'duplicate id');
     seen.set(t.id, true);
     if (!t.title?.trim()) err(id, 'title', 'missing title');
+    else {
+      const k = t.title.trim().toLowerCase();
+      if (titles.has(k)) warn(id, 'title', `same title as ${titles.get(k)}`);
+      else titles.set(k, id);
+    }
     if (!t.url) err(id, 'url', 'missing media url');
     else if (urls.has(t.url)) err(id, 'url', `same media file as ${urls.get(t.url)}`);
     else urls.set(t.url, id);
@@ -143,6 +149,51 @@ export const republish = (catalog, ids) =>
   edit(catalog, ids, (t) => {
     if (t.published !== false) return false;
     delete t.published;
+    return true;
+  });
+
+/**
+ * Rename tracks: { id: newTitle }. The first original title is kept in provenance.geminiTitle so
+ * restoreTitles can undo it. IDs, URLs, favorites and history are untouched.
+ */
+export function rename(catalog, titlesById) {
+  return edit(catalog, Object.keys(titlesById), (t) => {
+    const title = String(titlesById[t.id]).trim();
+    if (!title || t.title === title) return false;
+    t.provenance = { ...(t.provenance ?? {}) };
+    if (t.provenance.geminiTitle === undefined) t.provenance.geminiTitle = t.title;
+    t.title = title;
+    return true;
+  });
+}
+
+export const restoreTitles = (catalog, ids) =>
+  edit(catalog, ids, (t) => {
+    const orig = t.provenance?.geminiTitle;
+    if (orig === undefined) return false;
+    t.title = orig;
+    delete t.provenance.geminiTitle;
+    return true;
+  });
+
+/** Move tracks to another station: { id: stationId }. The first station is kept in provenance.originalStation. */
+export const moveStation = (catalog, stationById) =>
+  edit(catalog, Object.keys(stationById), (t) => {
+    const to = String(stationById[t.id]);
+    if (!to || t.station === to) return false;
+    t.provenance = { ...(t.provenance ?? {}) };
+    if (t.provenance.originalStation === undefined) t.provenance.originalStation = t.station;
+    t.station = to;
+    if (t.provenance.originalStation === to) delete t.provenance.originalStation;
+    return true;
+  });
+
+export const restoreStations = (catalog, ids) =>
+  edit(catalog, ids, (t) => {
+    const orig = t.provenance?.originalStation;
+    if (orig === undefined) return false;
+    t.station = orig;
+    delete t.provenance.originalStation;
     return true;
   });
 
