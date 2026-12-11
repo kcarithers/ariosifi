@@ -6,6 +6,7 @@ import { LatestCommit } from './flow/latest';
 import { distance, eligible, ENERGY_BANDS, energyBand, hullOf, isPlayable, matchesFilters, nearCount, rank, regionCenter, setBlocked, type HardFilters, type MapPoint } from './flow/map';
 import { FlowMap, MAP_NAME, shapeIcon, type Region } from './ui/flowmap';
 import { StarSky } from './ui/sky';
+import { FacetField } from './ui/facetfield';
 import { savedLook } from './ui/flowmap';
 import { cleanPoints, Constellations } from './state/constellations';
 import { useNativeEngineIfAvailable } from './audio/native';
@@ -527,7 +528,7 @@ async function main() {
     const playing = !!cur && !!engine && !engine.paused;
     const at = cur ? { attention: cur.attention, energy: cur.energy } : null;
     const next = withNext && cur && !saved.region && !saved.repeat ? upcomingList(3).map((t) => ({ attention: t.attention, energy: t.energy })) : null;
-    for (const sky of [map.sky, homeSky]) {
+    for (const sky of [map.sky, homeSky, facetField.sky]) {
       sky.setPulse(at, cur?.bpm ?? null, playing);
       sky.setTarget(saved.target);
       if (next || withNext) sky.setNext(next ?? []);
@@ -675,6 +676,35 @@ async function main() {
     if (n === 0)
       $('#dc-empty-msg').textContent = `No tracks match ${activeFilterText()} yet. Pick another option or show all music.`;
   };
+  // Each Discover tab gets its own live map: tracks colored by that tab's choices.
+  const facetField = new FacetField($('#dc-field'), (v) => {
+    const k = saved.tab;
+    if (k !== 'flow') askSwitch(k, v);
+  });
+  const renderFacetField = (k: Exclude<Tab, 'flow'>) => {
+    const pool = eligible(catalog.tracks, { entitledTiers: entitled() });
+    const points = pool.map((t) => ({ attention: t.attention, energy: t.energy }));
+    const groups = valuesOf(k).map((o) => {
+      const f = filterFor(k, o.v);
+      const members: number[] = [];
+      pool.forEach((t, i) => {
+        if (matchesFilters(t, f)) members.push(i);
+      });
+      return { v: o.v, label: o.l, members, color: k === 'stations' ? stationColor(o.v) : undefined };
+    });
+    facetField.render(points, groups, saved.filters[k]);
+  };
+  const chipValue = (e: Event) => (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-facet]')?.dataset.value ?? null;
+  chipsEl.addEventListener('pointerover', (e) => {
+    const v = chipValue(e);
+    if (v) facetField.setFocus(v);
+  });
+  chipsEl.addEventListener('pointerleave', () => facetField.setFocus(null));
+  chipsEl.addEventListener('focusin', (e) => {
+    const v = chipValue(e);
+    if (v) facetField.setFocus(v);
+  });
+  chipsEl.addEventListener('focusout', () => facetField.setFocus(null));
   const renderDiscover = () => {
     for (const b of document.querySelectorAll<HTMLButtonElement>('.dc-tabs [data-tab]')) {
       const on = b.dataset.tab === saved.tab;
@@ -684,6 +714,7 @@ async function main() {
     const tab = saved.tab;
     mapEl.hidden = tab !== 'flow' && !mapLent;
     chipsEl.hidden = tab === 'flow';
+    $('#dc-field').hidden = tab === 'flow';
     renderEmpty();
     if (tab === 'flow') {
       renderMapPoints();
@@ -691,6 +722,7 @@ async function main() {
       return;
     }
     const cur = saved.filters[tab];
+    renderFacetField(tab);
     chipsEl.innerHTML =
       `<button class="chip${cur ? '' : ' active'}" data-facet="${tab}" data-value="" aria-pressed="${!cur}">Any ${FACET_LABEL[tab]}</button>` +
       valuesOf(tab)
