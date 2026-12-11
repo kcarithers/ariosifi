@@ -94,6 +94,7 @@ test('Free allows one ambient layer; downgrade keeps settings and silences extra
     const sw = (window as any).__ariosifi;
     const e = sw.engine;
     const a = (id: string) => sw.catalog.ambient.find((x: any) => x.id === id);
+    e.setTier('free'); // the app opens everything for now; the engine still enforces plans for later
     const second = await e.setLayer(1, a('amb-fan-box'), 0.5);
     e.setTier('plus');
     const secondPlus = await e.setLayer(1, a('amb-fan-box'), 0.5);
