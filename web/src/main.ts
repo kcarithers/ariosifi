@@ -60,6 +60,8 @@ interface Saved {
   stage: StagePrefs;
   /** Last track heard, so Resume picks up where you left off. */
   lastTrack: string;
+  /** Where in that track you were (seconds), so Resume picks up mid-song. */
+  lastPos?: number;
 }
 
 const KEY = 'ariosifi.session.v1';
@@ -327,6 +329,7 @@ async function main() {
         if (t) {
           if (retry.succeeded()) status('Music is back.', 'info');
           hideRetry();
+          if (saved.lastTrack !== t.id) saved.lastPos = 0;
           saved.lastTrack = t.id;
           save();
         }
@@ -376,8 +379,22 @@ async function main() {
     if (wantsAmbient()) await applyLayers();
     if (wantsMusic() && first) await e.transitionTo(first, e.current ? SKIP_FADE_SEC : undefined);
     else if (wantsMusic() && !e.current) {
-      const t = resumeTrack() ?? pickNext();
+      const r = resumeTrack();
+      const t = r ?? pickNext();
+      const at = r ? saved.lastPos ?? 0 : 0;
       if (t) await e.transitionTo(t);
+      // Pick up where you left off in the song (Kyle 2026-12-11). The element may still be loading, so keep
+      // trying for a few seconds until the jump sticks.
+      if (t && r && at > 3 && at < (t.durationSec || Infinity) - 8 && e.seek) {
+        const until = Date.now() + 4000;
+        const jump = () => {
+          if (e.current?.id !== t.id) return;
+          if (e.position().time >= at - 1) return;
+          e.seek!(at);
+          if (Date.now() < until) setTimeout(jump, 250);
+        };
+        jump();
+      }
     }
     setPlayIcon(true);
     if (!retry.blocked()) status('Playing.', 'info');
@@ -652,7 +669,14 @@ async function main() {
     const dt = (now - lastTick) / 1000;
     lastTick = now;
     const cur = engine?.current;
-    if (cur && engine && !engine.paused) listens.tick(cur.id, dt, now);
+    if (cur && engine && !engine.paused) {
+      listens.tick(cur.id, dt, now);
+      const pos = engine.position().time;
+      if (cur.id === saved.lastTrack && pos > 0 && Math.abs(pos - (saved.lastPos ?? 0)) >= 3) {
+        saved.lastPos = Math.floor(pos); // saved every few seconds of play
+        save();
+      }
+    }
     if (!document.hidden) {
       renderPosition();
       syncField();
@@ -1153,7 +1177,7 @@ async function main() {
     $('#cl-title').textContent = playing ? `Now playing: ${engine!.current!.title}` : selectionText();
     const last = !playing ? resumeTrack() : null;
     $('#cl-sub').textContent = [
-      playing ? selectionText() : last ? `Picks up with "${last.title}"` : '',
+      playing ? selectionText() : last ? `Picks up with "${last.title}"${(saved.lastPos ?? 0) > 3 ? ` at ${fmt(saved.lastPos!)}` : ''}` : '',
       modeName,
       saved.mode !== 'music' && sounds.length ? sounds.join(', ') : '',
       scene ? `Scene: ${scene.name}` : '',

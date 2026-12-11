@@ -76,3 +76,22 @@ test('My Sound shows what you heard and loved, by station and on the map; the st
   await page.click('#ms-dims [data-dim="instruments"]');
   await expect(page.locator('#ms-rows li').first()).toBeVisible();
 });
+
+test('Resume picks up mid-song where you left off', async ({ page }) => {
+  await page.goto('/?view=music');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.click('#play');
+  await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current, null, { timeout: 15000 });
+  await page.waitForFunction(() => !(window as any).__ariosifi.engine.transitioning);
+  const id = await A(page, 'sw.engine.current.id');
+  await page.evaluate(() => (window as any).__ariosifi.engine.seek(20));
+  await page.waitForFunction(() => ((window as any).__ariosifi.saved.lastPos ?? 0) >= 19, null, { timeout: 5000 });
+  await page.waitForTimeout(300);
+  await page.reload();
+  await expect(page.locator('#now')).toHaveText('Press Play to pick up where you left off');
+  await page.click('#play');
+  await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current, null, { timeout: 15000 });
+  expect(await A(page, 'sw.engine.current.id')).toBe(id);
+  await page.waitForFunction(() => (window as any).__ariosifi.engine.position().time >= 18, null, { timeout: 6000 });
+});
