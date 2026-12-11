@@ -71,7 +71,7 @@ export type SheetName = 'radio' | 'flow' | 'mixer' | 'scene';
 export type StageView = 'all' | 'min' | 'imm';
 const SHEETS: { id: SheetName; name: string; icon: string }[] = [
   { id: 'radio', name: 'Radio', icon: '<rect x="3" y="8" width="18" height="12" rx="3"/><path d="m7 8 9-5"/><circle cx="8.5" cy="14" r="2.5"/><path d="M14 12h4M14 16h4"/>' },
-  { id: 'flow', name: 'Starmap', icon: '<path d="M2 12h3l3-6 4 12 4-12 3 6h3"/>' },
+  { id: 'flow', name: 'Flowfield', icon: '<path d="M2 12h3l3-6 4 12 4-12 3 6h3"/>' },
   { id: 'mixer', name: 'Mixer', icon: '<path d="M5 3v18M12 3v18M19 3v18"/><path d="M2 8h6M9 16h6M16 9h6"/>' },
   { id: 'scene', name: 'Scene', icon: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.4"/><path d="m3 17 5-5 4 4 4-6 5 5"/>' },
 ];

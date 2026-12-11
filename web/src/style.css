@@ -47,43 +47,40 @@ button.big { padding: 13px 22px; font-size: 1.05rem; border-radius: 14px; white-
 .flow-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 42%); gap: 14px; align-items: center; margin-top: 14px; padding: 16px;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
 /* The Starmap is the app's hero: first on Home, big sky, deep-space card. */
-.star-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 18px; margin: 4px 0 16px; padding: 18px; border-radius: 22px; border-color: #2c3350;
-  background: radial-gradient(120% 140% at 0% 0%, #1b2340 0%, #111628 55%, #0b0e1a 100%); box-shadow: 0 10px 40px rgba(20, 24, 60, .35); }
-.star-hero h2 { font-size: 1.9rem; font-weight: 800; letter-spacing: -.02em; margin: 2px 0 6px; background: linear-gradient(90deg, #fff 0%, #ffe2b0 60%, #c9b6ff 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent; }
-.star-hero .eyebrow { color: #c9b6ff; }
-.star-hero .hint { color: #b9bfd8; }
-.star-hero .flow-readout { color: #eef0ff; font-size: .92rem; }
+.star-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 18px; margin: 4px 0 16px; padding: 18px; border-radius: 22px; border-color: #26323a;
+  background: #111920; }
+.star-hero h2 { font-size: 1.9rem; font-weight: 800; letter-spacing: -.02em; margin: 2px 0 6px; color: #fff; }
+.star-hero .eyebrow { color: var(--accent); }
+.star-hero .flow-readout { font-size: .92rem; }
 .star-hero #go-flow { margin-top: 12px; }
-.star-hero .flow-mini { aspect-ratio: 1.45; border-radius: 16px; border: 1px solid #2c3350; }
+.star-hero .flow-mini { aspect-ratio: 1.45; border-radius: 14px; border: 1px solid #26323a; }
 .hf-consts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 @media (max-width: 600px) { .star-hero { grid-template-columns: 1fr; } .star-hero .flow-mini { order: -1; } }
 .flow-card h2 { margin: 0 0 4px; }
 .flow-readout { margin: 8px 0 2px; font-variant-numeric: tabular-nums; }
 .link-btn { background: transparent; border: 0; padding: 0; min-height: 44px; color: var(--accent); font-weight: 700; }
-/* Deep space: a faint galactic band from calm (bottom left) to lively (top right), nebula glow, quiet quadrant lines. */
-.flow-mini, .fm-plot { background:
-  linear-gradient(to right, transparent calc(50% - .5px), rgba(180,190,255,.07) 50%, transparent calc(50% + .5px)),
-  linear-gradient(to bottom, transparent calc(50% - .5px), rgba(180,190,255,.07) 50%, transparent calc(50% + .5px)),
-  radial-gradient(40% 30% at 22% 78%, rgba(70, 120, 220, .28), transparent 70%),
-  radial-gradient(38% 30% at 78% 22%, rgba(230, 150, 80, .22), transparent 70%),
-  radial-gradient(30% 26% at 62% 64%, rgba(170, 110, 220, .2), transparent 70%),
-  linear-gradient(135deg, transparent 30%, rgba(200, 190, 255, .07) 48%, rgba(255, 230, 200, .08) 52%, transparent 70%),
-  radial-gradient(130% 120% at 50% 50%, #12162b 0%, #0a0c18 70%, #06070f 100%); }
+/* Crisp field: flat dark ground, a fine 10% grid and sharper quarter lines. No blur, no photo texture. */
+.flow-mini, .fm-plot { background-color: #0b1016;
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,.11) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255,255,255,.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size: 50% 50%, 50% 50%, 10% 10%, 10% 10%; background-position: -1px -1px; }
 .fm-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .fm-shape { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.fm-region-path { fill: rgba(201, 182, 255, .1); stroke: #e5dcff; stroke-width: 1.6; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.fm-region-path { fill: rgba(197, 219, 168, .08); stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .fm-station-path { fill: rgba(255, 217, 155, .07); stroke: rgba(255, 217, 155, .75); stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .fm-station-label { position: absolute; transform: translate(-50%, calc(-100% - 6px)); pointer-events: none; font-size: .74rem; font-weight: 700; letter-spacing: .04em;
-  color: #ffe2b0; background: rgba(10, 12, 24, .72); border: 1px solid rgba(255, 217, 155, .45); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  color: #ffe2b0; background: #0b1016; border: 1px solid rgba(255, 217, 155, .6); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .fm-station-label.below { transform: translate(-50%, 8px); }
-.fm-draft { fill: rgba(255, 226, 176, .08); stroke: #ffe2b0; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.fm-draft { fill: rgba(255, 255, 255, .06); stroke: #fff; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .flow-mini { position: relative; aspect-ratio: 1.5; min-height: 0; padding: 0; border-radius: 14px; overflow: hidden; }
 .fm-axis-in { position: absolute; font-size: .68rem; font-weight: 700; color: #eef2ec; text-shadow: 0 1px 2px rgba(0,0,0,.6); pointer-events: none; }
 .fm-axis-in.y { top: 6px; left: 8px; } .fm-axis-in.x { bottom: 6px; right: 8px; }
 .hf-target, .hf-actual { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; }
-.hf-target { width: 20px; height: 20px; border: 2px solid #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.12), 0 0 14px rgba(200,190,255,.6); }
-.hf-actual { width: 10px; height: 10px; background: #fff; box-shadow: 0 0 6px 2px #ffe2b0, 0 0 16px 6px rgba(255,194,122,.5); }
+.hf-target { width: 18px; height: 18px; border: 2px solid #fff; }
+.hf-actual { width: 10px; height: 10px; background: #fff; border: 2px solid #0b1016; box-shadow: 0 0 0 1.5px #fff; }
 
 /* Music / Soundscapes / Fusion as one segmented control */
 .modes-row { margin-top: 14px; }
@@ -140,40 +137,42 @@ button.link { background: transparent; border: 0; padding: 0; color: var(--ink);
 /* ---- Flow Map ---- */
 .fm-wrap { display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; gap: 6px; }
 .fm-axis { color: var(--ink); font-size: .82rem; font-weight: 700; } .fm-y { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; } .fm-x { grid-column: 2; text-align: right; }
-.fm-plot { position: relative; aspect-ratio: 1.6; border-radius: 18px; touch-action: none; cursor: grab; border: 1px solid #2c3350; overflow: hidden;
-  box-shadow: inset 0 0 60px rgba(0,0,0,.5), 0 10px 40px rgba(20, 24, 60, .35); }
+.fm-plot { position: relative; aspect-ratio: 1.6; border-radius: 14px; touch-action: none; cursor: grab; border: 1px solid #26323a; overflow: hidden; }
 .fm-plot[data-mode=box], .fm-plot[data-mode=lasso] { cursor: crosshair; }
 .fm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 10px; }
 .fm-modes { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 3px; gap: 2px; }
 .fm-modes button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; border-radius: 11px; min-height: 40px; padding: 6px 12px; font-weight: 600; color: var(--dim); }
 .fm-modes button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.fm-modes button[aria-pressed=true] { background: #262d4a; color: #fff; box-shadow: 0 0 0 1px #3b4370; }
+.fm-modes button[aria-pressed=true] { background: var(--raised); color: #fff; box-shadow: 0 0 0 1px var(--accent); }
+.fm-looks { display: inline-flex; margin-left: auto; border-bottom: 1px solid var(--line); }
+.fm-looks button { min-height: 36px; padding: 4px 14px; font-size: .85rem; font-weight: 600; border: 0; border-radius: 0; background: transparent; color: var(--dim); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.fm-looks button[aria-selected=true] { color: #fff; border-bottom-color: var(--accent); }
 .fm-tip { flex: 1 1 200px; }
-.fm-region { display: grid; gap: 8px; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: #161a30; border: 1px solid #343c66; }
+.fm-region { display: grid; gap: 8px; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
 .fm-region-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .fm-save { display: flex; gap: 6px; flex: 1 1 240px; }
 .fm-save input { flex: 1; min-width: 0; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); padding: 0 12px; }
 .fm-saved h3 { font-size: .95rem; margin: 16px 0 8px; }
 .fm-saved-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .cst-pair { display: inline-flex; }
-.cst { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px 6px 8px; border-radius: 12px; background: #161a30; border-color: #343c66; font-size: .88rem; }
+.cst { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px 6px 8px; border-radius: 12px; font-size: .88rem; }
 .cst-pair .cst { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.cst.active { background: #2a2350; border-color: #c9b6ff; }
-.cst-del { min-height: 40px; padding: 0 10px; border-radius: 0 12px 12px 0; border-left: 0; background: #161a30; border-color: #343c66; color: var(--dim); }
-.cst-icon { width: 26px; height: 18px; border-radius: 4px; background: #0a0c18; }
-.cst-icon path { fill: rgba(201,182,255,.25); stroke: #e5dcff; stroke-width: 6; vector-effect: none; }
+.cst.active { border-color: var(--accent); }
+.cst-del { min-height: 40px; padding: 0 10px; border-radius: 0 12px 12px 0; border-left: 0; color: var(--dim); }
+.cst-icon { width: 26px; height: 18px; border-radius: 4px; background: #0b1016; }
+.cst-icon path { fill: rgba(197,219,168,.25); stroke: var(--accent); stroke-width: 6; vector-effect: none; }
 .dc-tabs .tab-star { font-weight: 700; }
 .fm-plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .fm-corner { position: absolute; font-size: .72rem; color: #e3eae5; padding: 7px 9px; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
 .tl { top: 0; left: 0; } .tr { top: 0; right: 0; } .bl { bottom: 0; left: 0; } .br { bottom: 0; right: 0; }
 .fm-target, .fm-actual { position: absolute; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%; }
 /* Your target is a hollow ring, the playing track a filled dot: different in shape as well as colour. */
-.fm-target { width: 26px; height: 26px; border: 2px solid #fff; box-shadow: 0 0 0 5px rgba(255,255,255,.1), 0 0 18px rgba(200,190,255,.7); }
-.fm-actual { width: 12px; height: 12px; background: #fff; box-shadow: 0 0 8px 3px #ffe2b0, 0 0 22px 8px rgba(255,194,122,.45); }
+.fm-target { width: 24px; height: 24px; border: 2px solid #fff; }
+.fm-actual { width: 12px; height: 12px; background: #fff; border: 2px solid #0b1016; box-shadow: 0 0 0 2px #fff; }
 .fm-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; } .fm-sliders input { width: 100%; }
 .fm-sliders label { font-weight: 600; }
 .fm-readout { margin-top: 8px; font-size: .9rem; }
-.tgt-key { color: #fff; } .act-key { color: #ffd99b; }
+.tgt-key { color: #fff; } .act-key { color: #fff; }
 .fm-coverage { min-height: 1.2em; color: var(--act); }
 
 /* ---- Mixer ---- */

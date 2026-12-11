@@ -1,14 +1,24 @@
-// The Starmap (spec: Flow Map, FM-01, FM-02): every track is a star on a 2D plot of attention by energy,
+// The Flowfield (spec: Flow Map, FM-01, FM-02): every track is a dot on a 2D plot of attention by energy,
 // plus two labeled sliders that share one state. Steer mode moves the target (immediate visual feedback,
 // `onCommit` on pointer up or a keyboard/slider change). Box and Draw modes outline an area of the sky:
-// only the stars inside it play, and the shape can be saved as a constellation to play again later.
+// only the tracks inside it play, and the shape can be saved as a zone to play again later.
 
 import { fromIndex, snap, toIndex, toPercent, type MapPoint } from '../flow/map';
 import type { Constellation, Constellations } from '../state/constellations';
-import { StarSky } from './sky';
+import { FIELD_STYLES, StarSky, type FieldPoint, type FieldStyle } from './sky';
+
+const LOOK_KEY = 'ariosifi.mapLook';
+export function savedLook(): FieldStyle {
+  try {
+    const v = localStorage.getItem(LOOK_KEY) as FieldStyle | null;
+    return v && FIELD_STYLES.includes(v) ? v : 'ripple';
+  } catch {
+    return 'ripple';
+  }
+}
 
 /** The feature's name everywhere it is shown. One place to change it. */
-export const MAP_NAME = 'Starmap';
+export const MAP_NAME = 'Flowfield';
 
 export type DrawMode = 'steer' | 'box' | 'lasso';
 export interface Region {
@@ -33,6 +43,8 @@ export interface FlowMapOptions {
   /** Playable tracks inside a shape. */
   countIn?: (poly: MapPoint[]) => number;
   constellations?: Constellations;
+  /** The look changed (Ripple or Sonar), so other maps can follow. */
+  onLook?: (s: FieldStyle) => void;
 }
 
 const pathOf = (pts: MapPoint[], close = true) =>
@@ -60,14 +72,18 @@ export class FlowMap {
       <div class="fm-tools">
         <div class="fm-modes" role="group" aria-label="What dragging on the ${MAP_NAME} does">
           <button type="button" data-mode="steer" aria-pressed="true" title="Drag the target to steer the radio"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Steer</button>
-          <button type="button" data-mode="box" aria-pressed="false" title="Drag a box around the stars you want"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5" stroke-dasharray="3 2.5"/></svg>Box</button>
-          <button type="button" data-mode="lasso" aria-pressed="false" title="Draw any shape around the stars you want"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14c-2-4 1-9 7-9s9 3 8 7-6 5-9 4-5 1-4 4"/></svg>Draw</button>
+          <button type="button" data-mode="box" aria-pressed="false" title="Drag a box around the music you want"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5" stroke-dasharray="3 2.5"/></svg>Box</button>
+          <button type="button" data-mode="lasso" aria-pressed="false" title="Draw any shape around the music you want"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14c-2-4 1-9 7-9s9 3 8 7-6 5-9 4-5 1-4 4"/></svg>Draw</button>
         </div>
         <p class="fm-tip hint"></p>
+        <div class="fm-looks" role="tablist" aria-label="Look">
+          <button type="button" role="tab" data-look="ripple" aria-selected="false">Ripple</button>
+          <button type="button" role="tab" data-look="sonar" aria-selected="false">Sonar</button>
+        </div>
       </div>
       <div class="fm-wrap">
         <span class="fm-axis fm-y" aria-hidden="true">Energy →</span>
-        <div class="fm-plot" role="group" tabindex="0" aria-label="${MAP_NAME}: every star is a track. Arrow keys move the target; the sliders below do the same.">
+        <div class="fm-plot" role="group" tabindex="0" aria-label="${MAP_NAME}: every dot is a track. Arrow keys move the target; the sliders below do the same.">
           <canvas class="fm-sky" aria-hidden="true"></canvas>
           <svg class="fm-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="fm-station-path" /><path class="fm-region-path" /><path class="fm-draft" /></svg>
           <span class="fm-station-label" hidden></span>
@@ -84,12 +100,12 @@ export class FlowMap {
         <p class="fm-region-text"></p>
         <div class="fm-region-actions">
           <button type="button" class="primary fm-play">Play now</button>
-          <form class="fm-save"><input class="fm-name" maxlength="40" aria-label="Constellation name" placeholder="Name this constellation" /><button type="submit">Save</button></form>
+          <form class="fm-save"><input class="fm-name" maxlength="40" aria-label="Zone name" placeholder="Name this zone" /><button type="submit">Save</button></form>
           <button type="button" class="fm-clear">Clear shape</button>
         </div>
       </div>
       <div class="fm-saved" hidden>
-        <h3>Your constellations</h3>
+        <h3>Your zones</h3>
         <div class="fm-saved-list"></div>
       </div>
       <div class="fm-sliders">
@@ -109,7 +125,23 @@ export class FlowMap {
     this.readout = o.root.querySelector('.fm-readout')!;
     this.live = o.root.querySelector('[aria-live]')!;
     this.cov = o.root.querySelector('.fm-coverage')!;
-    this.sky = new StarSky(o.root.querySelector<HTMLCanvasElement>('.fm-sky')!);
+    this.sky = new StarSky(o.root.querySelector<HTMLCanvasElement>('.fm-sky')!, { style: savedLook() });
+    const looks = o.root.querySelectorAll<HTMLButtonElement>('.fm-looks [data-look]');
+    const markLook = () => looks.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.look === this.sky.style)));
+    markLook();
+    looks.forEach((b) =>
+      b.addEventListener('click', () => {
+        const s = b.dataset.look as FieldStyle;
+        this.sky.setStyle(s);
+        try {
+          localStorage.setItem(LOOK_KEY, s);
+        } catch {
+          /* fine */
+        }
+        markLook();
+        o.onLook?.(s);
+      }),
+    );
     this.regionPath = o.root.querySelector('.fm-region-path')!;
     this.draft = o.root.querySelector('.fm-draft')!;
     this.regionBar = o.root.querySelector('.fm-region')!;
@@ -130,7 +162,7 @@ export class FlowMap {
 
   private actualPoint: MapPoint | null = null;
   private cov: HTMLElement;
-  private sky: StarSky;
+  readonly sky: StarSky;
   private regionPath: SVGPathElement;
   private draft: SVGPathElement;
   private regionBar: HTMLElement;
@@ -139,7 +171,7 @@ export class FlowMap {
   region: Region | null = null;
 
   /** Outline a station's part of the sky (the hull around its tracks), or none. */
-  setStationArea(area: { name: string; points: MapPoint[] } | null) {
+  setStationArea(area: { name: string; points: MapPoint[]; color?: string } | null) {
     const path = this.o.root.querySelector('.fm-station-path')!;
     const label = this.o.root.querySelector<HTMLElement>('.fm-station-label')!;
     const ok = !!area && area.points.length >= 3;
@@ -148,13 +180,17 @@ export class FlowMap {
     if (!ok) return;
     const top = area!.points.reduce((m, p) => (p.energy > m.energy ? p : m));
     label.textContent = area!.name;
+    (path as SVGPathElement).style.stroke = area!.color ?? '';
+    (path as SVGPathElement).style.fill = area!.color ? `color-mix(in srgb, ${area!.color} 10%, transparent)` : '';
+    label.style.color = area!.color ?? '';
+    label.style.borderColor = area!.color ?? '';
     label.style.left = `${Math.min(85, Math.max(15, top.attention * 100))}%`;
     label.style.top = `${(1 - top.energy) * 100}%`;
     label.classList.toggle('below', top.energy > 0.9);
   }
 
   /** One star per track the current selection can play, so thin areas of the sky are visible. */
-  setPoints(points: (MapPoint & { hi?: boolean })[]) {
+  setPoints(points: FieldPoint[]) {
     this.sky.setPoints(points);
     this.render(null);
   }
@@ -169,10 +205,10 @@ export class FlowMap {
     this.plot.dataset.mode = m;
     this.o.root.querySelector('.fm-tip')!.textContent =
       m === 'steer'
-        ? 'Drag the ring to steer. Or pick Box or Draw to outline the stars you want.'
+        ? 'Drag the ring to steer. Or pick Box or Draw to outline the music you want.'
         : m === 'box'
-          ? 'Drag a box over the stars you want to hear.'
-          : 'Draw a loop around the stars you want to hear.';
+          ? 'Drag a box over the dots you want to hear.'
+          : 'Draw a loop around the dots you want to hear.';
   }
 
   /** Show a shape (or none) without telling the app; used on load and when the app clears it. */
@@ -201,7 +237,7 @@ export class FlowMap {
 
   private countText(points: MapPoint[]) {
     const n = this.o.countIn?.(points) ?? 0;
-    return n === 0 ? 'no stars inside yet' : `${n} star${n === 1 ? '' : 's'} inside`;
+    return n === 0 ? 'no tracks inside yet' : `${n} track${n === 1 ? '' : 's'} inside`;
   }
 
   private bindModes() {
@@ -237,7 +273,7 @@ export class FlowMap {
           this.o.onRegion?.(this.region);
           this.renderRegionBar();
         }
-        this.live.textContent = `Removed ${name ?? 'constellation'}.`;
+        this.live.textContent = `Removed ${name ?? 'zone'}.`;
         return;
       }
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-cst]');
