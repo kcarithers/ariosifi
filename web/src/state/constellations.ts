@@ -75,7 +75,7 @@ export class Constellations {
   }
 
   defaultName() {
-    return `Constellation ${this.list.length + 1}`;
+    return `Zone ${this.list.length + 1}`;
   }
 
   onChange(fn: () => void) {

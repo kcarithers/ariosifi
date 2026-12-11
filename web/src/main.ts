@@ -6,6 +6,7 @@ import { LatestCommit } from './flow/latest';
 import { distance, eligible, ENERGY_BANDS, energyBand, hullOf, isPlayable, matchesFilters, nearCount, rank, regionCenter, setBlocked, type HardFilters, type MapPoint } from './flow/map';
 import { FlowMap, MAP_NAME, shapeIcon, type Region } from './ui/flowmap';
 import { StarSky } from './ui/sky';
+import { savedLook } from './ui/flowmap';
 import { cleanPoints, Constellations } from './state/constellations';
 import { useNativeEngineIfAvailable } from './audio/native';
 import { Favorites } from './state/favorites';
@@ -167,7 +168,7 @@ async function main() {
     k === 'stations' ? stationName(v) : k === 'environments' ? themeOf(v)?.name ?? v : k === 'energy' ? `${v} energy` : k === 'favorites' ? 'your favorite tracks' : v;
   const choiceLabel = (k: Facet, v: string) => (v ? labelOf(k, v) : `any ${FACET_LABEL[k]}`);
   const activeFilterText = () => {
-    if (saved.region && !activeFacet()) return `the stars in ${regionName()}`;
+    if (saved.region && !activeFacet()) return `the music in ${regionName()}`;
     const k = activeFacet();
     return k ? (k === 'favorites' ? 'your favorite tracks' : `${FACET_LABEL[k]} "${labelOf(k, saved.filters[k])}"`) : '';
   };
@@ -474,6 +475,7 @@ async function main() {
       onFiltersChanged();
     },
     onPlayRegion: () => void playRegion(),
+    onLook: (s) => homeSky.setStyle(s),
   });
   map.setRegion(saved.region);
   /** Switch to a track inside the shape now (a tap, so it can start audio on phones too). */
@@ -507,6 +509,7 @@ async function main() {
     $('#hf-target').hidden = !!saved.region;
     $('#hf-region').setAttribute('d', saved.region ? saved.region.points.map((p, i) => `${i ? 'L' : 'M'}${(p.attention * 100).toFixed(2)} ${((1 - p.energy) * 100).toFixed(2)}`).join(' ') + ' Z' : '');
     homeSky.setRegion(saved.region?.points ?? null);
+    syncField(true);
     $('#hf-readout').textContent = saved.region
       ? `Playing from ${regionName()}`
       : `Energy ${Math.round(t.energy * 100)}% · Attention ${Math.round(t.attention * 100)}%`;
@@ -516,7 +519,21 @@ async function main() {
       .map((c) => `<button class="cst${saved.region?.id === c.id ? ' active' : ''}" data-cst="${c.id}" aria-pressed="${saved.region?.id === c.id}">${shapeIcon(c.points)}<span>${esc(c.name)}</span></button>`)
       .join('');
   };
-  const homeSky = new StarSky($<HTMLCanvasElement>('#hf-sky'), { dust: 140 });
+  /** A station's dot color on the map: one clear hue per station. */
+  const stationColor = (id: string) => `hsl(${hueOf(id)} 75% 68%)`;
+  /** Keep both maps moving with what plays: beat pulse at the playing track, lines to the next picks. */
+  function syncField(withNext = false) {
+    const cur = engine?.current ?? null;
+    const playing = !!cur && !!engine && !engine.paused;
+    const at = cur ? { attention: cur.attention, energy: cur.energy } : null;
+    const next = withNext && cur && !saved.region && !saved.repeat ? upcomingList(3).map((t) => ({ attention: t.attention, energy: t.energy })) : null;
+    for (const sky of [map.sky, homeSky]) {
+      sky.setPulse(at, cur?.bpm ?? null, playing);
+      sky.setTarget(saved.target);
+      if (next || withNext) sky.setNext(next ?? []);
+    }
+  }
+  const homeSky = new StarSky($<HTMLCanvasElement>('#hf-sky'), { small: true, style: savedLook() });
   constellations.onChange(() => renderHomeFlow());
   $('#hf-consts').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-cst]');
@@ -537,10 +554,10 @@ async function main() {
   const renderMapPoints = () => {
     const st = saved.filters.stations;
     const all = st ? eligible(catalog.tracks, { entitledTiers: entitled() }) : eligible(catalog.tracks, { entitledTiers: entitled(), filters: baseFilters() });
-    const pts = all.map((t) => ({ attention: t.attention, energy: t.energy, hi: !!st && t.station === st }));
+    const pts = all.map((t) => ({ attention: t.attention, energy: t.energy, hi: !!st && t.station === st, color: stationColor(t.station) }));
     map.setPoints(pts);
     homeSky.setPoints(pts);
-    const area = st ? { name: stationName(st), points: hullOf(pts.filter((p) => p.hi), 0.025) } : null;
+    const area = st ? { name: stationName(st), points: hullOf(pts.filter((p) => p.hi), 0.025), color: stationColor(st) } : null;
     map.setStationArea(area);
     $('#hf-station').setAttribute('d', area && area.points.length >= 3 ? area.points.map((p, i) => `${i ? 'L' : 'M'}${(p.attention * 100).toFixed(2)} ${((1 - p.energy) * 100).toFixed(2)}`).join(' ') + ' Z' : '');
   };
@@ -595,7 +612,10 @@ async function main() {
     renderPosition();
   });
   setInterval(() => {
-    if (!document.hidden) renderPosition();
+    if (!document.hidden) {
+      renderPosition();
+      syncField();
+    }
   }, 250);
   for (const r of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) {
     r.checked = r.value === saved.mode;
@@ -785,7 +805,7 @@ async function main() {
           : saved.tab === 'energy'
             ? 'Energy is how driving the music feels, from calm (low) to lively (high).'
             : saved.tab === 'flow'
-              ? `Every star is a track you can hear: warm stars are lively, cool ones calm. Steer with the ring, or outline the stars you want.`
+              ? `Every dot is a track you can hear, colored by station. It pulses with what's playing; dashed lines show what comes next. Steer with the ring, or draw a zone.`
               : '';
   };
   const onFiltersChanged = () => {
