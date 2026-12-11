@@ -60,7 +60,7 @@
     },
     {
       "id": "trk-amber-meridian-sunrise-on-the-terrace",
-      "title": "Sunrise on the Terrace",
+      "title": "Saffron Caravan",
       "station": "amber-meridian",
       "genre": "Middle Eastern Fusion",
       "genres": [
@@ -101,7 +101,8 @@
         "source": "gemini-carbon",
         "file": "Sunrise_on_the_Terrace.mp3",
         "sha256": "c4fdca6b1d22031cd4a93da4a569ef667e26a96db13192d6d0f8a7fa9bc3a2d7",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Sunrise on the Terrace"
       },
       "review": "quarantined",
       "brightness": 0.82,
@@ -231,7 +232,7 @@
     },
     {
       "id": "trk-ancient-kingdoms-blueprints-of-antiquity",
-      "title": "Blueprints of Antiquity",
+      "title": "The Mason's Ledger",
       "station": "ancient-kingdoms",
       "genre": "Historical World",
       "genres": [
@@ -271,7 +272,8 @@
         "source": "gemini-carbon",
         "file": "Blueprints_of_Antiquity.mp3",
         "sha256": "4bc23d1c4745960ab344e260a718e608e34f949210f8fc0a6b41692034904e41",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Blueprints of Antiquity"
       },
       "review": "pending",
       "brightness": 0.43,
@@ -512,7 +514,7 @@
     },
     {
       "id": "trk-ancient-kingdoms-morning-in-the-high-basin",
-      "title": "Morning in the High Basin",
+      "title": "Terraces of the High Kingdom",
       "station": "ancient-kingdoms",
       "genre": "Historical World",
       "genres": [
@@ -552,7 +554,8 @@
         "source": "gemini-carbon",
         "file": "Morning_in_the_High_Basin.mp3",
         "sha256": "0c544a92b00d2672176fee52e2871f11f86edc86e66164b0dd35aedadc961b20",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Morning in the High Basin"
       },
       "review": "pending",
       "brightness": 0.6,
@@ -899,7 +902,7 @@
     },
     {
       "id": "trk-bossa-breeze-balcony-at-midday",
-      "title": "Balcony at Midday",
+      "title": "Samba for a Slow Street",
       "station": "bossa-breeze",
       "genre": "Bossa Nova",
       "genres": [
@@ -939,7 +942,8 @@
         "source": "gemini-carbon",
         "file": "Balcony_at_Midday.mp3",
         "sha256": "c48bbe9647454148ded4976dccbe4af3995b2bfd9fc2077992278bab6ebbc3d8",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Balcony at Midday"
       },
       "review": "quarantined",
       "brightness": 0.63,
@@ -1010,7 +1014,7 @@
     },
     {
       "id": "trk-bossa-breeze-slow-sun-on-the-terrace",
-      "title": "Slow Sun on the Terrace",
+      "title": "Café Leblon",
       "station": "bossa-breeze",
       "genre": "Bossa Nova",
       "genres": [
@@ -1050,7 +1054,8 @@
         "source": "gemini-carbon",
         "file": "Slow_Sun_on_the_Terrace.mp3",
         "sha256": "eb7b21b2773e60b88b861aadd5559d0370d9a64f0dbfdf6a1425b07f1c9b887a",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Slow Sun on the Terrace"
       },
       "review": "pending",
       "brightness": 0.4,
@@ -1338,7 +1343,7 @@
     },
     {
       "id": "trk-clear-skies-seven-am-in-the-valley",
-      "title": "Seven AM in the Valley",
+      "title": "Porch Swing Picking",
       "station": "clear-skies",
       "genre": "Indie Folk",
       "genres": [
@@ -1377,7 +1382,8 @@
         "source": "gemini-carbon",
         "file": "Seven_AM_in_the_Valley.mp3",
         "sha256": "873f0d128d0dba2e0a57df22789830dd301d9ca5449170cfde089581104bb8bc",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Seven AM in the Valley"
       },
       "review": "pending",
       "brightness": 0.32,
@@ -1393,7 +1399,7 @@
     },
     {
       "id": "trk-clear-skies-sunlight-on-the-valley",
-      "title": "Sunlight on the Valley",
+      "title": "Mandolin Over the Ridge",
       "station": "clear-skies",
       "genre": "Indie Folk",
       "genres": [
@@ -1432,7 +1438,8 @@
         "source": "gemini-carbon",
         "file": "Sunlight_on_the_Valley.mp3",
         "sha256": "4ebb9bab5464f0f191908ecafa2b4d27acc19a196c1f090bd328109a5c094204",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Sunlight on the Valley"
       },
       "review": "pending",
       "brightness": 0.26,
@@ -1559,7 +1566,7 @@
     },
     {
       "id": "trk-clear-skies-veranda-at-noon",
-      "title": "Veranda at Noon",
+      "title": "Open Gate Farm Road",
       "station": "clear-skies",
       "genre": "Indie Folk",
       "genres": [
@@ -1598,7 +1605,8 @@
         "source": "gemini-carbon",
         "file": "Veranda_at_Noon.mp3",
         "sha256": "e09c58d8b71f94c6f333e3c31cbbdab46b12f26464185b02acadaf61b73423fa",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Veranda at Noon"
       },
       "review": "quarantined",
       "brightness": 0.45,
@@ -1777,7 +1785,7 @@
     },
     {
       "id": "trk-cloud-drift-sunlight-on-ice",
-      "title": "Sunlight on Ice",
+      "title": "Weightless Halo",
       "station": "cloud-drift",
       "genre": "Ambient",
       "genres": [
@@ -1816,7 +1824,8 @@
         "source": "gemini-carbon",
         "file": "Sunlight_on_Ice.mp3",
         "sha256": "8d429e6732117ba9cabc5a092cdcb583614a3daad7ab12274fbf5f7c86e47ee9",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Sunlight on Ice"
       },
       "review": "pending",
       "brightness": 0.28,
@@ -2001,7 +2010,7 @@
     },
     {
       "id": "trk-digital-current-calculated-drift",
-      "title": "Calculated Drift",
+      "title": "Signal Lock",
       "station": "digital-current",
       "genre": "Minimal Techno",
       "genres": [
@@ -2040,7 +2049,8 @@
         "source": "gemini-carbon",
         "file": "Calculated_Drift.mp3",
         "sha256": "7edde8c484da260705af2b5f22b1f019d7711fb470e1143cf532b97aa3ad205f",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Calculated Drift"
       },
       "review": "pending",
       "brightness": 0.6,
@@ -2055,7 +2065,7 @@
     },
     {
       "id": "trk-digital-current-calculated-motion",
-      "title": "Calculated Motion",
+      "title": "Clockwork Current",
       "station": "digital-current",
       "genre": "Minimal Techno",
       "genres": [
@@ -2094,7 +2104,8 @@
         "source": "gemini-carbon",
         "file": "Calculated_Motion.mp3",
         "sha256": "ff0891c584200e4d268c8f01620ea23df84f1d956462735ae1b4ce6f9959f28c",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Calculated Motion"
       },
       "review": "pending",
       "brightness": 0.92,
@@ -2110,7 +2121,7 @@
     },
     {
       "id": "trk-digital-current-geometry-of-thought",
-      "title": "Geometry of Thought",
+      "title": "Vector Field",
       "station": "digital-current",
       "genre": "Minimal Techno",
       "genres": [
@@ -2149,7 +2160,8 @@
         "source": "gemini-carbon",
         "file": "Geometry_of_Thought.mp3",
         "sha256": "1df02a08c86f185881c9db3675bdad8f0096171f38e0456528754b85277c9cab",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Geometry of Thought"
       },
       "review": "pending",
       "brightness": 0.41,
@@ -2164,7 +2176,7 @@
     },
     {
       "id": "trk-digital-current-impeccable-geometry",
-      "title": "Impeccable Geometry",
+      "title": "Circuit Run",
       "station": "digital-current",
       "genre": "Minimal Techno",
       "genres": [
@@ -2203,7 +2215,8 @@
         "source": "gemini-carbon",
         "file": "Impeccable_Geometry.mp3",
         "sha256": "49a9dd2e2275a5ba5aa18780204e1ecdfaf0b91a519ec61e29cf1cdb55924f81",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Impeccable Geometry"
       },
       "review": "pending",
       "brightness": 0.81,
@@ -2329,7 +2342,7 @@
     },
     {
       "id": "trk-digital-current-measured-motion",
-      "title": "Measured Motion",
+      "title": "Steady State Engine",
       "station": "digital-current",
       "genre": "Minimal Techno",
       "genres": [
@@ -2368,7 +2381,8 @@
         "source": "gemini-carbon",
         "file": "Measured_Motion.mp3",
         "sha256": "bef665978979615a4bf56eface5c7d17269de7ba71c0b97e9f04fb70556a6e7b",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Measured Motion"
       },
       "review": "pending",
       "brightness": 0.72,
@@ -2438,7 +2452,7 @@
     },
     {
       "id": "trk-digital-current-the-drafting-table",
-      "title": "The Drafting Table",
+      "title": "Night Shift Sequencer",
       "station": "digital-current",
       "genre": "Minimal Techno",
       "genres": [
@@ -2477,7 +2491,8 @@
         "source": "gemini-carbon",
         "file": "The_Drafting_Table (1).mp3",
         "sha256": "383734f7869e5f001dfaf64987dfdd7370dd278670b321ca98c2f78816ef6fab",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Drafting Table"
       },
       "review": "pending",
       "brightness": 0.81,
@@ -2493,7 +2508,7 @@
     },
     {
       "id": "trk-digital-current-the-measured-grid",
-      "title": "The Measured Grid",
+      "title": "Grid Runner",
       "station": "digital-current",
       "genre": "Minimal Techno",
       "genres": [
@@ -2532,7 +2547,8 @@
         "source": "gemini-carbon",
         "file": "The_Measured_Grid.mp3",
         "sha256": "63dd1e854ca457f20379c05d25b28697109cd97b082df389b1d6ec41a8c9c833",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Measured Grid"
       },
       "review": "pending",
       "brightness": 0.89,
@@ -2874,7 +2890,7 @@
     },
     {
       "id": "trk-ivory-hours-morning-at-the-drafting-table",
-      "title": "Morning at the Drafting Table",
+      "title": "Etude in Soft Pedal",
       "station": "ivory-hours",
       "genre": "Modern Classical",
       "genres": [
@@ -2911,7 +2927,8 @@
         "source": "gemini-carbon",
         "file": "Morning_at_the_Drafting_Table.mp3",
         "sha256": "0d42fc1f06b430ebfc4c2ba928b6902e0e3de8c9e7bc93ea44abe44fb9f7f0ae",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Morning at the Drafting Table"
       },
       "review": "pending",
       "brightness": 0.07,
@@ -3252,7 +3269,7 @@
     },
     {
       "id": "trk-ivory-hours-the-empty-room-at-dawn",
-      "title": "The Empty Room at Dawn",
+      "title": "Upright in the Hallway",
       "station": "ivory-hours",
       "genre": "Modern Classical",
       "genres": [
@@ -3289,7 +3306,8 @@
         "source": "gemini-carbon",
         "file": "The_Empty_Room_at_Dawn.mp3",
         "sha256": "0f3755d342b367f29189c3fefa1d00908c651245d06b3a364d87aa250f1df775",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Empty Room at Dawn"
       },
       "review": "pending",
       "brightness": 0.36,
@@ -3359,7 +3377,7 @@
     },
     {
       "id": "trk-ivory-hours-the-margin-of-the-page",
-      "title": "The Margin of the Page",
+      "title": "Felt Hammers",
       "station": "ivory-hours",
       "genre": "Modern Classical",
       "genres": [
@@ -3396,7 +3414,8 @@
         "source": "gemini-carbon",
         "file": "The_Margin_of_the_Page.mp3",
         "sha256": "64e5ede73499ff446555c02da8cd226c2ab79f3cb8518a8be33865efb3d9fc01",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Margin of the Page"
       },
       "review": "pending",
       "brightness": 0.2,
@@ -3520,7 +3539,7 @@
     },
     {
       "id": "trk-ivory-hours-the-unread-margin",
-      "title": "The Unread Margin",
+      "title": "Nocturne for Two Rooms",
       "station": "ivory-hours",
       "genre": "Modern Classical",
       "genres": [
@@ -3557,7 +3576,8 @@
         "source": "gemini-carbon",
         "file": "The_Unread_Margin.mp3",
         "sha256": "8d9d707f48219b75d31fef4140851c8b1bc7f87bb06e93a28b881acaf18c2cba",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Unread Margin"
       },
       "review": "pending",
       "brightness": 0.06,
@@ -3628,7 +3648,7 @@
     },
     {
       "id": "trk-ivory-hours-the-unwritten-margin",
-      "title": "The Unwritten Margin",
+      "title": "A Slow Waltz Indoors",
       "station": "ivory-hours",
       "genre": "Modern Classical",
       "genres": [
@@ -3665,7 +3685,8 @@
         "source": "gemini-carbon",
         "file": "The_Unwritten_Margin.mp3",
         "sha256": "30f0b56d6b2d871960804b9cff324b037ed5b023a263c75835e46b253afe626d",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Unwritten Margin"
       },
       "review": "pending",
       "brightness": 0.12,
@@ -3683,7 +3704,7 @@
     },
     {
       "id": "trk-ivory-hours-vellum-margin",
-      "title": "Vellum & Margin",
+      "title": "Cello Beside the Keys",
       "station": "ivory-hours",
       "genre": "Modern Classical",
       "genres": [
@@ -3720,7 +3741,8 @@
         "source": "gemini-carbon",
         "file": "Vellum & Margin.mp3",
         "sha256": "fd6ab24fce43c23afcaf7cc9a36300af8d968491218187782e21032327146a2e",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Vellum & Margin"
       },
       "review": "pending",
       "brightness": 0.62,
@@ -3792,7 +3814,7 @@
     },
     {
       "id": "trk-morning-current-morning-rays-at-noon",
-      "title": "Morning Rays at Noon",
+      "title": "Sunrise Sequencer",
       "station": "morning-current",
       "genre": "Melodic Electronic",
       "genres": [
@@ -3831,7 +3853,8 @@
         "source": "gemini-carbon",
         "file": "Morning_Rays_At_Noon.mp3",
         "sha256": "897babf3ba13661856b1e3d214168fe33e05c04d11bcef4be54535e5769452fd",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Morning Rays at Noon"
       },
       "review": "pending",
       "brightness": 0.9,
@@ -4011,7 +4034,7 @@
     },
     {
       "id": "trk-morning-current-sunlight-on-the-drafting-table",
-      "title": "Sunlight on the Drafting Table",
+      "title": "Uplink at Dawn",
       "station": "morning-current",
       "genre": "Melodic Electronic",
       "genres": [
@@ -4050,7 +4073,8 @@
         "source": "gemini-carbon",
         "file": "Sunlight_on_the_Drafting_Table.mp3",
         "sha256": "97409e4fe6fe81e6d54ddd47f11add345a07106c9fbc377551b13477cd15f0b9",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Sunlight on the Drafting Table"
       },
       "review": "pending",
       "brightness": 0.79,
@@ -4176,7 +4200,7 @@
     },
     {
       "id": "trk-morning-current-the-eight-am-geometry",
-      "title": "The Eight AM Geometry",
+      "title": "Clear Signal",
       "station": "morning-current",
       "genre": "Melodic Electronic",
       "genres": [
@@ -4215,7 +4239,8 @@
         "source": "gemini-carbon",
         "file": "The_Eight_AM_Geometry.mp3",
         "sha256": "e1718f3489ae5ceff9b1649c4ccec2bf7c1b908688477df1519b610b79688a3f",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Eight AM Geometry"
       },
       "review": "pending",
       "brightness": 0.71,
@@ -4286,7 +4311,7 @@
     },
     {
       "id": "trk-neural-drift-blueprints-for-clarity",
-      "title": "Blueprints for Clarity",
+      "title": "Cortex Glow",
       "station": "neural-drift",
       "genre": "Ambient Electronic",
       "genres": [
@@ -4325,7 +4350,8 @@
         "source": "gemini-carbon",
         "file": "Blueprints_for_Clarity.mp3",
         "sha256": "9c170617f86f0c635fbc2920c6132c583f8e234d5d536a85025958b4ba7be251",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Blueprints for Clarity"
       },
       "review": "pending",
       "brightness": 0.14,
@@ -4341,7 +4367,7 @@
     },
     {
       "id": "trk-neural-drift-geometry-of-thought",
-      "title": "Geometry of Thought",
+      "title": "Synapse Bloom",
       "station": "neural-drift",
       "genre": "Ambient Electronic",
       "genres": [
@@ -4380,7 +4406,8 @@
         "source": "gemini-carbon",
         "file": "Geometry_of_Thought.mp3",
         "sha256": "ef07c15cd6698e53cfeca4ec63b5c6506c03652f263b11d2b5ff6f3a2422a29b",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Geometry of Thought"
       },
       "review": "pending",
       "brightness": 0.41,
@@ -4507,7 +4534,7 @@
     },
     {
       "id": "trk-neural-drift-paper-and-oak",
-      "title": "Paper and Oak",
+      "title": "Holographic Memory",
       "station": "neural-drift",
       "genre": "Ambient Electronic",
       "genres": [
@@ -4546,7 +4573,8 @@
         "source": "gemini-carbon",
         "file": "Paper_and_Oak.mp3",
         "sha256": "efae9287d77c57d02afb5a1d3c3291f8d8dd5adde069055220a702520a9c9db5",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Paper and Oak"
       },
       "review": "pending",
       "brightness": 0.19,
@@ -4617,7 +4645,7 @@
     },
     {
       "id": "trk-neural-drift-the-drafting-table",
-      "title": "The Drafting Table",
+      "title": "Latent Space",
       "station": "neural-drift",
       "genre": "Ambient Electronic",
       "genres": [
@@ -4656,7 +4684,8 @@
         "source": "gemini-carbon",
         "file": "The_Drafting_Table (4).mp3",
         "sha256": "1e6b6a65b175f4b6946e846bd9b5bc8c50b1d776cda86d3a1623e823c6affc80",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Drafting Table"
       },
       "review": "pending",
       "brightness": 0.38,
@@ -4726,7 +4755,7 @@
     },
     {
       "id": "trk-neural-drift-the-glass-chamber",
-      "title": "The Glass Chamber",
+      "title": "Quiet Machine Dreams",
       "station": "neural-drift",
       "genre": "Ambient Electronic",
       "genres": [
@@ -4765,7 +4794,8 @@
         "source": "gemini-carbon",
         "file": "The_Glass_Chamber.mp3",
         "sha256": "74ac3eec29fa0f5ed2dd6230adb5f749c33d9aa81991221c22dd9a8153d2988c",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Glass Chamber"
       },
       "review": "pending",
       "brightness": 0.21,
@@ -4782,7 +4812,7 @@
     },
     {
       "id": "trk-neural-drift-the-glass-corridor",
-      "title": "The Glass Corridor",
+      "title": "Data Tide",
       "station": "neural-drift",
       "genre": "Ambient Electronic",
       "genres": [
@@ -4821,7 +4851,8 @@
         "source": "gemini-carbon",
         "file": "The_Glass_Corridor.mp3",
         "sha256": "5972483bf37383fbed6e17ca9e19efd88ec8a3b2c3266aab6bf2cb94ff4910a6",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Glass Corridor"
       },
       "review": "pending",
       "brightness": 0.94,
@@ -4837,7 +4868,7 @@
     },
     {
       "id": "trk-neural-drift-the-glass-horizon",
-      "title": "The Glass Horizon",
+      "title": "Synthetic Dawn",
       "station": "neural-drift",
       "genre": "Ambient Electronic",
       "genres": [
@@ -4876,7 +4907,8 @@
         "source": "gemini-carbon",
         "file": "The_Glass_Horizon.mp3",
         "sha256": "856e9907623223beae6d9bb95cba54413ea2fc2210867ca962259d29e2e81bea",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Glass Horizon"
       },
       "review": "pending",
       "brightness": 0.14,
@@ -5451,7 +5483,7 @@
     },
     {
       "id": "trk-nordic-stillness-fjord-at-first-light",
-      "title": "Fjord at First Light",
+      "title": "Nyckelharpa by the Fjord",
       "station": "nordic-stillness",
       "genre": "Nordic Folk",
       "genres": [
@@ -5491,7 +5523,8 @@
         "source": "gemini-carbon",
         "file": "Fjord_at_First_Light.mp3",
         "sha256": "07606abc573ab43580f78d6c12038414d9544a42d1532e50c208c0e335d7f877",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Fjord at First Light"
       },
       "review": "pending",
       "brightness": 0.35,
@@ -5507,7 +5540,7 @@
     },
     {
       "id": "trk-nordic-stillness-glacial-morning-light",
-      "title": "Glacial Morning Light",
+      "title": "Midsummer Birch",
       "station": "nordic-stillness",
       "genre": "Nordic Folk",
       "genres": [
@@ -5547,7 +5580,8 @@
         "source": "gemini-carbon",
         "file": "Glacial_Morning_Light.mp3",
         "sha256": "6a33d5fd96a42e61939ddc4a9fc17896c2189098d3655671f88e94c160d867d5",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Glacial Morning Light"
       },
       "review": "pending",
       "brightness": 0.29,
@@ -5620,7 +5654,7 @@
     },
     {
       "id": "trk-nordic-stillness-low-light-through-the-pines",
-      "title": "Low Light Through the Pines",
+      "title": "Spruce and Woodsmoke",
       "station": "nordic-stillness",
       "genre": "Nordic Folk",
       "genres": [
@@ -5660,7 +5694,8 @@
         "source": "gemini-carbon",
         "file": "Low_Light_Through_The_Pines.mp3",
         "sha256": "3c9d7f7a9ec2cb1293563155505b6c7c52274954981c66ca3bf5377bb36601c8",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Low Light Through the Pines"
       },
       "review": "pending",
       "brightness": 0.34,
@@ -5734,7 +5769,7 @@
     },
     {
       "id": "trk-nordic-stillness-sunlight-on-the-low-valley",
-      "title": "Sunlight on the Low Valley",
+      "title": "Hardanger Meadow",
       "station": "nordic-stillness",
       "genre": "Nordic Folk",
       "genres": [
@@ -5774,7 +5809,8 @@
         "source": "gemini-carbon",
         "file": "Sunlight_on_the_Low_Valley.mp3",
         "sha256": "0e3a0ec33b1df2db21179a90deb730a894231b7cf3949b95139baeeb53f37b56",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Sunlight on the Low Valley"
       },
       "review": "pending",
       "brightness": 0.29,
@@ -6300,7 +6336,7 @@
     },
     {
       "id": "trk-open-roads-morning-in-the-basin",
-      "title": "Morning in the Basin",
+      "title": "Two-Lane Reverb",
       "station": "open-roads",
       "genre": "Instrumental Indie Rock",
       "genres": [
@@ -6339,7 +6375,8 @@
         "source": "gemini-carbon",
         "file": "Morning_in_the_Basin.mp3",
         "sha256": "dd83f362813e29296afe5d835985311f891fc558d5283c24b11ec449ba593b80",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Morning in the Basin"
       },
       "review": "pending",
       "brightness": 0.74,
@@ -6355,7 +6392,7 @@
     },
     {
       "id": "trk-open-roads-sunday-morning-ascent",
-      "title": "Sunday Morning Ascent",
+      "title": "Tailwind",
       "station": "open-roads",
       "genre": "Instrumental Indie Rock",
       "genres": [
@@ -6394,7 +6431,8 @@
         "source": "gemini-carbon",
         "file": "Sunday_Morning_Ascent.mp3",
         "sha256": "14ffaf2fefe713b1841dbe0dbca2c5434058d159eadc526f0cbe8d37033b6af8",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Sunday Morning Ascent"
       },
       "review": "pending",
       "brightness": 0.91,
@@ -6522,7 +6560,7 @@
     },
     {
       "id": "trk-orbital-silence-calculated-drift",
-      "title": "Calculated Drift",
+      "title": "Lagrange Point",
       "station": "orbital-silence",
       "genre": "Space Ambient",
       "genres": [
@@ -6561,7 +6599,8 @@
         "source": "gemini-carbon",
         "file": "Calculated_Drift.mp3",
         "sha256": "31e25b5459b24152bc4045892227728bfce9f6741e8285d6e72936c8aff10164",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Calculated Drift"
       },
       "review": "pending",
       "brightness": 0.14,
@@ -6579,7 +6618,7 @@
     },
     {
       "id": "trk-orbital-silence-glass-and-gravity",
-      "title": "Glass and Gravity",
+      "title": "Gravity Well",
       "station": "orbital-silence",
       "genre": "Space Ambient",
       "genres": [
@@ -6618,7 +6657,8 @@
         "source": "gemini-carbon",
         "file": "Glass_and_Gravity.mp3",
         "sha256": "81ad4611067de6aaa04098d7adde88a34b7df1015768cbb39e18a8d7324dc2e4",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Glass and Gravity"
       },
       "review": "pending",
       "brightness": 0.18,
@@ -6635,7 +6675,7 @@
     },
     {
       "id": "trk-orbital-silence-glass-laboratory",
-      "title": "Glass Laboratory",
+      "title": "Heliopause",
       "station": "orbital-silence",
       "genre": "Space Ambient",
       "genres": [
@@ -6674,7 +6714,8 @@
         "source": "gemini-carbon",
         "file": "Glass_Laboratory.mp3",
         "sha256": "16fb57b4285435cb36832bd2bfdf13735cc51a49c99439c8b502a29d7efe1bb5",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Glass Laboratory"
       },
       "review": "pending",
       "brightness": 0.17,
@@ -6802,7 +6843,7 @@
     },
     {
       "id": "trk-orbital-silence-through-the-glass-port",
-      "title": "Through the Glass Port",
+      "title": "Far Side of Saturn",
       "station": "orbital-silence",
       "genre": "Space Ambient",
       "genres": [
@@ -6841,7 +6882,8 @@
         "source": "gemini-carbon",
         "file": "Through_The_Glass_Port.mp3",
         "sha256": "dacf9b20291100d9ef8cfdd524a2fcdbe09edc898858bde39bb7bb7ba9c9fb3a",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Through the Glass Port"
       },
       "review": "pending",
       "brightness": 0.15,
@@ -7083,7 +7125,7 @@
     },
     {
       "id": "trk-pacific-flow-pacific-morning-light",
-      "title": "Pacific Morning Light",
+      "title": "Trade Wind Groove",
       "station": "pacific-flow",
       "genre": "Tropical",
       "genres": [
@@ -7122,7 +7164,8 @@
         "source": "gemini-carbon",
         "file": "Pacific_Morning_Light.mp3",
         "sha256": "66cf720ab0e8cf602c59136d12c421c7e00c90dc7d0ecd475cd868a09b161c8d",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Pacific Morning Light"
       },
       "review": "pending",
       "brightness": 0.13,
@@ -7193,7 +7236,7 @@
     },
     {
       "id": "trk-pacific-flow-shoreline-drafting",
-      "title": "Shoreline Drafting",
+      "title": "Reggae on the Lanai",
       "station": "pacific-flow",
       "genre": "Tropical",
       "genres": [
@@ -7232,7 +7275,8 @@
         "source": "gemini-carbon",
         "file": "Shoreline_Drafting.mp3",
         "sha256": "7fcaa2173b1ae2844b62c8e9b6d8209db0522e028308a13a4d16e045b6f448cb",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Shoreline Drafting"
       },
       "review": "pending",
       "brightness": 0.5,
@@ -7247,7 +7291,7 @@
     },
     {
       "id": "trk-pacific-flow-sunlight-on-the-floorboards",
-      "title": "Sunlight on the Floorboards",
+      "title": "Steel Pan Siesta",
       "station": "pacific-flow",
       "genre": "Tropical",
       "genres": [
@@ -7286,7 +7330,8 @@
         "source": "gemini-carbon",
         "file": "Sunlight_on_the_Floorboards.mp3",
         "sha256": "138bceb96c011944653a27dbd73e59b3ad815ec3bc8de023262ed0a292c59151",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Sunlight on the Floorboards"
       },
       "review": "pending",
       "brightness": 0.46,
@@ -7520,7 +7565,7 @@
     },
     {
       "id": "trk-quiet-groove-afternoon-blueprint",
-      "title": "Afternoon Blueprint",
+      "title": "Clavinet Strut",
       "station": "quiet-groove",
       "genre": "Funk",
       "genres": [
@@ -7561,7 +7606,8 @@
         "source": "gemini-carbon",
         "file": "Afternoon_Blueprint.mp3",
         "sha256": "f29e78c9c4c8fa796245c2abc3d656eedc621cf740febf7fa75ec765e3f17485",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Afternoon Blueprint"
       },
       "review": "pending",
       "brightness": 0.53,
@@ -7633,7 +7679,7 @@
     },
     {
       "id": "trk-quiet-groove-coffee-at-eight",
-      "title": "Coffee at Eight",
+      "title": "Wah Pedal Wednesday",
       "station": "quiet-groove",
       "genre": "Funk",
       "genres": [
@@ -7674,7 +7720,8 @@
         "source": "gemini-carbon",
         "file": "Coffee_at_Eight.mp3",
         "sha256": "9d10dc29719c4206bd3c027690ba251767b42201f6900ae420c396f144b5d127",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Coffee at Eight"
       },
       "review": "pending",
       "brightness": 0.47,
@@ -7689,7 +7736,7 @@
     },
     {
       "id": "trk-quiet-groove-coffee-at-ten",
-      "title": "Coffee at Ten",
+      "title": "Rhodes on Main Street",
       "station": "quiet-groove",
       "genre": "Funk",
       "genres": [
@@ -7730,7 +7777,8 @@
         "source": "gemini-carbon",
         "file": "Coffee_at_Ten.mp3",
         "sha256": "95b526499f7c196a5052d5de9a16f6a354a49fd723716421baa7174afa722f72",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Coffee at Ten"
       },
       "review": "pending",
       "brightness": 0.69,
@@ -7860,7 +7908,7 @@
     },
     {
       "id": "trk-quiet-groove-sunlight-on-the-desk",
-      "title": "Sunlight on the Desk",
+      "title": "Hammond Hustle",
       "station": "quiet-groove",
       "genre": "Funk",
       "genres": [
@@ -7901,7 +7949,8 @@
         "source": "gemini-carbon",
         "file": "Sunlight_on_the_Desk.mp3",
         "sha256": "7e755bd91ac57a533481c3d8e671cc6c27cc528df5afa26ba610104555f58166",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Sunlight on the Desk"
       },
       "review": "pending",
       "brightness": 0.93,
@@ -7973,7 +8022,7 @@
     },
     {
       "id": "trk-quiet-groove-the-drafting-table",
-      "title": "The Drafting Table",
+      "title": "Pocket Full of Bass",
       "station": "quiet-groove",
       "genre": "Funk",
       "genres": [
@@ -8014,7 +8063,8 @@
         "source": "gemini-carbon",
         "file": "The_Drafting_Table.mp3",
         "sha256": "1e7eb5bc24bbd484409fcdd000ed6a8e4a2e887b182e56ec12173fabc60d1603",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Drafting Table"
       },
       "review": "pending",
       "brightness": 0.58,
@@ -8143,7 +8193,7 @@
     },
     {
       "id": "trk-quiet-groove-the-sunlit-draft",
-      "title": "The Sunlit Draft",
+      "title": "Uptown Shuffle",
       "station": "quiet-groove",
       "genre": "Funk",
       "genres": [
@@ -8184,7 +8234,8 @@
         "source": "gemini-carbon",
         "file": "The_Sunlit_Draft.mp3",
         "sha256": "bda2787cdfa49ce2f08b8fc12bdee4eae6eefc10284ecb3676d945945f4f384c",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Sunlit Draft"
       },
       "review": "pending",
       "brightness": 0.73,
@@ -8706,7 +8757,7 @@
     },
     {
       "id": "trk-sakura-rain-morning-at-the-pavilion",
-      "title": "Morning at the Pavilion",
+      "title": "Koto Under Maple",
       "station": "sakura-rain",
       "genre": "Japanese Instrumental",
       "genres": [
@@ -8746,7 +8797,8 @@
         "source": "gemini-carbon",
         "file": "Morning_at_the_Pavilion.mp3",
         "sha256": "12fd8d600565e736a34e0706bf9f80ae15878038f7c51aac0b4efdeeedb76b32",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Morning at the Pavilion"
       },
       "review": "pending",
       "brightness": 0.77,
@@ -8876,7 +8928,7 @@
     },
     {
       "id": "trk-sakura-rain-sunlight-on-the-stone-pond",
-      "title": "Sunlight on the Stone Pond",
+      "title": "Shamisen in the Moss Garden",
       "station": "sakura-rain",
       "genre": "Japanese Instrumental",
       "genres": [
@@ -8916,7 +8968,8 @@
         "source": "gemini-carbon",
         "file": "Sunlight_on_the_Stone_Pond.mp3",
         "sha256": "e97431a38f659f87ff42d5c62cbbde4e03df6340cc52532ff8382a18232732f5",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Sunlight on the Stone Pond"
       },
       "review": "pending",
       "brightness": 0.64,
@@ -8932,7 +8985,7 @@
     },
     {
       "id": "trk-soft-analog-measured-hours",
-      "title": "Measured Hours",
+      "title": "Oscillator Dreams",
       "station": "soft-analog",
       "genre": "Vintage Synth",
       "genres": [
@@ -8970,7 +9023,8 @@
         "source": "gemini-carbon",
         "file": "Measured_Hours.mp3",
         "sha256": "6d76dd1835ce2a1b93398dbf959b55a179c98c6720c49ae30866cd378de601e2",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Measured Hours"
       },
       "review": "pending",
       "brightness": 0.49,
@@ -9091,7 +9145,7 @@
     },
     {
       "id": "trk-soft-analog-sunday-afternoon-calibration",
-      "title": "Sunday Afternoon Calibration",
+      "title": "Cassette Sunset",
       "station": "soft-analog",
       "genre": "Vintage Synth",
       "genres": [
@@ -9129,7 +9183,8 @@
         "source": "gemini-carbon",
         "file": "Sunday_Afternoon_Calibration.mp3",
         "sha256": "3a6d843ac31ed4956653f1ef95d4c8b184d4a84a40182c29ff08ce86be61a388",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Sunday Afternoon Calibration"
       },
       "review": "pending",
       "brightness": 0.45,
@@ -9252,7 +9307,7 @@
     },
     {
       "id": "trk-unbroken-blueprints-for-quiet",
-      "title": "Blueprints for Quiet",
+      "title": "Pattern Engine",
       "station": "unbroken",
       "genre": "Minimalism",
       "genres": [
@@ -9291,7 +9346,8 @@
         "source": "gemini-carbon",
         "file": "Blueprints_for_Quiet.mp3",
         "sha256": "fdecba92b8defc16d58cf23461df7b5e378163d12f53becc008b49b1e2af3647",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Blueprints for Quiet"
       },
       "review": "pending",
       "brightness": 0.3,
@@ -9473,7 +9529,7 @@
     },
     {
       "id": "trk-unbroken-the-drafting-board",
-      "title": "The Drafting Board",
+      "title": "Loop Without End",
       "station": "unbroken",
       "genre": "Minimalism",
       "genres": [
@@ -9512,7 +9568,8 @@
         "source": "gemini-carbon",
         "file": "The_Drafting_Board.mp3",
         "sha256": "811a8230fb0b58707b4a330f03196d68e1b414e3200d33351da6e1637244a3f2",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Drafting Board"
       },
       "review": "pending",
       "brightness": 0.35,
@@ -9527,7 +9584,7 @@
     },
     {
       "id": "trk-unbroken-the-measured-hour",
-      "title": "The Measured Hour",
+      "title": "Phase Shift",
       "station": "unbroken",
       "genre": "Minimalism",
       "genres": [
@@ -9566,7 +9623,8 @@
         "source": "gemini-carbon",
         "file": "The_Measured_Hour.mp3",
         "sha256": "4626546776a4523fba488002e0944f8b1c96331809c11bc64391aa60766ffb5e",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Measured Hour"
       },
       "review": "pending",
       "brightness": 0.22,
@@ -9640,7 +9698,7 @@
     },
     {
       "id": "trk-velvet-room-afternoon-geometry",
-      "title": "Afternoon Geometry",
+      "title": "Cool Blue Swing",
       "station": "velvet-room",
       "genre": "Jazz",
       "genres": [
@@ -9680,7 +9738,8 @@
         "source": "gemini-carbon",
         "file": "Afternoon_Geometry.mp3",
         "sha256": "710cb8a8ef1c765d72a8507812296cdb981da82554097a56c290bffb0ba08f92",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "Afternoon Geometry"
       },
       "review": "pending",
       "brightness": 0.67,
@@ -9808,7 +9867,7 @@
     },
     {
       "id": "trk-velvet-room-the-drafting-table",
-      "title": "The Drafting Table",
+      "title": "Brushes After Midnight",
       "station": "velvet-room",
       "genre": "Jazz",
       "genres": [
@@ -9848,7 +9907,8 @@
         "source": "gemini-carbon",
         "file": "The_Drafting_Table (2).mp3",
         "sha256": "15e9a0fe78720a3053315a3f5114b5d8714f18d3d9a958a2db20c6a30afc9227",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Drafting Table"
       },
       "review": "pending",
       "brightness": 0.84,
@@ -9864,7 +9924,7 @@
     },
     {
       "id": "trk-velvet-room-the-drafting-table-2",
-      "title": "The Drafting Table",
+      "title": "Upright Bass Conversation",
       "station": "velvet-room",
       "genre": "Jazz",
       "genres": [
@@ -9904,7 +9964,8 @@
         "source": "gemini-carbon",
         "file": "The_Drafting_Table (4).mp3",
         "sha256": "664e5efc685b769b4198a1c1b6a8d58aacbea373da9ee8850b60b492d391c8da",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Drafting Table"
       },
       "review": "pending",
       "brightness": 0.71,
@@ -9975,7 +10036,7 @@
     },
     {
       "id": "trk-velvet-room-the-sharpest-hour",
-      "title": "The Sharpest Hour",
+      "title": "Vibraphone After Dark",
       "station": "velvet-room",
       "genre": "Jazz",
       "genres": [
@@ -10015,7 +10076,8 @@
         "source": "gemini-carbon",
         "file": "The_Sharpest_Hour.mp3",
         "sha256": "6b388c0b903cac1d209160963f3ff7a3571aa2f55c284de4128fa9c7d13bbc15",
-        "tags": "station + audio analysis"
+        "tags": "station + audio analysis",
+        "geminiTitle": "The Sharpest Hour"
       },
       "review": "pending",
       "brightness": 0.87,
