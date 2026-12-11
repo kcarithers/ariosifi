@@ -502,6 +502,12 @@ async function main() {
     onRegion: (r) => {
       const same = !!r && !!saved.region && JSON.stringify(r.points) === JSON.stringify(saved.region.points);
       saved.region = r;
+      if (r) {
+        // A drawn shape is its own choice: it replaces any station, genre... pick.
+        for (const f of FACETS) saved.filters[f] = '';
+        saved.tab = 'flow';
+      }
+      queueMicrotask(() => renderDiscover());
       if (r && !same) {
         saved.target = regionCenter(r.points);
         map.setValue(saved.target);
@@ -596,22 +602,40 @@ async function main() {
   });
   const openFlow = () => {
     showView('music');
-    document.querySelector<HTMLButtonElement>('.dc-tabs [data-tab="flow"]')?.click();
+    saved.tab = 'flow';
+    save();
+    renderDiscover();
     document.querySelector<HTMLElement>('#flowmap .fm-plot')?.focus({ preventScroll: true });
   };
   $('#go-flow').addEventListener('click', openFlow);
   $('#hf-mini').addEventListener('click', openFlow);
   /** Stars for what the current choice can play. A chosen station shows the whole sky, with its own stars lit and outlined. */
   const renderMapPoints = () => {
-    const st = saved.filters.stations;
-    const all = st ? eligible(catalog.tracks, { entitledTiers: entitled() }) : eligible(catalog.tracks, { entitledTiers: entitled(), filters: baseFilters() });
-    const pts = all.map((t) => ({ attention: t.attention, energy: t.energy, hi: !!st && t.station === st, color: stationColor(t.station), id: t.id, fav: favs.has('tracks', t.id) }));
+    const tab = saved.tab;
+    const k: Facet | null = tab === 'flow' ? (saved.filters.stations ? 'stations' : null) : tab;
+    const sel = k ? saved.filters[k] : '';
+    // In a mode, every track is shown, colored by its value in that mode; the chosen value's tracks are lit.
+    const all = k ? eligible(catalog.tracks, { entitledTiers: entitled() }) : eligible(catalog.tracks, { entitledTiers: entitled(), filters: baseFilters() });
+    const groupColor = (t: Track): string => {
+      if (!k || k === 'stations') return stationColor(t.station);
+      if (k === 'energy') return ({ Low: '#7cc6ff', Medium: '#9be37a', High: '#ffb86b' } as Record<string, string>)[energyBand(t.energy)] ?? '#dfe6ff';
+      if (k === 'environments') {
+        const th = catalog.themes.find((x) => x.stations.includes(t.station));
+        return th ? `hsl(${hueOf(th.id)} 70% 66%)` : '#5a6670';
+      }
+      const v = facet(t, k)[0];
+      return v ? `hsl(${hueOf(v)} 72% 66%)` : '#5a6670';
+    };
+    const selF = k && sel ? filterFor(k, sel) : null;
+    const pts = all.map((t) => ({ attention: t.attention, energy: t.energy, hi: !!selF && matchesFilters(t, selF), color: groupColor(t), id: t.id, fav: favs.has('tracks', t.id) }));
     map.setPoints(pts);
     homeSky.setPoints(pts);
-    const area = st ? { name: stationName(st), points: hullOf(pts.filter((p) => p.hi), 0.025), color: stationColor(st) } : null;
-    map.setStationArea(area);
+    const st = k === 'stations' ? sel : '';
+    const area = st ? { name: stationName(st), points: hullOf(pts.filter((p) => p.hi), 0.025), color: stationColor(st) } : selF ? { name: labelOf(k!, sel), points: hullOf(pts.filter((p) => p.hi), 0.025), color: '#ffffff' } : null;
+    map.setStationArea(area && area.points.length >= 3 ? area : null);
     $('#hf-station').setAttribute('d', area && area.points.length >= 3 ? area.points.map((p, i) => `${i ? 'L' : 'M'}${(p.attention * 100).toFixed(2)} ${((1 - p.energy) * 100).toFixed(2)}`).join(' ') + ' Z' : '');
   };
+
 
   // ---- transport, modes, tier ----
   const togglePlay = async () => {
@@ -703,6 +727,11 @@ async function main() {
   }
 
   // ---- views ----
+  // The fixed Music screen leaves room for the player dock, whatever its height.
+  const dockEl = document.querySelector<HTMLElement>('.dock')!;
+  const setDockH = () => document.documentElement.style.setProperty('--dock-h', `${dockEl.offsetHeight}px`);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(setDockH).observe(dockEl);
+  setDockH();
   const showView = (v: View) => {
     saved.view = v;
     save();
@@ -713,6 +742,7 @@ async function main() {
       else b.removeAttribute('aria-current');
     }
     for (const s of document.querySelectorAll<HTMLElement>('section[data-view]')) s.hidden = s.dataset.view !== v;
+    document.body.classList.toggle('v-music', v === 'music');
     syncPreview();
     if (v === 'scenes') paintThumbs();
     if (v === 'sound') renderSound();
@@ -775,38 +805,102 @@ async function main() {
     if (v) facetField.setFocus(v);
   });
   chipsEl.addEventListener('focusout', () => facetField.setFocus(null));
+  // Music is one screen (Kyle 2026-12-11): Browse by (mode) → Choice (which station, genre...) → Look → Tool,
+  // over a single map that stays put. Ripple and Sonar light up the chosen group's dots.
+  const modeSel = $<HTMLSelectElement>('#mu-mode');
+  const pickSel = $<HTMLSelectElement>('#mu-pick');
   const renderDiscover = () => {
-    for (const b of document.querySelectorAll<HTMLButtonElement>('.dc-tabs [data-tab]')) {
-      const on = b.dataset.tab === saved.tab;
-      b.setAttribute('aria-selected', String(on));
-      b.classList.toggle('active', on);
-    }
     const tab = saved.tab;
-    mapEl.hidden = tab !== 'flow' && !mapLent;
-    chipsEl.hidden = tab === 'flow';
-    $('#dc-field').hidden = tab === 'flow';
-    renderEmpty();
+    modeSel.value = tab;
     if (tab === 'flow') {
-      renderMapPoints();
-      stationInfo();
-      return;
+      $('#mu-pick-l').textContent = 'Zone';
+      const zones = constellations.list;
+      const k = activeFacet();
+      const cur = k ? 'keep' : saved.region?.id ? `zone:${saved.region.id}` : saved.region ? 'shape' : 'all';
+      pickSel.innerHTML =
+        (k ? `<option value="keep">Now: ${esc(labelOf(k, saved.filters[k]))}</option>` : '') +
+        `<option value="all">Everything (steer anywhere)</option>` +
+        (saved.region && !saved.region.id ? `<option value="shape">Your shape</option><option value="save">Save this shape…</option>` : '') +
+        zones.map((z) => `<option value="zone:${esc(z.id)}">${esc(z.name)}</option>`).join('') +
+        (saved.region?.id ? `<option value="delete">Delete "${esc(saved.region.name ?? 'zone')}"</option>` : '');
+      pickSel.value = cur;
+    } else {
+      $('#mu-pick-l').textContent = { stations: 'Station', genres: 'Genre', moods: 'Mood', energy: 'Energy', activities: 'Activity', instruments: 'Instrument', environments: 'Environment' }[tab];
+      const other = activeFacet();
+      const keep = (other && other !== tab) || (!other && saved.region);
+      const cur = keep ? '__keep' : saved.filters[tab];
+      pickSel.innerHTML =
+        (keep ? `<option value="__keep">Now: ${esc(other ? labelOf(other, saved.filters[other]) : regionName())}</option>` : '') +
+        `<option value="">Any ${FACET_LABEL[tab]}</option>` +
+        valuesOf(tab)
+          .map((o) => {
+            const n = countFor(tab, o.v);
+            return `<option value="${esc(o.v)}"${n ? '' : ' disabled'}>${esc(o.l[0].toUpperCase() + o.l.slice(1))} (${n})</option>`;
+          })
+          .join('');
+      pickSel.value = cur;
     }
-    const cur = saved.filters[tab];
-    renderFacetField(tab);
+    renderMapPoints();
+    // Chips for the full-screen Radio sheet (it borrows them, with search): the mode's choices, or stations.
+    const ct: Exclude<Tab, 'flow'> = tab === 'flow' ? 'stations' : tab;
+    const cc = saved.filters[ct];
     chipsEl.innerHTML =
-      `<button class="chip${cur ? '' : ' active'}" data-facet="${tab}" data-value="" aria-pressed="${!cur}">Any ${FACET_LABEL[tab]}</button>` +
-      valuesOf(tab)
+      `<button class="chip${cc ? '' : ' active'}" data-facet="${ct}" data-value="" aria-pressed="${!cc}">Any ${FACET_LABEL[ct]}</button>` +
+      valuesOf(ct)
         .map((o) => {
-          const n = countFor(tab, o.v);
-          const t = o.title ? ` title="${esc(o.title)}"` : '';
-          const chip = `<button class="chip${cur === o.v ? ' active' : ''}${n ? '' : ' none'}" data-facet="${tab}" data-value="${esc(o.v)}" aria-pressed="${cur === o.v}"${t}>${esc(o.l)} <span class="count" aria-label="${n} tracks">${n}</span></button>`;
-          if (tab !== 'stations') return chip;
-          const fav = favs.has('stations', o.v); // a station can be saved from the list, so full screen can do it too
+          const n = countFor(ct, o.v);
+          const chip = `<button class="chip${cc === o.v ? ' active' : ''}${n ? '' : ' none'}" data-facet="${ct}" data-value="${esc(o.v)}" aria-pressed="${cc === o.v}">${esc(o.l)} <span class="count" aria-label="${n} tracks">${n}</span></button>`;
+          if (ct !== 'stations') return chip;
+          const fav = favs.has('stations', o.v);
           return `<span class="chip-pair">${chip}<button class="chip-fav" data-fav-station="${esc(o.v)}" aria-pressed="${fav}" aria-label="${fav ? 'Remove' : 'Add'} ${esc(o.l)} ${fav ? 'from' : 'to'} favorites" title="Favorite">${fav ? '♥' : '♡'}</button></span>`;
         })
         .join('');
-    stationInfo();
   };
+  modeSel.addEventListener('change', () => {
+    saved.tab = modeSel.value as Tab;
+    save();
+    renderDiscover(); // only the map's colors change until you pick something
+  });
+  pickSel.addEventListener('change', () => {
+    const v = pickSel.value;
+    const tab = saved.tab;
+    if (tab !== 'flow') {
+      if (v === '__keep') return;
+      void switchNow(tab, v);
+      return;
+    }
+    if (v === 'keep') return;
+    if (v === 'all') {
+      clearRegion();
+      setFilter(null, '');
+    } else if (v.startsWith('zone:')) {
+      for (const f of FACETS) saved.filters[f] = '';
+      map.selectConstellation(v.slice(5));
+      void playRegion();
+    } else if (v === 'save' && saved.region) {
+      const name = (prompt('Name this zone', '') ?? '').trim();
+      if (name) {
+        const c = constellations.add(name, saved.region.kind, saved.region.points);
+        saved.region = { ...saved.region, id: c.id, name: c.name };
+        map.setRegion(saved.region);
+        save();
+        status(`Saved "${c.name}".`, 'info');
+      }
+    } else if (v === 'delete' && saved.region?.id) {
+      constellations.remove(saved.region.id);
+      saved.region = { ...saved.region, id: undefined, name: undefined };
+      map.setRegion(saved.region);
+      save();
+      status('Zone deleted. The shape stays until you pick something else.', 'info');
+    }
+    renderDiscover();
+  });
+  const lookSel = $<HTMLSelectElement>('#mu-look');
+  lookSel.value = map.sky.style;
+  lookSel.addEventListener('change', () => mapEl.querySelector<HTMLButtonElement>(`.fm-looks [data-look="${lookSel.value}"]`)?.click());
+  const toolSel = $<HTMLSelectElement>('#mu-tool');
+  toolSel.value = map.mode;
+  toolSel.addEventListener('change', () => map.setMode(toolSel.value as 'steer' | 'box' | 'lasso'));
   const setFilter = (k: Facet | null, v: string) => {
     for (const f of FACETS) saved.filters[f] = f === k ? v : '';
     if (k) clearRegion();
@@ -890,32 +984,23 @@ async function main() {
     renderStations();
     if (steerTimer) clearTimeout(steerTimer);
     engine?.setUpcoming?.(upcomingList(5));
+    renderMapPoints();
+    syncField(true);
+    // The playing song already fits the new choice: keep it; what follows comes from the choice (Kyle 2026-12-11).
+    const cur = engine?.current;
+    if (cur && engine && !engine.paused && matchesFilters(cur, hardFilters())) {
+      status(`Playing ${choiceLabel(k, v)}. This song fits, so it keeps going.`, 'info');
+      return;
+    }
     const nextT = wantsMusic() ? pickNext() : null; // pickNext explains when nothing matches
     if (wantsMusic() && !nextT) return;
     await startListening(nextT ?? undefined);
     status(`Now playing ${choiceLabel(k, v)}.`, 'info');
   };
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.dc-tabs [data-tab]')) {
-    b.addEventListener('click', () => {
-      saved.tab = b.dataset.tab as Tab;
-      save();
-      renderDiscover();
-    });
-  }
   $('#dc-relax').addEventListener('click', () => {
     clearRegion();
     setFilter(null, '');
     status('Showing all music.', 'info');
-  });
-  // Using the Map makes it the active Discover option.
-  mapEl.addEventListener('pointerdown', () => {
-    if (activeFacet()) setFilter(null, '');
-  });
-  mapEl.addEventListener('change', () => {
-    if (activeFacet()) setFilter(null, '');
-  });
-  mapEl.addEventListener('keydown', (e) => {
-    if (e.key.startsWith('Arrow') && activeFacet()) setFilter(null, '');
   });
   const stationInfo = () => {
     const s = catalog.stations.find((x) => x.id === saved.filters.stations);
@@ -1406,12 +1491,8 @@ async function main() {
         body.append(el);
       };
       if (name === 'radio') {
-        if (saved.tab === 'flow') {
-          saved.tab = 'stations';
-          save();
-          renderDiscover();
-        }
-        lend($('#view-discover'));
+        renderDiscover();
+        lend(chipsEl);
         lend($('#favs-block'));
       } else if (name === 'flow') {
         mapLent = true;
