@@ -12,7 +12,6 @@ test('choosing Ancient Kingdoms moves music only; sounds keep playing', async ({
   expect(before.layers[0]?.id).toBe('amb-rain-glass');
 
   await pick(page, 'stations', 'ancient-kingdoms');
-  await expect(page.locator('#station-info')).toContainText('ancient civilizations');
   await page.waitForFunction(() => (window as any).__ariosifi.engine.current?.station === 'ancient-kingdoms', null, { timeout: 20000 });
 
   const after = await snap(page);
@@ -24,50 +23,56 @@ test('choosing Ancient Kingdoms moves music only; sounds keep playing', async ({
   expect(filters.genres).toBe('');
 });
 
-test('Discover shows one option at a time and Flow Map is one of them', async ({ page }) => {
-  await page.goto('/?view=discover');
-  await page.click('.dc-tabs [data-tab="moods"]');
-  await expect(page.locator('.chip[data-facet="moods"]').first()).toBeVisible();
-  await expect(page.locator('.chip[data-facet="stations"]')).toHaveCount(0);
-  await expect(page.locator('#flowmap')).toBeHidden();
-  await page.click('.dc-tabs [data-tab="flow"]');
+test('Music is one screen: four dropdowns over one map that stays put', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?view=music');
+  for (const id of ['#mu-mode', '#mu-pick', '#mu-look', '#mu-tool']) await expect(page.locator(id)).toBeVisible();
+  await expect(page.locator('#view-discover .dc-tabs')).toHaveCount(0);
   await expect(page.locator('.fm-plot')).toBeVisible();
-  await expect(page.locator('#dc-chips')).toBeHidden();
+  await expect(page.locator('.chip:visible')).toHaveCount(0);
+  await expect(page.locator('.fm-modes')).toBeHidden(); // the tool dropdown replaces these
+  const y0 = (await page.locator('.fm-plot').boundingBox())!.y;
+  await page.mouse.move(200, 300);
+  await page.mouse.wheel(0, 900);
+  await page.waitForTimeout(300);
+  expect((await page.locator('.fm-plot').boundingBox())!.y).toBe(y0);
+  // Mode changes only recolor the map; the choice dropdown follows the mode.
+  await page.selectOption('#mu-mode', 'moods');
+  await expect(page.locator('#mu-pick option').first()).toHaveText('Any mood');
+  expect(await page.evaluate(() => (window as any).__ariosifi.saved.filters.moods)).toBe('');
+  // Look and tool.
+  await page.selectOption('#mu-look', 'sonar');
+  await expect(page.locator('#flowmap .fm-sky')).toHaveAttribute('data-style', 'sonar');
+  await page.selectOption('#mu-tool', 'box');
+  await expect(page.locator('.fm-plot')).toHaveAttribute('data-mode', 'box');
 });
 
-test('Discover asks first; Cancel changes nothing, OK switches right away', async ({ page }) => {
-  await page.goto('/?view=discover');
+test('Picking a choice switches right away; a song that already fits keeps playing', async ({ page }) => {
+  await page.goto('/?view=music');
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
-  await page.waitForTimeout(2000);
-  const first = await page.evaluate(() => (window as any).__ariosifi.engine.current.id);
-
-  await page.click('.chip[data-facet="stations"][data-value="ancient-kingdoms"]');
-  await expect(page.locator('#confirm')).toBeVisible();
-  await expect(page.locator('#confirm-msg')).toHaveText('Switch to Ancient Kingdoms?');
-  await page.click('#confirm-cancel');
-  await expect(page.locator('#confirm')).toBeHidden();
-  expect(await page.evaluate(() => (window as any).__ariosifi.saved.filters.stations)).toBe('');
-  expect(await page.evaluate(() => (window as any).__ariosifi.engine.current.id)).toBe(first);
-
-  await page.click('.chip[data-facet="stations"][data-value="ancient-kingdoms"]');
-  await page.click('#confirm-ok');
-  // Immediate: the new station starts within a couple of seconds, not at the next phrase boundary.
-  await page.waitForFunction(() => (window as any).__ariosifi.engine.current?.station === 'ancient-kingdoms', null, { timeout: 4000 });
-  await expect(page.locator('#status')).toContainText('Now playing Ancient Kingdoms');
+  await page.waitForFunction(() => !(window as any).__ariosifi.engine.transitioning);
+  const cur = await page.evaluate(() => (window as any).__ariosifi.engine.current);
+  await pick(page, 'stations', cur.station);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => (window as any).__ariosifi.engine.current.id)).toBe(cur.id);
+  await expect(page.locator('#status')).toContainText('keeps going');
+  const other = cur.station === 'ancient-kingdoms' ? 'velvet-room' : 'ancient-kingdoms';
+  await pick(page, 'stations', other);
+  await page.waitForFunction((st) => (window as any).__ariosifi.engine.current?.station === st, other, { timeout: 4000 });
 });
 
-test('OK on a Discover choice starts playback when nothing is playing yet', async ({ page }) => {
-  await page.goto('/?view=discover');
-  await page.click('.chip[data-facet="stations"][data-value="ancient-kingdoms"]');
-  await page.click('#confirm-ok');
+test('A choice starts playback when nothing is playing yet', async ({ page }) => {
+  await page.goto('/?view=music');
+  await pick(page, 'stations', 'ancient-kingdoms');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current?.station === 'ancient-kingdoms', null, { timeout: 8000 });
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Pause');
 });
 
 test('?station=ancient-kingdoms preselects the station', async ({ page }) => {
   await page.goto('/?station=ancient-kingdoms');
-  await expect(page.locator('.chip.active[data-facet="stations"]')).toHaveAttribute('data-value', 'ancient-kingdoms');
+  await expect(page.locator('#mu-mode')).toHaveValue('stations');
+  await expect(page.locator('#mu-pick')).toHaveValue('ancient-kingdoms');
 });
 
 test('player bar: position moves, seek jumps, next and back return to the same track', async ({ page }) => {

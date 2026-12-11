@@ -60,8 +60,8 @@ test('Favorites: save a track and a station, keep them after reload, play favori
 
 test('Discover: Energy and Environment tabs, and the no-matches message', async ({ page }) => {
   await page.goto('/?view=discover');
-  await page.click('.dc-tabs [data-tab="energy"]');
-  await expect(page.locator('.chip[data-facet="energy"]')).toHaveCount(4); // Any + Low/Medium/High
+  await page.selectOption('#mu-mode', 'energy');
+  await expect(page.locator('#mu-pick option')).toHaveCount(4); // Any + Low/Medium/High
   await pick(page, 'energy', 'High');
   await waitPlaying(page);
   expect(await A(page, 'sw.engine.current.energy')).toBeGreaterThanOrEqual(2 / 3);
@@ -71,21 +71,13 @@ test('Discover: Energy and Environment tabs, and the no-matches message', async 
   expect(await A(page, 'sw.saved.scene')).toBe(''); // a music theme never changes the scenery
   expect(await A(page, 'sw.saved.filters.energy')).toBe(''); // one option at a time
 
-  // The test catalog has no seaside music: explain and offer a reset, keep playing what we had.
-  const before = await current(page);
-  await page.click('.chip[data-facet="environments"][data-value="seaside"]');
-  await page.click('#confirm-ok');
-  await expect(page.locator('#dc-empty')).toBeVisible();
-  await expect(page.locator('#dc-empty-msg')).toContainText('No tracks match environment "Seaside"');
-  expect(await current(page)).toBe(before);
-  await page.click('#dc-relax');
-  await expect(page.locator('#dc-empty')).toBeHidden();
-  expect(await A(page, 'sw.saved.filters.environments')).toBe('');
+  // The test catalog has no seaside music: that choice can't be picked.
+  await expect(page.locator('#mu-pick option[value="seaside"]')).toHaveAttribute('disabled', '');
 });
 
 test('Starmap: shows playable tracks as stars, keyboard moves the target, thin areas are explained', async ({ page }) => {
   await page.goto('/?view=discover');
-  await page.click('.dc-tabs [data-tab="flow"]');
+  await page.selectOption('#mu-mode', 'flow');
   expect(Number(await page.locator('#flowmap .fm-sky').getAttribute('data-stars'))).toBeGreaterThan(5);
   await page.locator('.fm-plot').focus();
   for (let i = 0; i < 9; i++) await page.keyboard.press('Shift+ArrowUp');
@@ -100,7 +92,7 @@ test('Starmap: shows playable tracks as stars, keyboard moves the target, thin a
 test('Flowfield: clicking a far spot while music plays changes the song within a couple of seconds', async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 1400 });
   await page.goto('/?view=discover');
-  await page.click('.dc-tabs [data-tab="flow"]');
+  await page.selectOption('#mu-mode', 'flow');
   const plot = page.locator('#flowmap .fm-plot');
   await plot.scrollIntoViewIfNeeded();
   const b = (await plot.boundingBox())!;
@@ -127,20 +119,19 @@ test('Flowfield: clicking a far spot while music plays changes the song within a
 test('Starmap: draw a box and a freeform shape, play only inside, save and replay a constellation', async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 1400 });
   await page.goto('/?view=discover');
-  await page.click('.dc-tabs [data-tab="flow"]');
+  await page.selectOption('#mu-mode', 'flow');
   const plot = page.locator('#flowmap .fm-plot');
   await plot.scrollIntoViewIfNeeded();
   const b = (await plot.boundingBox())!;
   const P = (x: number, y: number) => [b.x + x * b.width, b.y + (1 - y) * b.height] as const;
 
   // Box: lower-left quarter of the sky (calm, unobtrusive).
-  await page.click('.fm-modes [data-mode="box"]');
+  await page.selectOption('#mu-tool', 'box');
   await page.mouse.move(...P(0.02, 0.6));
   await page.mouse.down();
   for (let i = 1; i <= 10; i++) await page.mouse.move(...P(0.02 + i * 0.058, 0.6 - i * 0.058));
   await page.mouse.up();
-  await expect(page.locator('.fm-region')).toBeVisible();
-  await expect(page.locator('.fm-region-text')).toContainText('inside');
+  await expect(page.locator('#mu-pick')).toHaveValue('shape');
   await waitPlaying(page); // drawing from idle starts the radio inside the shape
   const inside = () =>
     A(page, `(() => { const t = sw.engine.current; const r = sw.saved.region.points; const xs = r.map(p => p.attention), ys = r.map(p => p.energy);
@@ -149,16 +140,15 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
   expect(await inside()).toBe(true);
 
   // Save it as a constellation, then skip: still inside.
-  await page.fill('.fm-name', 'Deep work');
-  await page.click('.fm-save button');
-  await expect(page.locator('.fm-saved .cst')).toHaveCount(1);
-  await expect(page.locator('.fm-saved .cst')).toContainText('Deep work');
+  page.once('dialog', (d) => d.accept('Deep work'));
+  await page.selectOption('#mu-pick', 'save');
+  await expect(page.locator('#mu-pick option:checked')).toHaveText('Deep work');
   await page.click('#skip');
   await page.waitForTimeout(1500);
   expect(await inside()).toBe(true);
 
   // Freeform: a loop in the lively corner replaces the box.
-  await page.click('.fm-modes [data-mode="lasso"]');
+  await page.selectOption('#mu-tool', 'lasso');
   const c = [0.75, 0.75];
   await page.mouse.move(...P(c[0] + 0.2, c[1]));
   await page.mouse.down();
@@ -181,7 +171,7 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
   await page.click('.views [data-view="music"]');
   await pick(page, 'stations', 'ancient-kingdoms');
   expect(await A(page, 'sw.saved.region')).toBe(null);
-  await page.click('.dc-tabs [data-tab="flow"]');
+  await page.selectOption('#mu-mode', 'flow');
   await expect(page.locator('#flowmap .fm-station-label')).toHaveText('Ancient Kingdoms');
   expect(await page.locator('#flowmap .fm-station-path').getAttribute('d')).toMatch(/^M.+Z$/);
 });

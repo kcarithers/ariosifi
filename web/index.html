@@ -67,28 +67,29 @@
         </div>
         <p class="explore"><button id="go-discover">Explore by genre, mood and more</button> <button id="go-ambiance">Add background sounds</button> <button id="go-scenes">Choose a scene</button></p>
       </section>
-      <section id="view-discover" data-view="music" class="discover" aria-labelledby="dc-h">
-        <h2 id="dc-h">Music</h2>
-        <div class="dc-tabs" role="tablist" aria-label="Find music by">
-          <button role="tab" data-tab="flow" class="tab-star">◉ Flowfield</button>
-          <button role="tab" data-tab="stations">Stations</button>
-          <button role="tab" data-tab="genres">Genres</button>
-          <button role="tab" data-tab="moods">Moods</button>
-          <button role="tab" data-tab="energy">Energy</button>
-          <button role="tab" data-tab="activities">Activities</button>
-          <button role="tab" data-tab="instruments">Instruments</button>
-          <button role="tab" data-tab="environments">Environments</button>
+      <section id="view-discover" data-view="music" class="discover music-one" aria-labelledby="dc-h">
+        <h2 id="dc-h" class="sr-only">Music</h2>
+        <div class="mu-bar">
+          <label>Browse by <select id="mu-mode">
+            <option value="flow">All music</option>
+            <option value="stations">Station</option>
+            <option value="genres">Genre</option>
+            <option value="moods">Mood</option>
+            <option value="energy">Energy</option>
+            <option value="activities">Activity</option>
+            <option value="instruments">Instrument</option>
+            <option value="environments">Environment</option>
+          </select></label>
+          <label><span id="mu-pick-l">Choice</span> <select id="mu-pick"></select></label>
+          <label>Look <select id="mu-look"><option value="ripple">Ripple</option><option value="sonar">Sonar</option><option value="atoms">Atoms</option></select></label>
+          <label>Tool <select id="mu-tool"><option value="steer">Steer</option><option value="box">Box</option><option value="lasso">Draw</option></select></label>
         </div>
-        <div id="dc-panel" role="tabpanel">
-          <div id="dc-field" class="dc-field" hidden></div>
-          <div id="dc-chips" class="chips"></div>
-          <div id="dc-empty" class="empty" hidden>
-            <p id="dc-empty-msg"></p>
-            <button id="dc-relax">Show all music</button>
-          </div>
-          <div id="flowmap" hidden></div>
+        <div id="flowmap"></div>
+        <div hidden>
+          <div id="dc-field"></div><div id="dc-chips"></div>
+          <div id="dc-empty"><p id="dc-empty-msg"></p><button id="dc-relax">Show all music</button></div>
+          <p id="station-info"></p>
         </div>
-        <p id="station-info" class="hint"></p>
       </section>
       <section id="view-ambiance" data-view="ambiance" aria-labelledby="am-h">
         <h2 id="am-h">Ambiance</h2>

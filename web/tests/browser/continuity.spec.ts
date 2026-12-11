@@ -112,7 +112,7 @@ test('rapid Map drags commit once with the latest coordinates and stack no trans
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current);
   await page.setViewportSize({ width: 1000, height: 1400 });
-  await page.click('.dc-tabs [data-tab="flow"]');
+  await page.selectOption('#mu-mode', 'flow');
   await page.locator('.fm-plot').scrollIntoViewIfNeeded();
   const box = (await page.locator('.fm-plot').boundingBox())!;
   const before = await page.evaluate(() => (window as any).__ariosifi.steer.commits);
