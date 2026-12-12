@@ -81,6 +81,10 @@ export class FlowMap {
           <button type="button" role="tab" data-look="sonar" aria-selected="false">Sonar</button>
           <button type="button" role="tab" data-look="atoms" aria-selected="false">Atoms</button>
           <button type="button" role="tab" data-look="constellation" aria-selected="false">Constellation</button>
+          <button type="button" role="tab" data-look="tide" aria-selected="false">Tide</button>
+          <button type="button" role="tab" data-look="fireflies" aria-selected="false">Fireflies</button>
+          <button type="button" role="tab" data-look="weave" aria-selected="false">Weave</button>
+          <button type="button" role="tab" data-look="rain" aria-selected="false">Rain</button>
         </div>
       </div>
       <div class="fm-wrap">

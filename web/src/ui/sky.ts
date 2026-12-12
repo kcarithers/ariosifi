@@ -13,8 +13,8 @@ import { inRegion, type MapPoint } from '../flow/map';
  */
 export const ANIMATE_FIELD = true;
 
-export type FieldStyle = 'ripple' | 'sonar' | 'atoms' | 'constellation';
-export const FIELD_STYLES: FieldStyle[] = ['ripple', 'sonar', 'atoms', 'constellation'];
+export type FieldStyle = 'ripple' | 'sonar' | 'atoms' | 'constellation' | 'tide' | 'fireflies' | 'weave' | 'rain';
+export const FIELD_STYLES: FieldStyle[] = ['ripple', 'sonar', 'atoms', 'constellation', 'tide', 'fireflies', 'weave', 'rain'];
 
 export interface FieldPoint extends MapPoint {
   /** Light this dot up (the chosen station's tracks) while the rest dim. */
@@ -25,6 +25,8 @@ export interface FieldPoint extends MapPoint {
   id?: string;
   /** A favorite: twinkles now and then. */
   fav?: boolean;
+  /** Instruments and moods: Weave links songs that share one. */
+  tags?: string[];
 }
 
 interface Dot {
@@ -37,6 +39,9 @@ interface Dot {
   ph: number; // per-dot phase for drift and orbits
   id?: string;
   fav: boolean;
+  tags: string[];
+  /** Fireflies: how far this dot has fallen into step with its station (0 own pace, 1 in sync). */
+  sync: number;
 }
 
 /** Each station breathes at its own slow pace (5–9 s), all its dots together: "station tides". */
@@ -79,7 +84,37 @@ function webOf(dots: { x: number; y: number }[], k = 3, maxD = 0.085): [number, 
   return out;
 }
 
+const hueOfTag = (t: string) => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+
+/** Weave: each song is threaded to its two nearest songs that share an instrument or mood. */
+function weaveOf(dots: { x: number; y: number; tags: string[] }[], maxD = 0.22): [number, number, number][] {
+  const seen = new Set<number>();
+  const out: [number, number, number][] = [];
+  const n = dots.length;
+  for (let i = 0; i < n; i++) {
+    const ti = dots[i].tags;
+    if (!ti.length) continue;
+    const near: [number, number, string][] = [];
+    for (let j = 0; j < n; j++) {
+      if (i === j) continue;
+      const d = Math.hypot(dots[i].x - dots[j].x, (dots[i].y - dots[j].y) * 0.62);
+      if (d > maxD) continue;
+      const shared = ti.find((t) => dots[j].tags.includes(t));
+      if (shared) near.push([d, j, shared]);
+    }
+    near.sort((a, b) => a[0] - b[0]);
+    for (const [, j, tag] of near.slice(0, 2)) {
+      const key = i < j ? i * n + j : j * n + i;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push([i, j, Math.floor(hueOfTag(tag) / 45)]); // 8 hue buckets keep the drawing batched
+    }
+  }
+  return out;
+}
+
 export class StarSky {
+  private weave: [number, number, number][] = [];
   private dots: Dot[] = [];
   private web: [number, number][] = [];
   private region: MapPoint[] | null = null;
@@ -135,8 +170,9 @@ export class StarSky {
       const t0 = performance.now() / 1000;
       for (const d of gone) this.ghosts.push({ x: d.x, y: d.y, color: d.color, t0 });
     }
-    this.dots = points.map((p, i) => ({ x: p.attention, y: 1 - p.energy, color: p.color ?? '#dfe6ff', inside: false, hi: !!p.hi, hit: -10, ph: hash(i + p.attention * 31 + p.energy * 17) * 6.2832, id: p.id, fav: !!p.fav }));
+    this.dots = points.map((p, i) => ({ x: p.attention, y: 1 - p.energy, color: p.color ?? '#dfe6ff', inside: false, hi: !!p.hi, hit: -10, ph: hash(i + p.attention * 31 + p.energy * 17) * 6.2832, id: p.id, fav: !!p.fav, tags: p.tags ?? [], sync: 0 }));
     this.web = webOf(this.dots);
+    this.weave = weaveOf(this.dots);
     this.count = this.dots.length;
     this.canvas.dataset.stars = String(this.count);
     this.markInside();
@@ -236,7 +272,11 @@ export class StarSky {
     // --- the moving part ---
     let boostOf: (d: Dot, px: number, py: number) => number = () => 0;
     const atoms = this.style === 'atoms';
-    if (motion && (this.style === 'ripple' || atoms)) {
+    const weave = this.style === 'weave';
+    const style = this.style;
+    let bob: ((x: number, y: number) => number) | null = null; // Tide: dots float on the swell
+    const dt = Math.min(0.5, Math.max(0, sec - this.secPrev));
+    if (motion && (this.style === 'ripple' || atoms || weave)) {
       // A ring leaves the playing track on every beat and crosses the map in two beats. Atoms keeps the ring
       // invisible and lets it travel through the web instead.
       const speed = reach / (2 * beat);
@@ -245,7 +285,7 @@ export class StarSky {
       for (let k = 0; k < 3; k++) rings.push(((phase % 1) + k) * beat * speed);
       const width = Math.max(10, w * 0.035);
       g.lineWidth = 1;
-      for (const r of atoms ? [] : rings) {
+      for (const r of atoms || weave ? [] : rings) {
         const a = Math.max(0, 1 - r / reach) * (playing ? 0.35 : 0.15);
         if (a <= 0) continue;
         g.strokeStyle = `rgba(214, 228, 255, ${a})`;
@@ -310,6 +350,96 @@ export class StarSky {
         if (a < 0) a += 6.2832;
         if (passed(a)) d.hit = sec;
         return Math.exp(-(sec - d.hit) / 1.1) * (playing ? 1 : 0.6);
+      };
+    }
+
+    if (motion && style === 'tide') {
+      // Swells roll across the map: calm music, long slow swells; lively music, quicker and choppier.
+      // A crest passing the current station's dots lights them (Kyle: the wave's impact is the current elements).
+      const k = (6.2832 * 1.4) / w;
+      const per = playing ? 9 - 5 * energy : 11;
+      const om = 6.2832 / per;
+      const A = h * (0.012 + 0.022 * (playing ? energy : 0.2));
+      const chop = playing ? energy : 0.2;
+      const th = (x: number, y: number, t: number) => k * x - om * t + y * 0.004;
+      const crest = (v: number) => Math.floor((v - 1.5708) / 6.2832);
+      const tPrev = sec - dt;
+      g.lineWidth = 1;
+      const lines = small ? 4 : 7;
+      for (let j = 0; j < lines; j++) {
+        const y0 = (h * (j + 0.5)) / lines;
+        g.strokeStyle = `rgba(150, 205, 255, ${playing ? 0.16 : 0.09})`;
+        g.beginPath();
+        for (let x = 0; x <= w + 12; x += 12) {
+          const v = th(x, y0, sec);
+          const y = y0 + A * Math.sin(v) + chop * A * 0.45 * Math.sin(2.7 * v + j);
+          if (x === 0) g.moveTo(x, y);
+          else g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+      bob = (x, y) => A * 0.7 * Math.sin(th(x, y, sec));
+      boostOf = (d, x, y) => {
+        const v = th(x, y, sec);
+        if (crest(v) !== crest(th(x, y, tPrev))) d.hit = sec;
+        return Math.max(0, Math.sin(v)) ** 6 * (playing ? 0.8 : 0.4);
+      };
+    } else if (motion && style === 'fireflies') {
+      // Each dot blinks at its own pace; the current station's dots fall into step and pulse together,
+      // then drift apart again when the song moves to another station.
+      const common = sec / (playing ? 4.5 - 2 * energy : 5);
+      boostOf = (d) => {
+        const active = this.highlight ? d.hi : d.color === activeColor;
+        d.sync += ((active ? 1 : 0) - d.sync) * Math.min(1, dt / 2.5);
+        const own = sec / (3 + 3 * hash(d.ph)) + d.ph / 6.2832;
+        const diff = ((((common - own) % 1) + 1.5) % 1) - 0.5;
+        const p = own + diff * d.sync;
+        const f = (0.5 + 0.5 * Math.cos(6.2832 * p)) ** 8;
+        if (active && d.sync > 0.6 && f > 0.85) d.hit = sec;
+        return f;
+      };
+    } else if (motion && style === 'rain') {
+      // A light drizzle: each drop falls, lands and rings outward; songs it reaches light up.
+      const N = Math.round((small ? 5 : 9) + 10 * (playing ? energy : 0.2));
+      const cyc = 2.8;
+      const maxR = Math.min(w, h) * 0.16;
+      const fall = 0.3;
+      const streaks = new Path2D();
+      const rip: { x: number; y: number; r: number; rp: number; a: number }[] = [];
+      for (let i = 0; i < N; i++) {
+        const t = sec / cyc + hash(i * 7.13 + 1);
+        const c = Math.floor(t);
+        const f = t - c;
+        const x = hash(i * 13.7 + c * 1.31) * w;
+        const y = (0.06 + 0.9 * hash(i * 5.3 + c * 2.97)) * h;
+        if (f < fall) {
+          const yy = y - (1 - f / fall) * h * 0.22;
+          streaks.moveTo(x, yy - 9);
+          streaks.lineTo(x, yy);
+        } else {
+          const q = (f - fall) / (1 - fall);
+          const r = q * maxR;
+          rip.push({ x, y, r, rp: r - (dt / cyc / (1 - fall)) * maxR, a: 1 - q });
+        }
+      }
+      g.strokeStyle = 'rgba(190, 215, 255, 0.35)';
+      g.lineWidth = 1;
+      g.stroke(streaks);
+      for (const o of rip) {
+        g.strokeStyle = `rgba(190, 215, 255, ${0.4 * o.a})`;
+        g.beginPath();
+        g.arc(o.x, o.y, Math.max(0.5, o.r), 0, 6.2832);
+        g.stroke();
+      }
+      const width = Math.max(8, w * 0.025);
+      boostOf = (d, x, y) => {
+        let b = 0;
+        for (const o of rip) {
+          const dist = Math.hypot(x - o.x, y - o.y);
+          if (dist > o.rp && dist <= o.r) d.hit = sec;
+          b = Math.max(b, Math.exp(-((dist - o.r) ** 2) / (width * width)) * o.a);
+        }
+        return b;
       };
     }
 
@@ -430,6 +560,7 @@ export class StarSky {
       } else {
         px[i] = d.x * w;
         py[i] = d.y * h;
+        if (bob) py[i] += bob(px[i], py[i]);
       }
       boost[i] = boostOf(d, px[i], py[i]);
       lit[i] = focus ? d.inside : this.highlight ? d.hi : null;
@@ -458,6 +589,31 @@ export class StarSky {
       for (let lv = 0; lv < levels; lv++) {
         g.strokeStyle = `rgba(205, 220, 255, ${0.1 + (lv / (levels - 1)) * 0.5})`;
         g.stroke(paths[lv]);
+      }
+    }
+
+    // --- the weave: threads between songs that share an instrument or mood, swaying slowly ---
+    if (weave && this.weave.length) {
+      const paths: Path2D[][] = Array.from({ length: 8 }, () => [new Path2D(), new Path2D()]);
+      for (const [a, b, hb] of this.weave) {
+        if (lit[a] === false && lit[b] === false) continue;
+        const mx = (px[a] + px[b]) / 2;
+        const my = (py[a] + py[b]) / 2;
+        const dx = px[b] - px[a];
+        const dy = py[b] - py[a];
+        const len = Math.hypot(dx, dy) || 1;
+        const e = (boost[a] + boost[b]) / 2;
+        const sway = (motion ? Math.sin(sec * 0.35 + this.dots[a].ph + this.dots[b].ph) : 0.5) * (small ? 4 : 9) * (1 + e);
+        const p = paths[hb][e > 0.25 ? 1 : 0];
+        p.moveTo(px[a], py[a]);
+        p.quadraticCurveTo(mx - (dy / len) * sway, my + (dx / len) * sway, px[b], py[b]);
+      }
+      g.lineWidth = small ? 0.6 : 0.9;
+      for (let hb = 0; hb < 8; hb++) {
+        g.strokeStyle = `hsla(${hb * 45 + 20}, 70%, 72%, 0.16)`;
+        g.stroke(paths[hb][0]);
+        g.strokeStyle = `hsla(${hb * 45 + 20}, 80%, 78%, 0.55)`;
+        g.stroke(paths[hb][1]);
       }
     }
 

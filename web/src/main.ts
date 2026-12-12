@@ -668,7 +668,7 @@ async function main() {
       return v ? `hsl(${hueOf(v)} 72% 66%)` : '#5a6670';
     };
     const selF = k && sel ? filterFor(k, sel) : null;
-    const pts = all.map((t) => ({ attention: t.attention, energy: t.energy, hi: !!selF && matchesFilters(t, selF), color: groupColor(t), id: t.id, fav: favs.has('tracks', t.id) }));
+    const pts = all.map((t) => ({ attention: t.attention, energy: t.energy, hi: !!selF && matchesFilters(t, selF), color: groupColor(t), id: t.id, fav: favs.has('tracks', t.id), tags: [...facet(t, 'instruments'), ...facet(t, 'moods')] }));
     map.setPoints(pts);
     homeSky.setPoints(pts);
     const st = k === 'stations' ? sel : '';

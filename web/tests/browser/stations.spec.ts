@@ -32,7 +32,7 @@ test('Music is one screen: four dropdowns over one map that stays put', async ({
   await expect(page.locator('.chip:visible')).toHaveCount(0);
   await expect(page.locator('.fm-modes')).toBeHidden(); // the tool dropdown replaces these
   // Looks: Ripple, Sonar, Atoms and Constellation (your listening path) are separate options.
-  await expect(page.locator('#mu-look option')).toHaveText(['Ripple', 'Sonar', 'Atoms', 'Constellation']);
+  await expect(page.locator('#mu-look option')).toHaveText(['Ripple', 'Sonar', 'Atoms', 'Constellation', 'Tide', 'Fireflies', 'Weave', 'Rain']);
   await page.selectOption('#mu-look', 'constellation');
   expect(await page.evaluate(() => (window as any).__ariosifi.map.sky.style)).toBe('constellation');
   await page.selectOption('#mu-look', 'ripple');
