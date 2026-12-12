@@ -531,6 +531,13 @@ async function main() {
     countIn: (poly) => eligible(catalog.tracks, { entitledTiers: entitled(), filters: { ...baseFilters(), region: poly } }).length,
     constellations,
     onRegion: (r) => {
+      // Every drawn shape is kept (Kyle couldn't find shapes he never "saved"): it gets a name now and
+      // shows under Tool, ready to pick again. Rename or delete it from the same list.
+      if (r && !r.id) {
+        const c = constellations.add('', r.kind, r.points);
+        r = { ...r, id: c.id, name: c.name };
+        map.setRegion(r);
+      }
       const same = !!r && !!saved.region && JSON.stringify(r.points) === JSON.stringify(saved.region.points);
       saved.region = r;
       if (r) {
@@ -853,9 +860,9 @@ async function main() {
       pickSel.innerHTML =
         (k ? `<option value="keep">Now: ${esc(labelOf(k, saved.filters[k]))}</option>` : '') +
         `<option value="all">Everything (steer anywhere)</option>` +
-        (saved.region && !saved.region.id ? `<option value="shape">Your shape</option><option value="save">Save this shape…</option>` : '') +
+        (saved.region && !saved.region.id ? `<option value="shape">Your shape</option>` : '') +
         zones.map((z) => `<option value="zone:${esc(z.id)}">${esc(z.name)}</option>`).join('') +
-        (saved.region?.id ? `<option value="delete">Delete "${esc(saved.region.name ?? 'zone')}"</option>` : '');
+        (saved.region?.id ? `<option value="rename">Rename "${esc(saved.region.name ?? 'shape')}"…</option><option value="delete">Delete "${esc(saved.region.name ?? 'shape')}"</option>` : '');
       pickSel.value = cur;
     } else {
       $('#mu-pick-l').textContent = { stations: 'Station', genres: 'Genre', moods: 'Mood', energy: 'Energy', activities: 'Activity', instruments: 'Instrument', environments: 'Environment' }[tab];
@@ -874,6 +881,7 @@ async function main() {
       pickSel.value = cur;
     }
     renderMapPoints();
+    renderTool();
     // Chips for the full-screen Radio sheet (it borrows them, with search): the mode's choices, or stations.
     const ct: Exclude<Tab, 'flow'> = tab === 'flow' ? 'stations' : tab;
     const cc = saved.filters[ct];
@@ -910,15 +918,9 @@ async function main() {
       for (const f of FACETS) saved.filters[f] = '';
       map.selectConstellation(v.slice(5));
       void playRegion();
-    } else if (v === 'save' && saved.region) {
-      const name = (prompt('Name this zone', '') ?? '').trim();
-      if (name) {
-        const c = constellations.add(name, saved.region.kind, saved.region.points);
-        saved.region = { ...saved.region, id: c.id, name: c.name };
-        map.setRegion(saved.region);
-        save();
-        status(`Saved "${c.name}".`, 'info');
-      }
+    } else if (v === 'rename' && saved.region?.id) {
+      const name = (prompt('Name this shape', saved.region.name ?? '') ?? '').trim();
+      if (name) renameShape(saved.region.id, name);
     } else if (v === 'delete' && saved.region?.id) {
       constellations.remove(saved.region.id);
       saved.region = { ...saved.region, id: undefined, name: undefined };
@@ -932,8 +934,34 @@ async function main() {
   lookSel.value = map.sky.style;
   lookSel.addEventListener('change', () => mapEl.querySelector<HTMLButtonElement>(`.fm-looks [data-look="${lookSel.value}"]`)?.click());
   const toolSel = $<HTMLSelectElement>('#mu-tool');
-  toolSel.value = map.mode;
-  toolSel.addEventListener('change', () => map.setMode(toolSel.value as 'steer' | 'box' | 'lasso'));
+  /** Tool: Steer / Box / Draw, then every saved shape, so a shape is one tap away. */
+  function renderTool() {
+    const zones = constellations.list;
+    toolSel.innerHTML =
+      `<option value="steer">Steer</option><option value="box">Box</option><option value="lasso">Draw</option>` +
+      (zones.length ? `<optgroup label="Your shapes">${zones.map((z) => `<option value="zone:${esc(z.id)}">${esc(z.name)}</option>`).join('')}</optgroup>` : '');
+    toolSel.value = saved.region?.id && zones.some((z) => z.id === saved.region!.id) ? `zone:${saved.region.id}` : map.mode;
+  }
+  const renameShape = (id: string, name: string) => {
+    constellations.rename(id, name);
+    if (saved.region?.id === id) {
+      saved.region = { ...saved.region, name: name.slice(0, 40) };
+      map.setRegion(saved.region);
+      save();
+    }
+    status(`Renamed to "${name}".`, 'info');
+  };
+  toolSel.addEventListener('change', () => {
+    const v = toolSel.value;
+    if (v.startsWith('zone:')) {
+      for (const f of FACETS) saved.filters[f] = '';
+      map.selectConstellation(v.slice(5));
+      void playRegion();
+      renderDiscover();
+      return;
+    }
+    map.setMode(v as 'steer' | 'box' | 'lasso');
+  });
   const setFilter = (k: Facet | null, v: string) => {
     for (const f of FACETS) saved.filters[f] = f === k ? v : '';
     if (k) clearRegion();
