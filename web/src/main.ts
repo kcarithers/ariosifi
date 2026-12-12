@@ -697,6 +697,7 @@ async function main() {
     const st = k === 'stations' ? sel : '';
     const area = st ? { name: stationName(st), points: hullOf(pts.filter((p) => p.hi), 0.025), color: stationColor(st) } : selF ? { name: labelOf(k!, sel), points: hullOf(pts.filter((p) => p.hi), 0.025), color: '#ffffff' } : null;
     map.setStationArea(area && area.points.length >= 3 ? area : null);
+    map.setChoice(!!selF);
     // Group names on the map for the Browse-by mode (Kyle 2026-12-11); hold one for a second to pick it.
     const gk = isFlow(tab) ? null : tab;
     map.setGroups(

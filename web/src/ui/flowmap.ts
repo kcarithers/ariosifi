@@ -216,6 +216,14 @@ export class FlowMap {
     }
   }
 
+  private choice = false;
+  /** A station, genre... is picked: the target ring hides (it shows again while a finger steers). */
+  setChoice(on: boolean) {
+    if (this.choice === on) return;
+    this.choice = on;
+    this.render(null);
+  }
+
   private groups: MapGroup[] = [];
   private groupSel = '';
   /** Group names sit on the map where each group's tracks are; hold one for a second to pick it. */
@@ -642,7 +650,7 @@ export class FlowMap {
 
   private render(_: unknown) {
     const v = this.value;
-    this.target.hidden = !!this.region;
+    this.target.hidden = !!this.region || this.choice; // Kyle 2026-12-11: no target ring once a station or other choice is picked
     this.target.style.left = `${v.attention * 100}%`;
     this.target.style.top = `${(1 - v.energy) * 100}%`;
     const a = this.actualPoint;
