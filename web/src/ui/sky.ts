@@ -13,8 +13,8 @@ import { inRegion, type MapPoint } from '../flow/map';
  */
 export const ANIMATE_FIELD = true;
 
-export type FieldStyle = 'ripple' | 'sonar' | 'atoms';
-export const FIELD_STYLES: FieldStyle[] = ['ripple', 'sonar', 'atoms'];
+export type FieldStyle = 'ripple' | 'sonar' | 'atoms' | 'constellation';
+export const FIELD_STYLES: FieldStyle[] = ['ripple', 'sonar', 'atoms', 'constellation'];
 
 export interface FieldPoint extends MapPoint {
   /** Light this dot up (the chosen station's tracks) while the rest dim. */
@@ -166,7 +166,7 @@ export class StarSky {
 
   /** Songs heard before the playing one, oldest first. */
   setTrail(points: MapPoint[]) {
-    this.trail = points.slice(-8);
+    this.trail = points.slice(-16);
   }
 
   setProgress(p: number) {
@@ -328,28 +328,41 @@ export class StarSky {
       }
     }
 
-    // --- your path: songs heard fade out behind, the next picks lead on ahead ---
-    if (at && this.trail.length) {
+    // --- Constellation look (its own option, Kyle 2026-12-11): your path is drawn as a constellation.
+    // Songs heard are stars joined by lines that fade with age; the next picks lead on ahead as comets.
+    const constellation = this.style === 'constellation';
+    if (constellation && at && this.trail.length) {
       g.save();
-      g.lineWidth = 1.4;
+      g.lineWidth = 1.5;
       g.lineCap = 'round';
       const pts = [...this.trail, at];
       const n0 = pts.length;
       for (let i = 0; i < n0 - 1; i++) {
         const a = (i + 1) / n0; // older = fainter
-        g.strokeStyle = `rgba(255, 236, 200, ${0.08 + a * 0.4})`;
+        g.strokeStyle = `rgba(255, 236, 200, ${0.1 + a * 0.5})`;
         g.beginPath();
         g.moveTo(pts[i].attention * w, (1 - pts[i].energy) * h);
         g.lineTo(pts[i + 1].attention * w, (1 - pts[i + 1].energy) * h);
         g.stroke();
-        g.fillStyle = `rgba(255, 236, 200, ${0.15 + a * 0.5})`;
-        g.beginPath();
-        g.arc(pts[i].attention * w, (1 - pts[i].energy) * h, 1.6 + a * 1.4, 0, 6.2832);
+      }
+      for (let i = 0; i < n0 - 1; i++) {
+        const a = (i + 1) / n0;
+        const x = pts[i].attention * w;
+        const y = (1 - pts[i].energy) * h;
+        const tw = motion ? 0.75 + 0.25 * Math.sin(sec * 1.7 + i * 2.3) : 1;
+        const r = (2 + a * 2.2) * tw;
+        g.fillStyle = `rgba(255, 236, 200, ${(0.2 + a * 0.6) * tw})`;
+        g.beginPath(); // a four-point star
+        g.moveTo(x, y - r * 2);
+        g.quadraticCurveTo(x, y, x + r * 2, y);
+        g.quadraticCurveTo(x, y, x, y + r * 2);
+        g.quadraticCurveTo(x, y, x - r * 2, y);
+        g.quadraticCurveTo(x, y, x, y - r * 2);
         g.fill();
       }
       g.restore();
     }
-    if (at && this.next.length) {
+    if (constellation && at && this.next.length) {
       g.save();
       g.setLineDash([4, 5]);
       g.lineDashOffset = motion ? -sec * 14 : 0;
