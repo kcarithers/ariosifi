@@ -6,6 +6,7 @@ import { facet, loadCatalog, type Catalog, type Environment, type Preset, type T
 import { LatestCommit } from './flow/latest';
 import { mindPhrase } from './state/mind';
 import { FULLSCREEN_ENABLED, SCENES_ENABLED } from './features';
+import { Onboarding } from './ui/onboarding';
 import { distance, eligible, ENERGY_BANDS, energyBand, hullOf, isPlayable, matchesFilters, nearCount, rank, regionCenter, setBlocked, setOffStations, type HardFilters, type MapPoint } from './flow/map';
 import { FlowMap, MAP_NAME, shapeIcon, type Region } from './ui/flowmap';
 import { StarSky } from './ui/sky';
@@ -175,12 +176,14 @@ async function main() {
 
   const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
   const PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+  let onboarding: Onboarding | null = null; // first-run help, made once the page is built
   let shownPlaying: boolean | null = null;
   const setPlayIcon = (playing: boolean) => {
     if (playing === shownPlaying) return;
     shownPlaying = playing;
     const b = $('#play');
     b.innerHTML = playing ? PAUSE_SVG : PLAY_SVG;
+    if (playing) onboarding?.played();
     b.setAttribute('aria-label', playing ? 'Pause' : 'Play');
     b.title = playing ? 'Pause' : 'Play';
     stage?.update();
@@ -539,6 +542,7 @@ async function main() {
       renderHomeFlow();
     },
     onCommit: (p) => {
+      onboarding?.steered();
       // Point clears every other choice (Kyle 2026-12-11): no station, group or shape; the spot alone steers.
       if (FACETS.some((f) => saved.filters[f]) || saved.tab !== 'flow') {
         for (const f of FACETS) saved.filters[f] = '';
@@ -591,6 +595,7 @@ async function main() {
     onPlayRegion: () => void playRegion(),
     onLook: (s) => homeSky.setStyle(s),
     onPickGroup: (v) => {
+      onboarding?.steered();
       const k = saved.tab;
       if (isFlow(k)) return;
       if (saved.filters[k] === v && !saved.region) return; // already the choice
@@ -834,6 +839,7 @@ async function main() {
     scrollTo(0, 0); // a tab never opens part-way down (the logo bar stays in view)
     syncPreview();
     if (v === 'sound') renderSound();
+    if (v === 'music') onboarding?.maybeStart();
   };
   for (const b of document.querySelectorAll<HTMLButtonElement>('.views [data-view]'))
     b.addEventListener('click', () => {
@@ -1947,10 +1953,12 @@ async function main() {
     document.querySelector('#view-scenes')?.setAttribute('hidden', '');
   }
   applyScene(saved.scene);
+  onboarding = new Onboarding(() => saved.view === 'music');
   showView(saved.view);
   renderContinue();
   renderMapPoints();
   renderHomeFlow();
+  onboarding.maybeStart();
 
   // ---- the camera cut-out ----
   // Full screen and the phone apps draw under the front camera. Browsers normally report the room it takes
