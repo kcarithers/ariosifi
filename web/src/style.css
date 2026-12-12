@@ -206,7 +206,7 @@ button.link { background: transparent; border: 0; padding: 0; color: var(--ink);
 .amb-pick select option { color: var(--ink); background: var(--panel); }
 .amb-slot.vacant .mix-pill { background: var(--raised); color: var(--dim); }
 .amb-slot.vacant .amb-pick select { background-image: none; }
-.amb-slot.vacant input[type=range] { opacity: .35; }
+.amb-slot.vacant input[type=range] { visibility: hidden; } /* nothing to set until a sound is picked */
 .amb-slot { grid-template-columns: minmax(140px, 52%) 1fr; }
 .mix-pill .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mix-pill { display: flex; align-items: center; gap: 8px; min-height: 52px; border: 0; border-radius: 999px; background: var(--act); color: #1d1608; font-weight: 700; font-size: 1rem; padding: 0 16px; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -537,7 +537,7 @@ body.v-music #view-discover > .mu-bar select { min-height: 38px; font-size: .82r
 
 /* Kyle 2026-12-11: no Target chip on the map; a firmer edge above and below it. */
 .music-one .fm-in-read { display: none !important; }
-body.v-music .music-one .fm-plot { border-top: 3px solid #3a4a52; border-bottom: 3px solid #3a4a52; }
+body.v-music .music-one .fm-plot { border: 0; border-radius: 0; } /* Kyle 2026-12-11: no border above or below the map */
 @media (min-width: 700px) { body.v-music #view-discover > .mu-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* Dots, shapes and markers sit in an inset frame so none touch the borders (Kyle). sky.ts reads --fm-pad. */
 .fm-plot { --fm-pad: 12px; }
@@ -564,3 +564,7 @@ body.v-music .music-one .fm-plot { border-top: 3px solid #3a4a52; border-bottom:
 /* Full screen borrows the page's logo bar. */
 .st-brand { pointer-events: auto; padding: 10px 12px 0; } /* lands where the page puts it (14px / 16px from the edges) */
 .st-brand .top { margin: 0 0 4px; text-shadow: none; }
+/* My Sound stats: one tidy row, number over label (Kyle 2026-12-11). */
+.ms-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.ms-tile { display: flex; flex-direction: column; line-height: 1.15; font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-tile b { font-size: 1rem; }

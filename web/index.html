@@ -95,13 +95,13 @@
           <p id="station-info"></p>
         </div>
       </section>
-      <section id="view-ambiance" data-view="ambiance" aria-labelledby="am-h">
+      <section id="view-ambiance" data-view="ambiance" class="fit-view" aria-labelledby="am-h">
         <h2 id="am-h">Ambiance</h2>
-        <p class="hint">Mix up to 4 background sounds and set each one's level. Sounds never change your scene, and scenes never change your sounds.</p>
+        <p class="hint">Mix up to 4 background sounds and set each one's level.</p>
         <div id="amb-slots" class="mix-rows"></div>
         <p id="amb-note" class="hint"></p>
       </section>
-      <section id="view-mixer" data-view="mixer" aria-labelledby="mx-h">
+      <section id="view-mixer" data-view="mixer" class="fit-view" aria-labelledby="mx-h">
         <h2 id="mx-h">Mixer</h2>
         <div id="mix-rows" class="mix-rows">
           <div class="mix-row" data-bus="master"><button class="mix-pill" aria-pressed="true"><span aria-hidden="true">🔊</span><span class="nm">All</span></button><input id="vol-master" type="range" min="0" max="1" step="0.01" aria-label="All volume" /></div>
@@ -110,7 +110,7 @@
         </div>
         <p class="hint">Tap a name to mute or unmute it. <button id="mix-add" class="link-btn">Change sounds</button></p>
         <p class="hint" id="net-note"></p>
-        <details><summary>Engine state</summary><pre id="debug"></pre></details>
+        <pre id="debug" hidden></pre>
       </section>
       <section id="view-sound" data-view="sound" class="my-sound fit-view" aria-labelledby="ms-h">
         <h2 id="ms-h" class="sr-only">My Sound</h2>
