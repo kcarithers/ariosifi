@@ -184,8 +184,8 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
   await page.click('.views [data-view="music"]');
   await pick(page, 'stations', 'ancient-kingdoms');
   expect(await A(page, 'sw.saved.region')).toBe(null);
+  await expect(page.locator('#flowmap .fm-group.on')).toHaveText('Ancient Kingdoms'); // its name stays on the map
   await page.selectOption('#mu-mode', 'flow');
-  await expect(page.locator('#flowmap .fm-station-label')).toHaveText('Ancient Kingdoms');
   expect(await page.locator('#flowmap .fm-station-path').getAttribute('d')).toMatch(/^M.+Z$/);
 });
 
@@ -255,7 +255,7 @@ test('Full screen: visualizer reacts, controls hide when idle and return, Audio 
 
   // The picture choices live in the Scene sheet, inside full screen.
   await page.click('#stage [data-sheet="scene"]');
-  for (const v of ['visualizer', 'minimal']) {
+  for (const v of ['visualizer']) {
     await page.selectOption('#stage #sc-mode', v);
     await expect(page.locator('#stage')).toHaveAttribute('data-mode', v);
   }
@@ -322,11 +322,11 @@ test('Scenes are drawn pictures: the preview shows the scene and full screen pai
   const b = await sample();
   expect(b.sum).not.toBe(a.sum); // rain and window lights move
   await page.click('#stage [data-sheet="scene"]');
-  await page.selectOption('#stage #sc-mode', 'minimal');
+  await page.selectOption('#stage #sc-mode', 'audio');
   await expect(canvas).toBeHidden();
 });
 
-test('Full screen: the map fills the screen; Radio, Map and Mixer open as sheets, change only their own layer, and give the page its controls back', async ({ page }) => {
+test('Full screen: the map fills the screen under the logo bar; Map and Mixer open as sheets, change only their own layer, and give the page its controls back', async ({ page }) => {
   await page.goto('/');
   await page.click('#play');
   await waitPlaying(page);
@@ -346,55 +346,25 @@ test('Full screen: the map fills the screen; Radio, Map and Mixer open as sheets
   await page.click('#stage [data-sheet="mixer"]');
   await expect(page.locator('#stage #vol-music')).toBeVisible();
   expect(await current(page)).toBe(first);
-  // Radio: search narrows the list, and a station can be chosen without leaving.
-  await page.click('#stage [data-sheet="radio"]');
-  await expect(page.locator('#stage .st-now-title')).not.toHaveText('Nothing playing');
-  await page.fill('#stage .st-search', 'ancient');
-  await expect(page.locator('#stage .chip[data-facet="stations"]:visible')).toHaveCount(1);
-  await page.click('#stage .chip[data-facet="stations"][data-value="ancient-kingdoms"]');
-  await page.click('#confirm-ok');
+  // A station can be chosen from the Map sheet without leaving.
+  await page.click('#stage [data-sheet="flow"]');
+  await page.selectOption('#stage #mu-mode', 'stations');
+  await page.selectOption('#stage #mu-pick', 'ancient-kingdoms');
   await page.waitForFunction(() => (window as any).__ariosifi.engine.current?.station === 'ancient-kingdoms', null, { timeout: 15000 });
   expect(await A(page, 'sw.engine.snapshot().layers[0].startCount')).toBe(starts); // background sound never restarted
 
-  // Display: Minimal is one slim bar, Immersive only the picture; a touch brings the buttons back.
-  await page.click('#stage [data-sheet="radio"]'); // close the sheet
-  await page.click('#stage .st-view');
-  await page.click('#stage .st-viewmenu [data-view="min"]');
-  await expect(page.locator('#stage .st-minbar')).toBeVisible();
-  await expect(page.locator('#stage .st-bar')).toBeHidden();
-  await page.click('#stage .st-min-all');
-  await page.click('#stage .st-view');
-  await page.click('#stage .st-viewmenu [data-view="imm"]');
-  await expect(page.locator('#stage .st-ui')).toBeHidden();
-  await page.mouse.click(120, 300);
-  await expect(page.locator('#stage .st-bar')).toBeVisible();
+  // Kyle 2026-12-11: no Display (eye) menu, no shuffle row, no Fusion; the same logo bar as the page; clock without AM/PM.
+  await expect(page.locator('#stage .st-view, #stage .st-shf, #stage [data-sheet="radio"]')).toHaveCount(0);
+  await expect(page.locator('#stage .st-brand header.top')).toBeVisible();
+  await expect(page.locator('#stage .st-clock')).toHaveText(/^\d{1,2}:\d\d$/);
+  await expect(page.locator('#stage .st-modes [data-tog]')).toHaveCount(2);
 
-  // The song bar: position, and shuffle all, station and likes.
+  // The song bar: position.
+  await page.click('#stage [data-sheet="flow"]'); // close the sheet
   await expect(page.locator('#stage .st-seek')).toBeEnabled();
   await expect(page.locator('#stage .st-dur')).not.toHaveText('0:00');
-  await expect(page.locator('#stage .st-shstn')).toHaveAttribute('aria-pressed', 'true'); // Ancient Kingdoms was chosen above
-  await page.click('#stage .st-shall');
-  await expect(page.locator('#stage .st-shall')).toHaveAttribute('aria-pressed', 'true');
-  expect(await A(page, 'sw.saved.filters.stations')).toBe('');
-  // Shuffle likes: with nothing liked it changes nothing; with a liked track it plays only the likes.
-  await page.click('#stage .st-shfav');
-  expect(await A(page, 'sw.saved.filters.favorites')).toBeFalsy();
-  await page.waitForFunction(() => (window as any).__ariosifi.engine.current, null, { timeout: 15000 });
-  await page.waitForTimeout(1200);
-  const liked = await current(page);
-  await page.click('#stage .st-fav');
-  await page.click('#stage .st-shfav');
-  await expect(page.locator('#stage .st-shfav')).toHaveAttribute('aria-pressed', 'true');
-  for (let i = 0; i < 4; i++) {
-    await page.click('#stage .st-next');
-    await page.waitForTimeout(400);
-    expect(await current(page)).toBe(liked);
-  }
-  await page.click('#stage .st-shstn'); // back to the station that is playing
-  expect(await A(page, 'sw.saved.filters.stations')).not.toBe('');
 
   // "Not for me" asks first: Cancel changes nothing; OK stops the track and it is never picked again.
-  await page.click('#stage .st-shall');
   await page.waitForTimeout(4000); // let the switch settle on one track
   const turnedDown = await current(page);
   await page.click('#stage .st-nope');
@@ -407,28 +377,9 @@ test('Full screen: the map fills the screen; Radio, Map and Mixer open as sheets
   await page.waitForFunction((id) => (window as any).__ariosifi.engine.current?.id !== id, turnedDown, { timeout: 15000 });
   expect(await A(page, 'sw.favs.data.blocked')).toContain(turnedDown);
   expect(await A(page, `sw.pickNext()?.id !== ${JSON.stringify(turnedDown)}`)).toBe(true);
-  // A station can be saved from the Radio sheet without leaving full screen.
-  await page.click('#stage .st-bar [data-sheet="radio"]');
-  await page.click('#stage .st-sheet [data-fav-station]');
-  expect(await A(page, 'sw.favs.data.stations.length')).toBe(1);
-  await page.click('#stage .st-sheet-x');
-
-  // Repeat: when the track ends the same one comes round again, but Next still moves on.
-  await page.click('#stage .st-shall');
-  await page.waitForTimeout(4000);
-  const looping = await current(page);
-  await page.mouse.move(300, 300); // the controls rest after a few idle seconds
-  await page.mouse.move(320, 320);
-  await page.click('#stage .st-rep');
-  await expect(page.locator('#stage .st-rep')).toHaveAttribute('aria-pressed', 'true');
-  expect(await A(page, 'sw.engine.nextProvider()?.id')).toBe(looping);
-  await page.click('#stage .st-next');
-  await page.waitForFunction((id) => (window as any).__ariosifi.engine.current?.id !== id, looping, { timeout: 15000 });
-  await page.click('#stage .st-rep');
-  await expect(page.locator('#stage .st-rep')).toHaveAttribute('aria-pressed', 'false');
 
   // What plays can be switched without leaving, and leaving hands every control back to the page.
-  await page.click('#stage .st-modes [data-mode="music"]');
+  await page.click('#stage .st-modes [data-tog="ambient"]'); // Ambiance off: music only
   expect(await A(page, 'sw.saved.mode')).toBe('music');
   await page.keyboard.press('Escape');
   await expect(page.locator('#stage')).toBeHidden();

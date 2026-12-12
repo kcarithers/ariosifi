@@ -250,6 +250,12 @@ export class FlowMap {
     // The chosen name always shows; the rest go, biggest first, into sets of up to 8 (7 beside the chosen one).
     // In each set a name that would cover another moves a little, or waits for a later set.
     const h = 20;
+    // Full screen keeps names clear of its clock and song card (CSS --lbl-top / --lbl-bottom on the plot).
+    const cs = getComputedStyle(this.plot);
+    const top = parseFloat(cs.getPropertyValue('--lbl-top')) || 0;
+    const bottom = parseFloat(cs.getPropertyValue('--lbl-bottom')) || 0;
+    const yMin = Math.min(top, r.height / 2) + h / 2;
+    const yMax = Math.max(r.height - bottom, r.height / 2) - h / 2;
     type Box = { x: number; y: number; w: number };
     const spotFor = (g: MapGroup, taken: Box[]): Box | null => {
       const xs = g.points.map((p) => p.attention).sort((a, b) => a - b);
@@ -259,7 +265,7 @@ export class FlowMap {
       const cy = (1 - ys[ys.length >> 1]) * r.height;
       for (const [dx, dy] of [[0, 0], [0, -h], [0, h], [w * 0.6, 0], [-w * 0.6, 0], [0, -2 * h], [0, 2 * h], [w * 0.6, -h], [-w * 0.6, h]]) {
         const x = Math.min(r.width - w / 2, Math.max(w / 2, cx + dx));
-        const y = Math.min(r.height - h / 2, Math.max(h / 2, cy + dy));
+        const y = Math.min(yMax, Math.max(yMin, cy + dy));
         if (!taken.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 2 && Math.abs(q.y - y) < h + 1)) return { x, y, w };
       }
       return null;
