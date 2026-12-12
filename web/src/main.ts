@@ -539,6 +539,13 @@ async function main() {
       renderHomeFlow();
     },
     onCommit: (p) => {
+      // Point clears every other choice (Kyle 2026-12-11): no station, group or shape; the spot alone steers.
+      if (FACETS.some((f) => saved.filters[f]) || saved.tab !== 'flow') {
+        for (const f of FACETS) saved.filters[f] = '';
+        saved.tab = 'flow';
+        save();
+        renderDiscover();
+      }
       steer.request(p);
       steerNow = true;
       void steer.flush();
