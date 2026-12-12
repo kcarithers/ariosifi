@@ -36,6 +36,10 @@ h1 .dot { color: var(--accent); }
 
 /* ---- Home ---- */
 .lead { font-size: 1.7rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+/* Footer links on Home (Google Play needs Privacy etc. reachable from the app and the site). */
+.site-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 32px 0 12px; padding-top: 14px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--dim); }
+.site-links a { color: var(--dim); }
+.site-links a:hover { color: var(--ink); }
 .lead-sub { color: var(--dim); margin: 4px 0 14px; }
 /* The hero: the scene you chose shows through it (visual state only), with one clear way to start. */
 .continue { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; min-height: 230px;
