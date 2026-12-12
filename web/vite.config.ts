@@ -9,9 +9,9 @@ const proxy = { '/r2': { target: R2, changeOrigin: true, rewrite: (p: string) =>
 
 /**
  * The support / privacy address published on the info pages (Google Play links to them).
- * PLACEHOLDER: empty until Kyle picks the address; the pages then show a highlighted "email pending" marker.
+ * Kyle chose this address 2026-12-11. Leave it empty to show a highlighted "email pending" marker instead.
  */
-const CONTACT_EMAIL = '';
+const CONTACT_EMAIL = 'support@ariosifi.app';
 
 /** Fills {{contact}} in the info pages with a mailto link (or the pending marker). */
 const contact = (): Plugin => ({
