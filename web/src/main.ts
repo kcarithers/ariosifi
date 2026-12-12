@@ -582,6 +582,12 @@ async function main() {
     },
     onPlayRegion: () => void playRegion(),
     onLook: (s) => homeSky.setStyle(s),
+    onPickGroup: (v) => {
+      const k = saved.tab;
+      if (isFlow(k)) return;
+      if (saved.filters[k] === v && !saved.region) return; // already the choice
+      void switchNow(k, v);
+    },
   });
   map.setRegion(saved.region);
   /** Switch to a track inside the shape now (a tap, so it can start audio on phones too). */
@@ -669,15 +675,20 @@ async function main() {
     const sel = k ? saved.filters[k] : '';
     // In a mode, every track is shown, colored by its value in that mode; the chosen value's tracks are lit.
     const all = k ? eligible(catalog.tracks, { entitledTiers: entitled() }) : eligible(catalog.tracks, { entitledTiers: entitled(), filters: baseFilters() });
+    const valueColor = (v: string): string => {
+      if (!k || k === 'stations') return stationColor(v);
+      if (k === 'energy') return ({ Low: '#7cc6ff', Medium: '#9be37a', High: '#ffb86b' } as Record<string, string>)[v] ?? '#dfe6ff';
+      return `hsl(${hueOf(v)} ${k === 'environments' ? 70 : 72}% 66%)`;
+    };
     const groupColor = (t: Track): string => {
       if (!k || k === 'stations') return stationColor(t.station);
-      if (k === 'energy') return ({ Low: '#7cc6ff', Medium: '#9be37a', High: '#ffb86b' } as Record<string, string>)[energyBand(t.energy)] ?? '#dfe6ff';
+      if (k === 'energy') return valueColor(energyBand(t.energy));
       if (k === 'environments') {
         const th = catalog.themes.find((x) => x.stations.includes(t.station));
-        return th ? `hsl(${hueOf(th.id)} 70% 66%)` : '#5a6670';
+        return th ? valueColor(th.id) : '#5a6670';
       }
       const v = facet(t, k)[0];
-      return v ? `hsl(${hueOf(v)} 72% 66%)` : '#5a6670';
+      return v ? valueColor(v) : '#5a6670';
     };
     const selF = k && sel ? filterFor(k, sel) : null;
     const pts = all.map((t) => ({ attention: t.attention, energy: t.energy, hi: !!selF && matchesFilters(t, selF), color: groupColor(t), id: t.id, fav: favs.has('tracks', t.id), tags: [...facet(t, 'instruments'), ...facet(t, 'moods')] }));
@@ -686,6 +697,18 @@ async function main() {
     const st = k === 'stations' ? sel : '';
     const area = st ? { name: stationName(st), points: hullOf(pts.filter((p) => p.hi), 0.025), color: stationColor(st) } : selF ? { name: labelOf(k!, sel), points: hullOf(pts.filter((p) => p.hi), 0.025), color: '#ffffff' } : null;
     map.setStationArea(area && area.points.length >= 3 ? area : null);
+    map.setChoice(!!selF);
+    // Group names on the map for the Browse-by mode (Kyle 2026-12-11); hold one for a second to pick it.
+    const gk = isFlow(tab) ? null : tab;
+    map.setGroups(
+      gk
+        ? valuesOf(gk).map((o) => {
+            const f = filterFor(gk, o.v);
+            return { v: o.v, label: o.l, color: valueColor(o.v), points: all.filter((t) => matchesFilters(t, f)).map((t) => ({ attention: t.attention, energy: t.energy })) };
+          })
+        : [],
+      gk ? saved.filters[gk] : '',
+    );
     $('#hf-station').setAttribute('d', area && area.points.length >= 3 ? area.points.map((p, i) => `${i ? 'L' : 'M'}${(p.attention * 100).toFixed(2)} ${((1 - p.energy) * 100).toFixed(2)}`).join(' ') + ' Z' : '');
   };
 
