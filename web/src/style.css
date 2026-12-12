@@ -568,3 +568,24 @@ body.v-music .music-one .fm-plot { border: 0; border-radius: 0; } /* Kyle 2026-1
 .ms-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; text-align: center; }
 .ms-tile { display: flex; flex-direction: column; line-height: 1.15; font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-tile b { font-size: 1rem; }
+/* Kyle 2026-12-11: no dark panel or grid squares; the map sits on the app's background, with only the two centre lines. */
+.flow-mini, .fm-plot { background-color: transparent;
+  background-image: linear-gradient(to right, transparent calc(50% - .5px), rgba(255,255,255,.1) calc(50% - .5px), rgba(255,255,255,.1) calc(50% + .5px), transparent calc(50% + .5px)),
+    linear-gradient(to bottom, transparent calc(50% - .5px), rgba(255,255,255,.1) calc(50% - .5px), rgba(255,255,255,.1) calc(50% + .5px), transparent calc(50% + .5px));
+  background-size: 100% 100%; background-position: 0 0; }
+#stage[data-scenes=false] .st-bg { background: var(--bg); } /* full screen uses the same background as the page */
+/* Kyle 2026-12-12: dropdowns sit right above the player with one small even gap; the map takes the rest. */
+body.v-music main, body.v-fit main { padding-bottom: calc(var(--dock-h, 190px) + 6px); }
+body.v-music #view-discover > .mu-bar { margin: auto 0 0; padding-top: 6px; }
+.dock { padding-top: 6px; }
+/* Kyle 2026-12-12: full screen = the normal screen with the map behind it. The page's own player
+   and four tabs sit at the bottom (moved into .st-dock), the toggles are centred, and the player's
+   full-screen button is the way out (also Esc). */
+#stage.has-dock .st-np, #stage.has-dock .st-controls, #stage.has-dock .st-bar, #stage.has-dock .st-exit, #stage.has-dock .st-sheet { display: none !important; }
+#stage.has-dock .st-top { justify-content: center; }
+#stage.has-dock .st-modes { flex: 0 1 300px; margin: 0; }
+#stage.has-dock .st-map { bottom: var(--dock-h, 190px); }
+#stage.has-dock .st-ui { bottom: var(--dock-h, 190px); }
+#stage .st-dock .dock { z-index: 6; text-shadow: none; color: var(--text, #eef2ec); }
+#stage.idle .st-dock .dock { opacity: 1; pointer-events: auto; }
+#stage.has-dock .st-ui { padding-right: max(10px, env(safe-area-inset-right)); padding-bottom: 0; }
