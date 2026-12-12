@@ -5,7 +5,7 @@ import { createEngine } from './audio/create';
 import { facet, loadCatalog, type Catalog, type Environment, type Preset, type Track } from './catalog';
 import { LatestCommit } from './flow/latest';
 import { mindPhrase } from './state/mind';
-import { SCENES_ENABLED } from './features';
+import { FULLSCREEN_ENABLED, SCENES_ENABLED } from './features';
 import { distance, eligible, ENERGY_BANDS, energyBand, hullOf, isPlayable, matchesFilters, nearCount, rank, regionCenter, setBlocked, setOffStations, type HardFilters, type MapPoint } from './flow/map';
 import { FlowMap, MAP_NAME, shapeIcon, type Region } from './ui/flowmap';
 import { StarSky } from './ui/sky';
@@ -1809,6 +1809,7 @@ async function main() {
   };
   $('#open-stage').addEventListener('click', (e) => openStage(e.currentTarget as HTMLElement));
   $('#fullscreen').addEventListener('click', (e) => (stage.isOpen ? stage.close() : openStage(e.currentTarget as HTMLElement)));
+  if (!FULLSCREEN_ENABLED) $('#fullscreen').hidden = true;
   // Re-sync the preview when the stage closes.
   new MutationObserver(() => syncPreview()).observe($('#stage'), { attributes: true, attributeFilter: ['hidden'] });
 
