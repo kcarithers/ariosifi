@@ -60,6 +60,9 @@ export function shapeIcon(points: MapPoint[]) {
 
 export class FlowMap {
   private plot: HTMLDivElement;
+  /** Inner box the dots, shapes and markers live in: inset from the edges so no dot sits on a border. */
+  private frameEl: HTMLElement;
+  private frame() { return this.frameEl.getBoundingClientRect(); }
   private target: HTMLDivElement;
   private actual: HTMLDivElement;
   private readout: HTMLElement;
@@ -91,8 +94,6 @@ export class FlowMap {
         <span class="fm-axis fm-y" aria-hidden="true">Energy →</span>
         <div class="fm-plot" role="group" tabindex="0" aria-label="${MAP_NAME}: every dot is a track. Arrow keys move the target; the sliders below do the same.">
           <canvas class="fm-sky" aria-hidden="true"></canvas>
-          <svg class="fm-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="fm-station-path" /><path class="fm-region-path" /><path class="fm-draft" /></svg>
-          <span class="fm-station-label" hidden></span>
           <span class="fm-corner tl" aria-hidden="true">Lively background</span>
           <span class="fm-corner tr" aria-hidden="true">Active focus</span>
           <span class="fm-corner bl" aria-hidden="true">Quiet background</span>
@@ -100,8 +101,12 @@ export class FlowMap {
           <span class="fm-in-axis y" aria-hidden="true">Energy →</span>
           <span class="fm-in-axis x" aria-hidden="true">Attention →</span>
           <span class="fm-in-read" aria-hidden="true"></span>
-          <div class="fm-actual" title="Now playing" aria-hidden="true"></div>
-          <div class="fm-target" title="Your target" aria-hidden="true"></div>
+          <div class="fm-frame">
+            <svg class="fm-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="fm-station-path" /><path class="fm-region-path" /><path class="fm-draft" /></svg>
+            <span class="fm-station-label" hidden></span>
+            <div class="fm-actual" title="Now playing" aria-hidden="true"></div>
+            <div class="fm-target" title="Your target" aria-hidden="true"></div>
+          </div>
         </div>
         <span class="fm-axis fm-x" aria-hidden="true">Attention →</span>
       </div>
@@ -121,6 +126,7 @@ export class FlowMap {
       <p class="fm-coverage hint"></p>
       <p class="sr-only" aria-live="polite"></p>`;
     this.plot = o.root.querySelector('.fm-plot')!;
+    this.frameEl = o.root.querySelector('.fm-frame')!;
     this.target = o.root.querySelector('.fm-target')!;
     this.actual = o.root.querySelector('.fm-actual')!;
     this.readout = o.root.querySelector('.fm-readout')!;
@@ -366,14 +372,14 @@ export class FlowMap {
     };
     let drawing: MapPoint[] | null = null;
     const at = (e: PointerEvent): MapPoint => {
-      const r = this.plot.getBoundingClientRect();
+      const r = this.frame();
       return {
-        attention: snap((e.clientX - r.left) / r.width),
-        energy: snap(1 - (e.clientY - r.top) / r.height),
+        attention: snap(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))),
+        energy: snap(Math.min(1, Math.max(0, 1 - (e.clientY - r.top) / r.height))),
       };
     };
     const raw = (e: PointerEvent): MapPoint => {
-      const r = this.plot.getBoundingClientRect();
+      const r = this.frame();
       const c = (v: number) => Math.min(1, Math.max(0, v));
       return { attention: c((e.clientX - r.left) / r.width), energy: c(1 - (e.clientY - r.top) / r.height) };
     };

@@ -206,10 +206,10 @@ details { margin-top: 18px; color: var(--dim); } summary { min-height: 44px; dis
 pre { font-size: .75rem; white-space: pre-wrap; color: var(--dim); }
 
 /* ---- Music: one screen, the map stays put (Kyle 2026-12-11) ---- */
-.mu-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; margin: 2px 0 8px; }
+.mu-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; margin: 2px 0 8px; }
 .mu-bar label { display: grid; gap: 0; font-size: 0; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); min-width: 0; }
 .mu-bar select { width: 100%; min-height: 42px; font-size: .95rem; text-transform: none; letter-spacing: 0; font-weight: 600; text-overflow: ellipsis; }
-@media (min-width: 700px) { .mu-bar { grid-template-columns: 1.1fr 1.6fr 1fr 1fr; } }
+@media (min-width: 700px) { .mu-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .music-one .fm-tools, .music-one .fm-region, .music-one .fm-saved, .music-one .fm-readout, .music-one .fm-coverage { display: none !important; }
 body.v-music { overflow: hidden; }
 body.v-music main { height: 100dvh; box-sizing: border-box; padding-bottom: calc(var(--dock-h, 190px) + 8px); display: flex; flex-direction: column; overflow: hidden; }
@@ -229,7 +229,7 @@ body.v-music #view-discover { flex: 1; min-height: 0; display: flex; flex-direct
 .music-one .fm-in-axis.y { left: 8px; top: 50%; transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl; }
 .music-one .fm-in-axis.x { bottom: 7px; left: 50%; transform: translateX(-50%); }
 .music-one .fm-in-read { top: 7px; left: 50%; transform: translateX(-50%); font-weight: 600; font-size: .72rem; background: rgba(11,16,22,.7); border: 1px solid #26323a; border-radius: 999px; padding: 2px 10px; white-space: nowrap; color: var(--dim); }
-@media (max-width: 480px) { .music-one .fm-corner { font-size: .64rem; } .music-one .fm-corner.tl, .music-one .fm-corner.tr { top: 22px; } }
+@media (max-width: 480px) { .music-one .fm-corner { font-size: .64rem; } }
 
 /* ---- My Sound ---- */
 /* Every tab fits one screen (Kyle): fixed height above the player, the main panel takes the rest. */
@@ -512,7 +512,7 @@ body.v-fit .top { margin-bottom: 6px; }
 body.v-fit .logo { width: 32px; height: 32px; border-radius: 10px; }
 body.v-fit .brand h1 { font-size: 1.25rem; }
 /* Music: the map takes the middle; the four dropdowns sit in one compact row just above the player. */
-body.v-music #view-discover > .mu-bar { order: 2; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 0; }
+body.v-music #view-discover > .mu-bar { order: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 0; }
 body.v-music #view-discover > #flowmap { order: 1; }
 body.v-music #view-discover > .mu-bar select { min-height: 38px; font-size: .82rem; padding-left: 8px; padding-right: 18px; background-position: right 4px center; }
 @media (orientation: landscape) { .st-map .fm-in-axis.x { right: 160px; } }
@@ -521,4 +521,10 @@ body.v-music #view-discover > .mu-bar select { min-height: 38px; font-size: .82r
 /* Kyle 2026-12-11: no Target chip on the map; a firmer edge above and below it. */
 .music-one .fm-in-read { display: none !important; }
 body.v-music .music-one .fm-plot { border-top: 3px solid #3a4a52; border-bottom: 3px solid #3a4a52; }
-@media (min-width: 700px) { body.v-music #view-discover > .mu-bar { grid-template-columns: 1.1fr 1.6fr 1fr 1fr; } }
+@media (min-width: 700px) { body.v-music #view-discover > .mu-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Dots, shapes and markers sit in an inset frame so none touch the borders (Kyle). sky.ts reads --fm-pad. */
+.fm-plot { --fm-pad: 12px; }
+.music-one .fm-plot, .st-map .fm-plot { --fm-pad: 20px; }
+.fm-frame { position: absolute; inset: var(--fm-pad); pointer-events: none; }
+/* Top corner labels hug the top border. */
+.music-one .fm-corner.tl, .music-one .fm-corner.tr { top: 0; padding-top: 4px; }

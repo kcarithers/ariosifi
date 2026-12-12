@@ -124,6 +124,7 @@ export class StarSky {
   private visible = false;
   private w = 0;
   private h = 0;
+  private pad = 0;
   private reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private pulse: { at: MapPoint | null; bpm: number; playing: boolean } = { at: null, bpm: 90, playing: false };
   private next: MapPoint[] = [];
@@ -227,11 +228,15 @@ export class StarSky {
     if (!r.width || !r.height) return;
     // Past 2x the dots look the same and every frame costs more to fill.
     const dpr = Math.min(this.opts.small ? 1.5 : 2, window.devicePixelRatio || 1);
-    this.w = r.width;
-    this.h = r.height;
+    // --fm-pad keeps dots off the borders: the canvas stays full size (glows reach the edge), but
+    // positions map into the inset box, matching the map's .fm-frame overlay.
+    const pad = Math.max(0, parseFloat(getComputedStyle(this.canvas).getPropertyValue('--fm-pad')) || 0);
+    this.pad = Math.min(pad, r.width / 4, r.height / 4);
+    this.w = r.width - 2 * this.pad;
+    this.h = r.height - 2 * this.pad;
     this.canvas.width = Math.round(r.width * dpr);
     this.canvas.height = Math.round(r.height * dpr);
-    this.canvas.getContext('2d')!.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.canvas.getContext('2d')!.setTransform(dpr, 0, 0, dpr, this.pad * dpr, this.pad * dpr);
     this.redraw();
   }
 
@@ -256,7 +261,7 @@ export class StarSky {
     const sec = t / 1000;
     const small = !!this.opts.small;
     const base = (small ? 1.9 : 2.6) * Math.max(0.85, Math.min(1.3, w / 620));
-    g.clearRect(0, 0, w, h);
+    g.clearRect(-this.pad, -this.pad, w + 2 * this.pad, h + 2 * this.pad);
 
     const { at, bpm, playing } = this.pulse;
     const center = at ?? this.target ?? { attention: 0.5, energy: 0.5 };
