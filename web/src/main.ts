@@ -21,6 +21,8 @@ import { DEFAULT_STAGE_PREFS, DISPLAY_MODES, modeAfterToggle, normalizeStagePref
 import { Visualizer, VISUALIZERS, type AudioFeed, type VisualizerId } from './ui/visualizers';
 import { NetworkWatch, RetryPolicy } from './state/reliability';
 import { hasRecipe, renderStill } from './ui/scenes/view';
+import { Account } from './account';
+import { AccountUI } from './ui/account';
 
 // Discover options. Each is an independent way to choose music; only one is active at a time.
 const FACETS = ['stations', 'genres', 'moods', 'energy', 'activities', 'instruments', 'environments', 'favorites'] as const;
@@ -130,6 +132,11 @@ async function main() {
   };
   const favs = new Favorites();
   const listens = new Listens();
+  // Accounts + Plus. Does nothing (no button, no clock, no paywall) until the keys are set; see docs/accounts-setup.md.
+  const account = new Account();
+  const accountUI = new AccountUI(account, $('header.top'));
+  void account.init();
+  (window as any).__ariosifiAccount = account;
   setBlocked(favs.data.blocked);
   setOffStations(favs.data.offStations);
   let catalog: Catalog;
@@ -415,6 +422,8 @@ async function main() {
 
   /** Start or resume. With `first`, switch to that track right away (a confirmed Discover choice). */
   const startListening = async (first?: Track) => {
+    // Kyle 2026-12-11: full use for 7 days, then nothing without Plus.
+    if (!account.access.canPlay) return accountUI.paywall();
     const e = await ensureEngine();
     await e.resume(busVol('master'));
     if (wantsAmbient()) await applyLayers();
@@ -737,6 +746,16 @@ async function main() {
       renderNowIdle();
     } else await startListening();
   };
+  // The 7 days can end mid-song (or play can start from the lock screen): stop and show the paywall.
+  account.subscribe((a) => {
+    if (a.access.canPlay || !engine || engine.paused) return;
+    void engine.pause().then(() => {
+      setPlayIcon(false);
+      setMind(null, false);
+      renderNowIdle();
+      accountUI.paywall();
+    });
+  });
   const next = () => {
     if (!engine?.current) void startListening();
     else {
