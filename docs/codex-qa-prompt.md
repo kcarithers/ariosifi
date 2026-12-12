@@ -19,7 +19,7 @@ echo "export PW_CHROMIUM=\"$(node -e "console.log(require('@playwright/test').ch
 
 You are doing an independent QA review of Ariosifi, a voice-free focus music web app. Another AI built it, so
 look with fresh eyes and be skeptical. Read `AGENTS.md` first. The live site is https://ariosifi.app; the code is
-in `web/`.
+in `web/`. Scenes and full screen are hidden on purpose; don't test or report them.
 
 **Do not push code changes or open a large PR.** Your output is a findings report. You may write small throwaway
 test scripts to reproduce problems; include them in the report instead of committing them.

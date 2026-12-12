@@ -74,7 +74,9 @@ Browser tests start as a returning listener (first-run keys preset in `playwrigh
 - Design rule from the owner: no long scrolling pages. Each tab is one screen of dropdowns over a fixed graphic
   (`body.v-fit`, `section.fit-view`). The map needs a ~1 s hold before it changes the music.
   A choice the playing song already fits must not restart the song.
-- `SCENES_ENABLED` and `FULLSCREEN_ENABLED` in `src/features.ts` are off on purpose; the code is kept.
+- `SCENES_ENABLED` and `FULLSCREEN_ENABLED` in `src/features.ts` are off on purpose (owner's decision); the code is
+  kept. Hidden Scenes and full screen are **not bugs**: don't report them as unreachable or restore them.
+- Music and Ambiance: one of them always stays on (toggles and Mixer). All mutes everything.
 - Tracks with words (lyrics or speech) must never be in the catalog. Voice-like instruments are fine.
 
 ## Working style
