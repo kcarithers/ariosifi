@@ -303,6 +303,7 @@ async function main() {
   let retryTick: ReturnType<typeof setInterval> | null = null;
   const showRetry = (ms: number) => {
     const until = Date.now() + ms;
+    queueMicrotask(renderNowIdle);
     const box = $('#retry');
     box.hidden = false;
     const paint = () => {
@@ -412,6 +413,7 @@ async function main() {
     const e = await ensureEngine();
     await e.resume(busVol('master'));
     if (wantsAmbient()) await applyLayers();
+    if (wantsMusic() && !e.current) $('#now').textContent = 'Starting music…';
     if (wantsMusic() && first) await e.transitionTo(first, e.current ? SKIP_FADE_SEC : undefined);
     else if (wantsMusic() && !e.current) {
       const r = resumeTrack();
@@ -433,8 +435,16 @@ async function main() {
     }
     setPlayIcon(true);
     setMind(engine?.current ?? null, true);
-    if (!retry.blocked()) status('Playing.', 'info');
+    // Only say "Playing" when something is: a song failed to load (its message stays) or is still loading.
+    if (!retry.blocked() && (e.current || !wantsMusic())) status('Playing.', 'info');
+    renderNowIdle();
   };
+  /** With no song yet: "Starting music…" while the radio is trying, otherwise the Press Play hint. */
+  function renderNowIdle() {
+    if (engine?.current) return;
+    const trying = !!engine && !engine.paused && wantsMusic();
+    $('#now').textContent = trying ? (retry.blocked() ? "Can't reach the music. Retrying…" : 'Starting music…') : 'Press Play to start';
+  }
 
   /** Back: restart the track if it's a few seconds in, otherwise return to the previous track. */
   const back = async () => {
@@ -687,6 +697,7 @@ async function main() {
       setPlayIcon(false);
       setMind(null, false);
       status('Paused.', 'info');
+      renderNowIdle();
     } else await startListening();
   };
   const next = () => {
@@ -863,7 +874,7 @@ async function main() {
       const zones = constellations.list;
       const k = activeFacet();
       pickSel.innerHTML =
-        (k ? `<option value="keep">Now: ${esc(labelOf(k, saved.filters[k]))}</option>` : '') +
+        (k ? `<option value="keep">${esc(labelOf(k, saved.filters[k]))}</option>` : '') +
         (zones.length ? '<option value="">Pick a shape…</option>' : '<option value="">No shapes yet: pick Box or Free to draw one</option>') +
         (saved.region && !saved.region.id ? `<option value="shape">Your shape</option>` : '') +
         zones.map((z) => `<option value="zone:${esc(z.id)}">${esc(z.name)}</option>`).join('');
@@ -873,7 +884,7 @@ async function main() {
       const k = activeFacet();
       const cur = k ? 'keep' : saved.region ? 'keep' : 'all';
       pickSel.innerHTML =
-        (k ? `<option value="keep">Now: ${esc(labelOf(k, saved.filters[k]))}</option>` : saved.region ? `<option value="keep">Now: ${esc(regionName())}</option>` : '') +
+        (k ? `<option value="keep">${esc(labelOf(k, saved.filters[k]))}</option>` : saved.region ? `<option value="keep">${esc(regionName())}</option>` : '') +
         `<option value="all">Everything (steer anywhere)</option>`;
       pickSel.value = cur;
     } else {
@@ -882,7 +893,7 @@ async function main() {
       const keep = (other && other !== tab) || (!other && saved.region);
       const cur = keep ? '__keep' : saved.filters[tab];
       pickSel.innerHTML =
-        (keep ? `<option value="__keep">Now: ${esc(other ? labelOf(other, saved.filters[other]) : regionName())}</option>` : '') +
+        (keep ? `<option value="__keep">${esc(other ? labelOf(other, saved.filters[other]) : regionName())}</option>` : '') +
         `<option value="">Any ${FACET_LABEL[tab]}</option>` +
         valuesOf(tab)
           .map((o) => {
@@ -1037,6 +1048,7 @@ async function main() {
       return;
     }
     for (const f of FACETS) saved.filters[f] = f === 'stations' ? id : '';
+    saved.tab = 'stations'; // the first dropdown says what is driving the music
     clearRegion();
     saved.tab = 'stations';
     save();
@@ -1051,6 +1063,7 @@ async function main() {
   });
   const switchNow = async (k: Facet, v: string) => {
     for (const f of FACETS) saved.filters[f] = f === k ? v : '';
+    if (k !== 'favorites') saved.tab = k;
     clearRegion();
     save();
     renderDiscover();
