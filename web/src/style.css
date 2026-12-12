@@ -509,12 +509,16 @@ body.stage-open { overflow: hidden; }
 .top { justify-content: flex-start; }
 .top #status { flex: 1; min-width: 0; margin: 0 !important; height: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
 body.v-fit .top { margin-bottom: 6px; }
-body.v-fit .maker { display: none; }
 body.v-fit .logo { width: 32px; height: 32px; border-radius: 10px; }
 body.v-fit .brand h1 { font-size: 1.25rem; }
 /* Music: the map takes the middle; the four dropdowns sit in one compact row just above the player. */
-body.v-music #view-discover > .mu-bar { order: 2; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 6px 0 0; }
+body.v-music #view-discover > .mu-bar { order: 2; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 0; }
 body.v-music #view-discover > #flowmap { order: 1; }
 body.v-music #view-discover > .mu-bar select { min-height: 38px; font-size: .82rem; padding-left: 8px; padding-right: 18px; background-position: right 4px center; }
 @media (orientation: landscape) { .st-map .fm-in-axis.x { right: 160px; } }
 @media (max-width: 480px) { body.v-music #view-discover > .mu-bar select { font-size: .78rem; padding-left: 6px; padding-right: 16px; } }
+
+/* Kyle 2026-12-11: no Target chip on the map; a firmer edge above and below it. */
+.music-one .fm-in-read { display: none !important; }
+body.v-music .music-one .fm-plot { border-top: 3px solid #3a4a52; border-bottom: 3px solid #3a4a52; }
+@media (min-width: 700px) { body.v-music #view-discover > .mu-bar { grid-template-columns: 1.1fr 1.6fr 1fr 1fr; } }
