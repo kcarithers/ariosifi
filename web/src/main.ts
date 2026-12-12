@@ -1,3 +1,4 @@
+import './handoff';
 import './style.css';
 import { MAX_LAYERS, SKIP_FADE_SEC, type Mode, type PlaybackEngine } from './audio/contract';
 import { createEngine } from './audio/create';
