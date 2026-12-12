@@ -589,3 +589,40 @@ body.v-music #view-discover > .mu-bar { margin: auto 0 0; padding-top: 6px; }
 #stage .st-dock .dock { z-index: 6; text-shadow: none; color: var(--text, #eef2ec); }
 #stage.idle .st-dock .dock { opacity: 1; pointer-events: auto; }
 #stage.has-dock .st-ui { padding-right: max(10px, env(safe-area-inset-right)); padding-bottom: 0; }
+
+/* ---- First-run help (Kyle 2026-12-11) ---- */
+.ob-help { flex: none; width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 50%; font-weight: 800; font-size: .95rem; line-height: 1; color: var(--dim); background: transparent; border: 1px solid var(--line); }
+.ob-card { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); width: min(420px, calc(100% - 24px)); box-sizing: border-box;
+  background: var(--raised); border: 1px solid var(--accent); border-radius: 16px; padding: 12px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.ob-card[data-at=low] { bottom: calc(var(--dock-h, 190px) + 10px); }
+.ob-card[data-at=high] { top: 64px; }
+.ob-card h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.ob-card p { margin: 0; font-size: .9rem; line-height: 1.4; color: var(--dim); }
+.ob-card .ob-n { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
+.ob-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.ob-actions button { min-height: 36px; padding: 0 16px; }
+.ob-lit { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
+#play.ob-lit { border-radius: 50%; }
+/* Until music has played once, the play button breathes (opacity/transform only: cheap). */
+body.ob-unplayed #play { position: relative; overflow: visible; }
+body.ob-unplayed #play::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--accent); pointer-events: none; animation: ob-pulse 1.8s ease-out infinite; }
+@keyframes ob-pulse { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.35); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { body.ob-unplayed #play::after { animation: none; opacity: .8; } }
+.ob-chip { position: absolute; z-index: 3; bottom: 34px; left: 50%; transform: translateX(-50%); margin: 0; padding: 4px 12px; border-radius: 999px; pointer-events: none; white-space: nowrap;
+  font-size: .78rem; font-weight: 700; color: var(--accent); background: rgba(11,16,22,.78); border: 1px solid var(--accent); }
+/* Kyle 2026-12-11: holding isn't obvious. The hold ring is big and fills like a clock over the second,
+   a tap that lets go too soon says "Hold for a second to choose", and labels pulse until the first pick. */
+@property --hold { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.fm-target::before { content: ""; position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; opacity: 0; pointer-events: none;
+  background: conic-gradient(var(--accent) var(--hold), rgba(255,255,255,.18) 0);
+  -webkit-mask: radial-gradient(circle, transparent 25px, #000 26px); mask: radial-gradient(circle, transparent 25px, #000 26px); }
+.fm-target.holding::before { opacity: 1; animation: fm-hold-fill 1s linear forwards; }
+@keyframes fm-hold-fill { from { --hold: 0deg; } to { --hold: 360deg; } }
+.fm-target.holding::after { animation: none; opacity: 0; }
+.fm-holdtip { position: absolute; z-index: 4; transform: translate(-50%, -100%); margin: 0; padding: 5px 12px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  font-size: .8rem; font-weight: 700; color: #0b1016; background: var(--accent); box-shadow: 0 4px 14px rgba(0,0,0,.45); opacity: 0; transition: opacity .25s ease; }
+.fm-holdtip.shown { opacity: 1; }
+body.ob-unsteered .fm-gset.shown .fm-group:not(.holding):not(.on) { animation: ob-label 2.4s ease-in-out infinite; }
+@keyframes ob-label { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 45%, transparent); } }
+@media (prefers-reduced-motion: reduce) { body.ob-unsteered .fm-gset.shown .fm-group { animation: none; } }
+body.ob-touring .ob-chip { display: none; }

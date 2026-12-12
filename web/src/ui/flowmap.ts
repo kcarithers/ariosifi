@@ -368,7 +368,10 @@ export class FlowMap {
     box.addEventListener('pointermove', (e) => {
       if (btn && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 14) cancel();
     });
-    box.addEventListener('pointerup', cancel);
+    box.addEventListener('pointerup', () => {
+      if (timer && btn) this.holdTip(btn); // let go too soon: say what to do
+      cancel();
+    });
     box.addEventListener('pointercancel', cancel);
     box.addEventListener('contextmenu', (e) => e.preventDefault()); // long press on a phone must not open a menu
     this.plot.addEventListener('pointerdown', () => box.classList.remove('gone'), true);
@@ -512,6 +515,31 @@ export class FlowMap {
     });
   }
 
+  private tipEl: HTMLElement | null = null;
+  private tipTimer: ReturnType<typeof setTimeout> | null = null;
+  /** "Hold for a second" beside where a tap landed (Kyle 2026-12-11: holding isn't obvious). */
+  private holdTip(at: HTMLElement) {
+    if (!this.tipEl) {
+      this.tipEl = document.createElement('p');
+      this.tipEl.className = 'fm-holdtip';
+      this.tipEl.setAttribute('role', 'status');
+      this.plot.append(this.tipEl);
+    }
+    const p = this.plot.getBoundingClientRect();
+    const r = at.getBoundingClientRect();
+    this.tipEl.textContent = 'Hold for a second to choose';
+    const half = this.tipEl.offsetWidth / 2 + 6;
+    const x = Math.min(p.width - half, Math.max(half, r.left + r.width / 2 - p.left));
+    const y = r.top - p.top;
+    this.tipEl.style.left = `${x}px`;
+    this.tipEl.style.top = `${y < 60 ? y + r.height + 34 : y - 10}px`;
+    this.tipEl.classList.remove('shown');
+    void this.tipEl.offsetWidth;
+    this.tipEl.classList.add('shown');
+    if (this.tipTimer) clearTimeout(this.tipTimer);
+    this.tipTimer = setTimeout(() => this.tipEl?.classList.remove('shown'), 1800);
+  }
+
   setActual(p: MapPoint | null) {
     this.actualPoint = p;
     this.render(null);
@@ -631,6 +659,7 @@ export class FlowMap {
       const pending = !!hold;
       stopHold();
       if (pending || !held) {
+        if (pending) this.holdTip(this.target); // a tap: show that a hold is needed
         this.value = committed; // let go too soon: nothing changes
         this.render(null);
       }

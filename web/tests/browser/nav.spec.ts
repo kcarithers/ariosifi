@@ -70,7 +70,10 @@ test('Ambiance pre-mixes sounds in dropdown slots; the Mixer has All, Music, Amb
 
 test('My Sound shows what you heard and loved, by station and on the map; the station under the song plays that station', async ({ page }) => {
   await page.goto('/?view=music');
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('ariosifi.onboarded.v1', '1'); // first-run tour already seen
+  });
   await page.reload();
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current, null, { timeout: 15000 });
@@ -108,7 +111,10 @@ test('My Sound shows what you heard and loved, by station and on the map; the st
 
 test('Resume picks up mid-song where you left off', async ({ page }) => {
   await page.goto('/?view=music');
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('ariosifi.onboarded.v1', '1'); // first-run tour already seen
+  });
   await page.reload();
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current, null, { timeout: 15000 });
