@@ -73,10 +73,22 @@ button.big { padding: 13px 22px; font-size: 1.05rem; border-radius: 14px; white-
 .fm-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .fm-shape { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .fm-region-path { fill: rgba(197, 219, 168, .08); stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.fm-station-path { fill: rgba(255, 217, 155, .07); stroke: rgba(255, 217, 155, .75); stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.fm-station-label { position: absolute; transform: translate(-50%, calc(-100% - 6px)); pointer-events: none; font-size: .74rem; font-weight: 700; letter-spacing: .04em;
-  color: #ffe2b0; background: #0b1016; border: 1px solid rgba(255, 217, 155, .6); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
-.fm-station-label.below { transform: translate(-50%, 8px); }
+#hf-station { stroke: rgba(255, 217, 155, .75); fill: rgba(255, 217, 155, .07); }
+.fm-station-path { stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-opacity: .95; fill-opacity: .1; transition: none; }
+/* After a pick the boundary fades to a faint line that stays (Kyle 2026-12-11). Keep in step with BOUNDARY_FADE_MS. */
+.fm-station-path.faded { stroke-opacity: .16; fill-opacity: 0; transition: stroke-opacity 7s ease-in, fill-opacity 7s ease-in; }
+.fm-hold-path { stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; fill-opacity: .1; }
+/* Group names on the map: hold one for a second to pick it. */
+.fm-groups { position: absolute; inset: 0; pointer-events: none; }
+.fm-groups.gone { opacity: 0; transition: opacity 7s ease-in; }
+.fm-groups.gone .fm-group { pointer-events: none; }
+.fm-group { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; min-height: 0; padding: 1px 8px; border-radius: 999px; font-size: .68rem; font-weight: 700;
+  line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--c); background: rgba(11,16,22,.72); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.fm-group.on { color: #0b1016; background: var(--c); border-color: var(--c); z-index: 1; }
+.fm-group.holding { z-index: 2; border-color: var(--c); color: #fff; animation: fm-grp-hold 1s linear forwards;
+  background: linear-gradient(color-mix(in srgb, var(--c) 55%, transparent), color-mix(in srgb, var(--c) 55%, transparent)) left / 0% 100% no-repeat, rgba(11,16,22,.85); }
+@keyframes fm-grp-hold { to { background-size: 100% 100%, auto; } }
 .fm-draft { fill: rgba(255, 255, 255, .06); stroke: #fff; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .flow-mini { position: relative; aspect-ratio: 1.5; min-height: 0; padding: 0; border-radius: 14px; overflow: hidden; }
 .fm-axis-in { position: absolute; font-size: .68rem; font-weight: 700; color: #eef2ec; text-shadow: 0 1px 2px rgba(0,0,0,.6); pointer-events: none; }

@@ -3,7 +3,7 @@
 // `onCommit` on pointer up or a keyboard/slider change). Box and Draw modes outline an area of the sky:
 // only the tracks inside it play, and the shape can be saved as a zone to play again later.
 
-import { snap, toPercent, type MapPoint } from '../flow/map';
+import { hullOf, snap, toPercent, type MapPoint } from '../flow/map';
 import type { Constellation, Constellations } from '../state/constellations';
 import { FIELD_STYLES, StarSky, type FieldPoint, type FieldStyle } from './sky';
 
@@ -47,7 +47,20 @@ export interface FlowMapOptions {
   constellations?: Constellations;
   /** The look changed (Ripple or Sonar), so other maps can follow. */
   onLook?: (s: FieldStyle) => void;
+  /** A group label was held for a second: pick that group (station, genre...). */
+  onPickGroup?: (v: string) => void;
 }
+
+/** A named group of tracks drawn as a label on the map (a station, genre, instrument...). */
+export interface MapGroup {
+  v: string;
+  label: string;
+  color: string;
+  points: MapPoint[];
+}
+
+/** After a pick the boundary shows, then fades to a faint line over this long (Kyle 2026-12-11: 5–10 s). */
+export const BOUNDARY_FADE_MS = 7000;
 
 const pathOf = (pts: MapPoint[], close = true) =>
   pts.map((p, i) => `${i ? 'L' : 'M'}${(p.attention * 100).toFixed(2)} ${((1 - p.energy) * 100).toFixed(2)}`).join(' ') + (close ? ' Z' : '');
@@ -102,8 +115,8 @@ export class FlowMap {
           <span class="fm-in-axis x" aria-hidden="true">Attention →</span>
           <span class="fm-in-read" aria-hidden="true"></span>
           <div class="fm-frame">
-            <svg class="fm-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="fm-station-path" /><path class="fm-region-path" /><path class="fm-draft" /></svg>
-            <span class="fm-station-label" hidden></span>
+            <svg class="fm-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="fm-station-path faded" /><path class="fm-hold-path" /><path class="fm-region-path" /><path class="fm-draft" /></svg>
+            <div class="fm-groups"></div>
             <div class="fm-actual" title="Now playing" aria-hidden="true"></div>
             <div class="fm-target" title="Your target" aria-hidden="true"></div>
           </div>
@@ -159,6 +172,7 @@ export class FlowMap {
     this.renderSaved();
     this.setMode('steer');
     this.bindPointer();
+    this.bindGroups();
     this.bindKeys();
     this.render(null);
   }
@@ -173,23 +187,128 @@ export class FlowMap {
   mode: DrawMode = 'steer';
   region: Region | null = null;
 
-  /** Outline a station's part of the sky (the hull around its tracks), or none. */
+  private areaKey: string | null = null;
+  /**
+   * The chosen group's boundary (Kyle 2026-12-11): hidden boundaries by default; right after a new pick it
+   * shows clearly, then fades over BOUNDARY_FADE_MS to a faint line that stays in the background.
+   */
   setStationArea(area: { name: string; points: MapPoint[]; color?: string } | null) {
-    const path = this.o.root.querySelector('.fm-station-path')!;
-    const label = this.o.root.querySelector<HTMLElement>('.fm-station-label')!;
+    const path = this.o.root.querySelector<SVGPathElement>('.fm-station-path')!;
     const ok = !!area && area.points.length >= 3;
+    const key = ok ? `${area!.name}|${area!.color ?? ''}` : '';
+    const first = this.areaKey === null;
+    const changed = key !== this.areaKey;
+    this.areaKey = key;
     path.setAttribute('d', ok ? pathOf(area!.points) : '');
-    label.hidden = !ok;
+    // Names fade away completely after a pick (Kyle 2026-12-11); a touch on the map brings them back.
+    const names = this.o.root.querySelector<HTMLElement>('.fm-groups')!;
+    if (changed && ok && !first) {
+      names.classList.remove('gone');
+      requestAnimationFrame(() => names.classList.add('gone'));
+    } else if (changed) names.classList.remove('gone');
     if (!ok) return;
-    const top = area!.points.reduce((m, p) => (p.energy > m.energy ? p : m));
-    label.textContent = area!.name;
-    (path as SVGPathElement).style.stroke = area!.color ?? '';
-    (path as SVGPathElement).style.fill = area!.color ? `color-mix(in srgb, ${area!.color} 10%, transparent)` : '';
-    label.style.color = area!.color ?? '';
-    label.style.borderColor = area!.color ?? '';
-    label.style.left = `${Math.min(85, Math.max(15, top.attention * 100))}%`;
-    label.style.top = `${(1 - top.energy) * 100}%`;
-    label.classList.toggle('below', top.energy > 0.9);
+    path.style.stroke = area!.color ?? '';
+    path.style.fill = area!.color ?? '';
+    if (changed && !first) {
+      path.classList.remove('faded');
+      void path.getBoundingClientRect(); // restart the fade from full strength
+      requestAnimationFrame(() => path.classList.add('faded'));
+    }
+  }
+
+  private groups: MapGroup[] = [];
+  private groupSel = '';
+  /** Group names sit on the map where each group's tracks are; hold one for a second to pick it. */
+  setGroups(groups: MapGroup[], selected: string) {
+    this.groups = groups;
+    this.groupSel = selected;
+    this.placeGroups();
+  }
+
+  private placeGroups() {
+    const box = this.o.root.querySelector<HTMLElement>('.fm-groups')!;
+    const r = this.frame();
+    if (!this.groups.length || r.width < 50) {
+      box.innerHTML = '';
+      return;
+    }
+    // Chosen group first, then the biggest; a label that would cover another moves a little or is left out.
+    const order = [...this.groups].filter((g) => g.points.length >= 3 || g.v === this.groupSel).sort((a, b) => (b.v === this.groupSel ? 1 : 0) - (a.v === this.groupSel ? 1 : 0) || b.points.length - a.points.length);
+    const placed: { x: number; y: number; w: number; h: number }[] = [];
+    const html: string[] = [];
+    const h = 20;
+    for (const g of order) {
+      const xs = g.points.map((p) => p.attention).sort((a, b) => a - b);
+      const ys = g.points.map((p) => p.energy).sort((a, b) => a - b);
+      const w = Math.min(160, g.label.length * 6.4 + 18);
+      const cx = xs[xs.length >> 1] * r.width;
+      const cy = (1 - ys[ys.length >> 1]) * r.height;
+      let spot: { x: number; y: number } | null = null;
+      for (const [dx, dy] of [[0, 0], [0, -h], [0, h], [w * 0.6, 0], [-w * 0.6, 0], [0, -2 * h], [0, 2 * h], [w * 0.6, -h], [-w * 0.6, h]]) {
+        const x = Math.min(r.width - w / 2, Math.max(w / 2, cx + dx));
+        const y = Math.min(r.height - h / 2, Math.max(h / 2, cy + dy));
+        if (!placed.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 2 && Math.abs(q.y - y) < h + 1)) {
+          spot = { x, y };
+          break;
+        }
+      }
+      if (!spot) continue;
+      placed.push({ ...spot, w, h });
+      html.push(
+        `<button type="button" class="fm-group${g.v === this.groupSel ? ' on' : ''}" data-v="${escHtml(g.v)}" tabindex="-1" style="left:${spot.x.toFixed(1)}px;top:${spot.y.toFixed(1)}px;max-width:${w + 4}px;--c:${g.color}">${escHtml(g.label)}</button>`,
+      );
+    }
+    box.innerHTML = html.join('');
+  }
+
+  private bindGroups() {
+    const box = this.o.root.querySelector<HTMLElement>('.fm-groups')!;
+    const holdPath = this.o.root.querySelector<SVGPathElement>('.fm-hold-path')!;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let btn: HTMLElement | null = null;
+    let start = { x: 0, y: 0 };
+    const cancel = () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      btn?.classList.remove('holding');
+      btn = null;
+      holdPath.setAttribute('d', '');
+    };
+    box.addEventListener('pointerdown', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('.fm-group');
+      if (!b) return;
+      e.stopPropagation(); // not a hold on the map itself
+      e.preventDefault();
+      cancel();
+      btn = b;
+      start = { x: e.clientX, y: e.clientY };
+      b.setPointerCapture(e.pointerId);
+      const g = this.groups.find((x) => x.v === b.dataset.v);
+      if (!g) return;
+      const hull = hullOf(g.points, 0.025);
+      holdPath.setAttribute('d', hull.length >= 3 ? pathOf(hull) : '');
+      holdPath.style.stroke = g.color;
+      holdPath.style.fill = g.color;
+      void b.offsetWidth;
+      b.classList.add('holding');
+      timer = setTimeout(() => {
+        timer = null;
+        const v = g.v;
+        b.classList.remove('holding');
+        btn = null;
+        holdPath.setAttribute('d', '');
+        this.live.textContent = `${g.label} selected.`;
+        this.o.onPickGroup?.(v);
+      }, HOLD_MS);
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (btn && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 14) cancel();
+    });
+    box.addEventListener('pointerup', cancel);
+    box.addEventListener('pointercancel', cancel);
+    box.addEventListener('contextmenu', (e) => e.preventDefault()); // long press on a phone must not open a menu
+    this.plot.addEventListener('pointerdown', () => box.classList.remove('gone'), true);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.placeGroups()).observe(this.frameEl);
   }
 
   /** One star per track the current selection can play, so thin areas of the sky are visible. */
