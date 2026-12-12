@@ -73,6 +73,8 @@ test('My Sound shows what you heard and loved, by station and on the map; the st
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current, null, { timeout: 15000 });
   await expect(page.locator('#now-sub')).toBeVisible();
+  await expect(page.locator('#status')).toHaveAttribute('data-kind', 'mind'); // state of mind, not "Playing."
+  await expect(page.locator('#status')).not.toHaveText('Playing.');
   const st = await A(page, 'sw.engine.current.station');
   await page.click('#now-sub');
   expect(await A(page, 'sw.saved.filters.stations')).toBe(st);

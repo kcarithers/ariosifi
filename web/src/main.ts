@@ -3,6 +3,7 @@ import { MAX_LAYERS, SKIP_FADE_SEC, type Mode, type PlaybackEngine } from './aud
 import { createEngine } from './audio/create';
 import { facet, loadCatalog, type Catalog, type Environment, type Preset, type Track } from './catalog';
 import { LatestCommit } from './flow/latest';
+import { mindPhrase } from './state/mind';
 import { distance, eligible, ENERGY_BANDS, energyBand, hullOf, isPlayable, matchesFilters, nearCount, rank, regionCenter, setBlocked, setOffStations, type HardFilters, type MapPoint } from './flow/map';
 import { FlowMap, MAP_NAME, shapeIcon, type Region } from './ui/flowmap';
 import { StarSky } from './ui/sky';
@@ -133,10 +134,37 @@ async function main() {
   }
   let engine: PlaybackEngine | null = null;
   const recent: string[] = [];
+  // The line under the logo shows the listener's state of mind while music plays; other messages
+  // show for a few seconds and then give the line back to it.
+  let mind = '';
+  let statusTimer = 0;
+  const showMind = () => {
+    const el = $('#status');
+    if (!mind) return;
+    el.dataset.kind = 'mind';
+    if (el.textContent !== mind) {
+      el.textContent = mind;
+      el.classList.remove('mind-in');
+      void el.offsetWidth; // restart the fade
+      el.classList.add('mind-in');
+    }
+  };
   const status = (msg: string, kind = 'info') => {
     const el = $('#status');
+    clearTimeout(statusTimer);
+    if (msg === 'Playing.' && mind) return showMind();
+    el.classList.remove('mind-in');
     el.textContent = msg;
     el.dataset.kind = kind;
+    if (kind === 'info' && mind) statusTimer = window.setTimeout(showMind, 5000);
+  };
+  const setMind = (t: Track | null, playing: boolean) => {
+    mind = t && playing ? mindPhrase(t) : '';
+    const el = $('#status');
+    if (mind && (el.dataset.kind === 'mind' || el.dataset.kind === 'info')) {
+      clearTimeout(statusTimer);
+      showMind();
+    } else if (!mind && el.dataset.kind === 'mind') el.textContent = '';
   };
 
   const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
@@ -335,6 +363,7 @@ async function main() {
           save();
         }
         listens.start(t?.id ?? null);
+        setMind(t, !!t && !engine?.paused);
         if (t && !goingBack && history[history.length - 1]?.id !== t.id) {
           history.push(t);
           if (history.length > 50) history.shift();
@@ -398,6 +427,7 @@ async function main() {
       }
     }
     setPlayIcon(true);
+    setMind(engine?.current ?? null, true);
     if (!retry.blocked()) status('Playing.', 'info');
   };
 
@@ -643,6 +673,7 @@ async function main() {
     if (engine && !engine.paused && engine.snapshot().contextState === 'running') {
       await engine.pause();
       setPlayIcon(false);
+      setMind(null, false);
       status('Paused.', 'info');
     } else await startListening();
   };

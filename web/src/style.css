@@ -27,7 +27,10 @@ input[type=range] { accent-color: var(--accent); min-height: 30px; }
 h1 .dot { color: var(--accent); }
 .maker { font-size: .62rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
 
-#status { min-height: 1.4em; color: var(--dim); font-size: .9rem; } #status[data-kind=warn] { color: var(--act); }
+#status { min-height: 1.4em; color: var(--dim); font-size: .9rem; }
+#status[data-kind=mind] { color: var(--accent); font-weight: 600; letter-spacing: .01em; }
+#status.mind-in { animation: mind-in .9s ease; }
+@keyframes mind-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } } #status[data-kind=warn] { color: var(--act); }
 .retry { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: #2a2116; border: 1px solid #5a4325; color: var(--act);
   padding: 10px 14px; border-radius: 12px; margin: 0 0 12px; }
 
