@@ -653,17 +653,15 @@ export class StarSky {
       rest = restBase * ts;
       const x = px[i];
       const y = py[i];
+      // Kyle 2026-12-11: dots outside the chosen station or shape look the same as the ones inside at rest;
+      // they just don't light up when the Look's ripple or sweep reaches them.
       if (boost[i] > 0.04 && lit[i] !== false) hot.push(i);
-      else if (lit[i] === false) {
-        const r = rest * 0.85;
-        gr.dim.moveTo(x + r, y);
-        gr.dim.arc(x, y, r, 0, 6.2832);
-      } else {
-        const r = lit[i] === true ? rest * 1.15 : rest;
+      else {
+        const r = rest;
         gr.bright.moveTo(x + r, y);
         gr.bright.arc(x, y, r, 0, 6.2832);
       }
-      if (orbitsOn && lit[i] !== false) {
+      if (orbitsOn) {
         const tilt = d.ph;
         const ct = Math.cos(tilt);
         const st = Math.sin(tilt);
@@ -699,8 +697,7 @@ export class StarSky {
     for (const i of hot) {
       const d = this.dots[i];
       const b = boost[i];
-      let r = rest * (1 + 0.55 * b);
-      if (lit[i] === true) r *= 1.15;
+      const r = rest * (1 + 0.55 * b);
       g.globalAlpha = 0.72 + 0.28 * b;
       g.fillStyle = d.color;
       g.beginPath();
