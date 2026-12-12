@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pick } from './helpers';
 
-import { SCENES_ENABLED } from '../../src/features';
+import { FULLSCREEN_ENABLED, SCENES_ENABLED } from '../../src/features';
 
 const A = (page: Page, fn: string) => page.evaluate(`(() => { const sw = window.__ariosifi; return ${fn}; })()`) as Promise<any>;
 const current = (page: Page) => A(page, 'sw.engine?.current?.id ?? null');
@@ -229,7 +229,7 @@ test('Scenes change only visuals; Load Complete previews and applies sounds with
 });
 
 test('Full screen: visualizer reacts, controls hide when idle and return, Audio Only draws nothing, Esc exits', async ({ page }) => {
-  test.skip(!SCENES_ENABLED, 'Scenes are switched off (Kyle 2026-12-11); full screen shows the map');
+  test.skip(!SCENES_ENABLED || !FULLSCREEN_ENABLED, 'Scenes are switched off (Kyle 2026-12-11); full screen shows the map');
   await page.goto('/?view=scenes');
   await page.selectOption('#sc-viz', 'bars');
   await page.click('#play');
@@ -294,7 +294,7 @@ test('Offline: explains, keeps sounds going, and recovers when the connection re
 });
 
 test('Scenes are drawn pictures: the preview shows the scene and full screen paints and animates it', async ({ page }) => {
-  test.skip(!SCENES_ENABLED, 'Scenes are switched off (Kyle 2026-12-11); full screen shows the map');
+  test.skip(!SCENES_ENABLED || !FULLSCREEN_ENABLED, 'Scenes are switched off (Kyle 2026-12-11); full screen shows the map');
   await page.goto('/?view=scenes');
   await page.waitForFunction(() => (window as any).__ariosifi?.saved);
   await page.selectOption('#sc-scene', 'mountain-cabin');
@@ -327,6 +327,7 @@ test('Scenes are drawn pictures: the preview shows the scene and full screen pai
 });
 
 test('Full screen: the normal screen with the map behind it; the page player and four tabs at the bottom; tabs and the button leave', async ({ page }) => {
+  test.skip(!FULLSCREEN_ENABLED, 'Full screen is hidden for now (Kyle 2026-12-11)');
   await page.goto('/');
   await page.click('#play');
   await waitPlaying(page);
@@ -369,6 +370,13 @@ test('Full screen: the normal screen with the map behind it; the page player and
   await expect(page.locator('body > .dock')).toHaveCount(1);
 });
 
+test('The player has no full-screen button while full screen is off', async ({ page }) => {
+  test.skip(FULLSCREEN_ENABLED, 'Full screen is on');
+  await page.goto('/');
+  await expect(page.locator('#fullscreen')).toBeHidden();
+  await expect(page.locator('#play')).toBeVisible();
+});
+
 test('Android plays songs straight from the audio element; fades follow element volume', async ({ page }) => {
   await page.goto('/?view=home&music=direct');
   await page.click('#play');
@@ -391,6 +399,7 @@ test('Android plays songs straight from the audio element; fades follow element 
 });
 
 test('Full screen fills a phone held upright with the map, and gives it back on exit', async ({ browser }) => {
+  test.skip(!FULLSCREEN_ENABLED, 'Full screen is hidden for now (Kyle 2026-12-11)');
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await page.goto('http://localhost:4173/?view=music');
   await page.click('#fullscreen');
