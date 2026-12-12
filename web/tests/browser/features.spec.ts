@@ -131,9 +131,9 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
   await page.mouse.down();
   for (let i = 1; i <= 10; i++) await page.mouse.move(...P(0.02 + i * 0.058, 0.6 - i * 0.058));
   await page.mouse.up();
-  // Every drawn shape is kept and listed under Tool.
+  // Every drawn shape is kept: the first dropdown switches to Shapes and the second lists it.
+  await expect(page.locator('#mu-mode')).toHaveValue('shapes');
   await expect(page.locator('#mu-pick option:checked')).toHaveText('Shape 1');
-  await expect(page.locator('#mu-tool option:checked')).toHaveText('Shape 1');
   await waitPlaying(page); // drawing from idle starts the radio inside the shape
   const inside = () =>
     A(page, `(() => { const t = sw.engine.current; const r = sw.saved.region.points; const xs = r.map(p => p.attention), ys = r.map(p => p.energy);
@@ -141,9 +141,9 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
   expect(await A(page, 'sw.saved.region.kind')).toBe('box');
   expect(await inside()).toBe(true);
 
-  // Rename it, then skip: still inside.
+  // Save current… (in the Draw dropdown) names it, then skip: still inside.
   page.once('dialog', (d) => d.accept('Deep work'));
-  await page.selectOption('#mu-pick', 'rename');
+  await page.selectOption('#mu-tool', 'save');
   await expect(page.locator('#mu-pick option:checked')).toHaveText('Deep work');
   await page.click('#skip');
   await page.waitForTimeout(1500);
@@ -158,9 +158,15 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
   await page.mouse.up();
   expect(await A(page, 'sw.saved.region.kind')).toBe('lasso');
   expect(await A(page, 'sw.saved.region.name')).toBe('Shape 2');
-  // A saved shape is one pick away in Tool.
-  await page.selectOption('#mu-tool', { label: 'Deep work' });
+  // A saved shape is one pick away under Shapes.
+  await page.selectOption('#mu-pick', { label: 'Deep work' });
   expect(await A(page, 'sw.saved.region.name')).toBe('Deep work');
+  // Delete current (asks first) takes Shape 2 out of the list... after selecting it.
+  await page.selectOption('#mu-pick', { label: 'Shape 2' });
+  await page.selectOption('#mu-tool', 'delete');
+  await page.click('#confirm-ok');
+  await expect(page.locator('#mu-pick option', { hasText: 'Shape 2' })).toHaveCount(0);
+  await page.selectOption('#mu-tool', 'steer');
 
   // The saved constellation survives a reload, shows on Home, and one tap plays it.
   await page.reload();
