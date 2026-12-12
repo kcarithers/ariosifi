@@ -48,8 +48,17 @@ test('Ambiance pre-mixes sounds in dropdown slots; the Mixer has All, Music, Amb
   await page.click('#mix-rows [data-bus="music"] .mix-pill');
   await expect(page.locator('#mix-rows [data-bus="music"]')).toHaveClass(/muted/);
   expect(await A(page, 'sw.saved.busMuted.music')).toBe(true);
+  expect(await A(page, 'sw.saved.mode')).toBe('soundscapes'); // music muted = Ambiance only
   await page.click('#mix-rows [data-bus="music"] .mix-pill');
   expect(await A(page, 'sw.saved.busMuted.music')).toBe(false);
+  expect(await A(page, 'sw.saved.mode')).toBe('fusion');
+
+  // Picking Music (as in full screen) mutes Ambiance in the Mixer; Fusion brings both back.
+  await page.evaluate(() => { const r = document.querySelector<HTMLInputElement>('input[name=mode][value=music]')!; r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); });
+  await expect(page.locator('#mix-rows [data-bus="ambient"]')).toHaveClass(/muted/);
+  await expect(page.locator('#mix-rows [data-bus="music"]')).not.toHaveClass(/muted/);
+  await page.evaluate(() => { const r = document.querySelector<HTMLInputElement>('input[name=mode][value=fusion]')!; r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); });
+  await expect(page.locator('#mix-rows [data-bus="ambient"]')).not.toHaveClass(/muted/);
 
   // Clearing a slot takes the sound out.
   await page.click('.views [data-view="ambiance"]');
@@ -64,6 +73,8 @@ test('My Sound shows what you heard and loved, by station and on the map; the st
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current, null, { timeout: 15000 });
   await expect(page.locator('#now-sub')).toBeVisible();
+  await expect(page.locator('#status')).toHaveAttribute('data-kind', 'mind'); // state of mind, not "Playing."
+  await expect(page.locator('#status')).not.toHaveText('Playing.');
   const st = await A(page, 'sw.engine.current.station');
   await page.click('#now-sub');
   expect(await A(page, 'sw.saved.filters.stations')).toBe(st);
@@ -71,10 +82,26 @@ test('My Sound shows what you heard and loved, by station and on the map; the st
   await page.waitForTimeout(1500);
   await page.click('.views [data-view="sound"]');
   await expect(page.locator('#ms-tiles .ms-tile')).toHaveCount(5);
-  await expect(page.locator('#ms-rows .ms-row').first()).toContainText('♥ 1');
   await expect(page.locator('#ms-map circle').first()).toBeVisible();
-  await page.click('#ms-dims [data-dim="instruments"]');
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true); // one screen
+  await page.selectOption('#ms-show', 'breakdown');
+  await expect(page.locator('#ms-map')).toBeHidden();
+  await expect(page.locator('#ms-rows .ms-row').first()).toContainText('♥ 1');
+  await page.selectOption('#ms-by', 'instruments');
   await expect(page.locator('#ms-rows li').first()).toBeVisible();
+
+  // Stations on / off: switching off the playing station moves on and it never comes back.
+  await page.click('.views [data-view="sound"]');
+  await page.selectOption('#ms-show', 'stations');
+  await page.click(`#ms-stations [data-off-station="${st}"]`);
+  await expect(page.locator(`#ms-stations [data-off-station="${st}"]`)).toHaveClass(/off/);
+  expect(await A(page, 'JSON.parse(localStorage.getItem("ariosifi.favorites.v1")).offStations')).toEqual([st]);
+  // Picked directly in Music it still plays; otherwise it never does.
+  expect(await A(page, 'sw.pickNext()?.station')).toBe(st);
+  const picks: string[] = await A(page, '(sw.saved.filters = {}, Array.from({ length: 30 }, () => sw.pickNext()?.station))');
+  expect(picks).not.toContain(st);
+  await page.click(`#ms-stations [data-off-station="${st}"]`);
+  await expect(page.locator(`#ms-stations [data-off-station="${st}"]`)).not.toHaveClass(/off/);
 });
 
 test('Resume picks up mid-song where you left off', async ({ page }) => {

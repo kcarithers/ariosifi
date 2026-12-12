@@ -3,7 +3,8 @@ import { MAX_LAYERS, SKIP_FADE_SEC, type Mode, type PlaybackEngine } from './aud
 import { createEngine } from './audio/create';
 import { facet, loadCatalog, type Catalog, type Environment, type Preset, type Track } from './catalog';
 import { LatestCommit } from './flow/latest';
-import { distance, eligible, ENERGY_BANDS, energyBand, hullOf, isPlayable, matchesFilters, nearCount, rank, regionCenter, setBlocked, type HardFilters, type MapPoint } from './flow/map';
+import { mindPhrase } from './state/mind';
+import { distance, eligible, ENERGY_BANDS, energyBand, hullOf, isPlayable, matchesFilters, nearCount, rank, regionCenter, setBlocked, setOffStations, type HardFilters, type MapPoint } from './flow/map';
 import { FlowMap, MAP_NAME, shapeIcon, type Region } from './ui/flowmap';
 import { StarSky } from './ui/sky';
 import { FacetField } from './ui/facetfield';
@@ -123,6 +124,7 @@ async function main() {
   const favs = new Favorites();
   const listens = new Listens();
   setBlocked(favs.data.blocked);
+  setOffStations(favs.data.offStations);
   let catalog: Catalog;
   try {
     catalog = await loadCatalog();
@@ -132,10 +134,37 @@ async function main() {
   }
   let engine: PlaybackEngine | null = null;
   const recent: string[] = [];
+  // The line under the logo shows the listener's state of mind while music plays; other messages
+  // show for a few seconds and then give the line back to it.
+  let mind = '';
+  let statusTimer = 0;
+  const showMind = () => {
+    const el = $('#status');
+    if (!mind) return;
+    el.dataset.kind = 'mind';
+    if (el.textContent !== mind) {
+      el.textContent = mind;
+      el.classList.remove('mind-in');
+      void el.offsetWidth; // restart the fade
+      el.classList.add('mind-in');
+    }
+  };
   const status = (msg: string, kind = 'info') => {
     const el = $('#status');
+    clearTimeout(statusTimer);
+    if (msg === 'Playing.' && mind) return showMind();
+    el.classList.remove('mind-in');
     el.textContent = msg;
     el.dataset.kind = kind;
+    if (kind === 'info' && mind) statusTimer = window.setTimeout(showMind, 5000);
+  };
+  const setMind = (t: Track | null, playing: boolean) => {
+    mind = t && playing ? mindPhrase(t) : '';
+    const el = $('#status');
+    if (mind && (el.dataset.kind === 'mind' || el.dataset.kind === 'info')) {
+      clearTimeout(statusTimer);
+      showMind();
+    } else if (!mind && el.dataset.kind === 'mind') el.textContent = '';
   };
 
   const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
@@ -334,6 +363,7 @@ async function main() {
           save();
         }
         listens.start(t?.id ?? null);
+        setMind(t, !!t && !engine?.paused);
         if (t && !goingBack && history[history.length - 1]?.id !== t.id) {
           history.push(t);
           if (history.length > 50) history.shift();
@@ -397,6 +427,7 @@ async function main() {
       }
     }
     setPlayIcon(true);
+    setMind(engine?.current ?? null, true);
     if (!retry.blocked()) status('Playing.', 'info');
   };
 
@@ -642,6 +673,7 @@ async function main() {
     if (engine && !engine.paused && engine.snapshot().contextState === 'running') {
       await engine.pause();
       setPlayIcon(false);
+      setMind(null, false);
       status('Paused.', 'info');
     } else await startListening();
   };
@@ -714,6 +746,7 @@ async function main() {
       saved.mode = r.value as Mode;
       save();
       renderContinue();
+      document.dispatchEvent(new Event('ariosifi:mode')); // the Mixer shows Music / Ambiance muted to match
       if (!engine) return;
       engine.setMode(saved.mode);
       if (!engine.paused) {
@@ -743,8 +776,8 @@ async function main() {
     }
     for (const s of document.querySelectorAll<HTMLElement>('section[data-view]')) s.hidden = s.dataset.view !== v;
     document.body.classList.toggle('v-music', v === 'music');
+    document.body.classList.toggle('v-fit', v === 'music' || !!document.querySelector(`section[data-view="${v}"].fit-view`));
     syncPreview();
-    if (v === 'scenes') paintThumbs();
     if (v === 'sound') renderSound();
   };
   for (const b of document.querySelectorAll<HTMLButtonElement>('.views [data-view]')) b.addEventListener('click', () => showView(b.dataset.view as View));
@@ -763,7 +796,7 @@ async function main() {
   let mapLent = false; // the Flow sheet in full screen has borrowed the map
   const countFor = (k: Facet, v: string) => eligible(catalog.tracks, { entitledTiers: entitled(), filters: filterFor(k, v) }).length;
   const valuesOf = (k: Exclude<Tab, 'flow'>): { v: string; l: string; title?: string }[] => {
-    if (k === 'stations') return catalog.stations.filter((s) => s.status === 'live').map((s) => ({ v: s.id, l: s.name }));
+    if (k === 'stations') return catalog.stations.filter((s) => s.status === 'live').map((s) => ({ v: s.id, l: favs.data.offStations.includes(s.id) ? `${s.name} (off)` : s.name }));
     if (k === 'energy') return ENERGY_BANDS.map((b) => ({ v: b, l: `${b} energy` }));
     if (k === 'environments') return catalog.themes.map((t) => ({ v: t.id, l: t.name, title: t.description }));
     return [...new Set(catalog.tracks.filter(isPlayable).flatMap((t) => facet(t, k)))].sort().map((v) => ({ v, l: v }));
@@ -1057,6 +1090,7 @@ async function main() {
     else if (k === 'music') engine.setMusicVolume(v);
     else engine.setAmbientVolume(v);
   };
+  const busPaint: Partial<Record<Bus, () => void>> = {};
   for (const row of document.querySelectorAll<HTMLElement>('#mix-rows [data-bus]')) {
     const k = row.dataset.bus as Bus;
     const pill = row.querySelector<HTMLButtonElement>('.mix-pill')!;
@@ -1082,8 +1116,33 @@ async function main() {
       save();
       paint();
       if (engine && !engine.paused) setBus(k, busVol(k));
+      if (k !== 'master') modeFromMixer();
     });
+    busPaint[k] = paint;
   }
+  /** The Mixer mirrors what plays: Music mutes Ambiance, Ambiance mutes Music, Fusion has both on. */
+  function mixerFromMode() {
+    const m = saved.mode;
+    saved.busMuted = { ...saved.busMuted, music: m === 'soundscapes', ambient: m === 'music' };
+    save();
+    for (const k of ['music', 'ambient'] as const) {
+      busPaint[k]?.();
+      if (engine && !engine.paused) setBus(k, busVol(k));
+    }
+  }
+  /** And the other way: unmuting or muting Music / Ambiance in the Mixer picks the matching mode. */
+  function modeFromMixer() {
+    const mu = !saved.busMuted?.music;
+    const am = !saved.busMuted?.ambient;
+    const want: Mode | null = mu && am ? 'fusion' : mu ? 'music' : am ? 'soundscapes' : null;
+    if (!want || want === saved.mode) return;
+    const r = document.querySelector<HTMLInputElement>(`input[name=mode][value="${want}"]`);
+    if (!r) return;
+    r.checked = true;
+    r.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  document.addEventListener('ariosifi:mode', mixerFromMode);
+  mixerFromMode();
 
   const paintFill = (r: HTMLInputElement) => r.style.setProperty('--fill', `${+r.value * 100}%`);
   for (const box of ['#mix-rows', '#amb-slots'])
@@ -1108,6 +1167,7 @@ async function main() {
       saved.mode = 'fusion';
       for (const r of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) r.checked = r.value === saved.mode;
       engine?.setMode(saved.mode);
+      document.dispatchEvent(new Event('ariosifi:mode'));
     }
     save();
     renderLayers();
@@ -1152,6 +1212,8 @@ async function main() {
 
   // ---- My Sound: what you listen to, love and skip, and how it maps to stations, genres and the field ----
   let soundDim: Dimension = 'stations';
+  let soundRange: 'today' | 'all' = 'all';
+  let soundShow: 'map' | 'breakdown' | 'top' | 'stations' = 'map';
   const DIM_LABEL: Record<Dimension, string> = { stations: 'Stations', genres: 'Genres', moods: 'Moods', instruments: 'Instruments', activities: 'Activities', energy: 'Energy' };
   const dimLabel = (d: Dimension, v: string) => (d === 'stations' ? stationName(v) : d === 'energy' ? `${v[0].toUpperCase()}${v.slice(1)} energy` : v);
   const fmtDur = (sec: number) => {
@@ -1159,21 +1221,22 @@ async function main() {
     return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60}m`;
   };
   function renderSound() {
-    const st = listens.data.tracks;
+    const st = listens.tracksFor(soundRange);
     const fav = new Set(favs.data.tracks);
     const nope = new Set(favs.data.blocked);
     const known = catalog.tracks;
     const total = Object.values(st).reduce((a, s) => a + s.sec, 0);
     const heard = known.filter((t) => (st[t.id]?.sec ?? 0) >= 5);
     const today = listens.data.days[new Date().toLocaleDateString('en-CA')] ?? 0;
+    $<HTMLSelectElement>('#ms-range').value = soundRange;
     $('#ms-tiles').innerHTML = [
-      [fmtDur(total), 'listened'],
-      [fmtDur(today), 'today'],
-      [String(heard.length), 'songs heard'],
-      [String(fav.size), 'favorites'],
+      [fmtDur(total), soundRange === 'today' ? 'today' : 'listened'],
+      ...(soundRange === 'all' ? [[fmtDur(today), 'today']] : []),
+      [String(heard.length), 'songs'],
+      [String(fav.size), 'faves'],
       [String(nope.size), 'not for me'],
     ]
-      .map(([n, l]) => `<div class="ms-tile"><b>${n}</b><span>${l}</span></div>`)
+      .map(([n, l]) => `<span class="ms-tile"><b>${n}</b> ${l}</span>`)
       .join('');
 
     // Where your taste sits: heard tracks sized by time, favorites ringed, "not for me" crossed.
@@ -1195,7 +1258,7 @@ async function main() {
     }
     const mark = (p: { attention: number; energy: number } | null, cls: string, label: string) =>
       p ? `<g class="${cls}"><circle cx="${X(p)}" cy="${Y(p)}" r="2.6"/><text x="${X(p)}" y="${(+Y(p) - 4).toFixed(2)}">${label}</text></g>` : '';
-    $('#ms-map').innerHTML = `<svg viewBox="0 0 100 62.5" role="img" aria-label="Your listening on the energy and attention map">
+    $('#ms-map').innerHTML = `<svg viewBox="0 0 100 62.5" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Your listening on the energy and attention map">
       <path class="ms-grid" d="M50 0V62.5M0 31.25H100"/>${dots.join('')}
       ${mark(tz.heard, 'ms-c heard', 'You listen')}${mark(tz.fav, 'ms-c fav', 'You love')}${mark(tz.nope, 'ms-c nope', 'Not for you')}
       <text class="ms-ax" x="1.5" y="4">Lively</text><text class="ms-ax" x="1.5" y="61">Calm</text><text class="ms-ax end" x="98.5" y="61">Engaging →</text></svg>`;
@@ -1207,7 +1270,12 @@ async function main() {
       : 'Play some music and this fills in with what you hear, love and skip.';
 
     // Breakdown for the chosen dimension.
-    for (const b of document.querySelectorAll<HTMLButtonElement>('#ms-dims [data-dim]')) b.setAttribute('aria-selected', String(b.dataset.dim === soundDim));
+    $<HTMLSelectElement>('#ms-by').value = soundDim;
+    $<HTMLSelectElement>('#ms-show').value = soundShow;
+    $('#ms-by-wrap').hidden = soundShow !== 'breakdown';
+    for (const el of document.querySelectorAll<HTMLElement>('#view-sound [data-pane]')) el.hidden = el.dataset.pane !== soundShow;
+    $('#ms-taste').hidden = soundShow !== 'map';
+    renderStationSwitches(st);
     const rows = breakdown(known, st, fav, nope, soundDim);
     const top = Math.max(0.0001, ...rows.map((r) => r.share));
     $('#ms-rows').innerHTML = rows.length
@@ -1231,13 +1299,48 @@ async function main() {
           .map((t) => `<li><span class="ms-name">${fav.has(t.id) ? '♥ ' : ''}${esc(t.title)}</span><span class="hint">${esc(stationName(t.station))} · ${fmtDur(st[t.id].sec)} · ${st[t.id].plays} play${st[t.id].plays === 1 ? '' : 's'}</span></li>`)
           .join('')
       : '<li class="hint">Your most played songs show up here.</li>';
-    $('#ms-since').textContent = `Counting since ${new Date(listens.data.since).toLocaleDateString()}, on this device only.`;
+    $('#ms-since').textContent = soundRange === 'today' ? 'Today so far, on this device only. Favorites count all time.' : `Counting since ${new Date(listens.data.since).toLocaleDateString()}, on this device only.`;
   }
-  $('#ms-dims').addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-dim]');
-    if (!b) return;
-    soundDim = b.dataset.dim as Dimension;
+  $('#ms-by').addEventListener('change', (e) => {
+    soundDim = (e.target as HTMLSelectElement).value as Dimension;
     renderSound();
+  });
+  $('#ms-range').addEventListener('change', (e) => {
+    soundRange = (e.target as HTMLSelectElement).value as typeof soundRange;
+    renderSound();
+  });
+  $('#ms-show').addEventListener('change', (e) => {
+    soundShow = (e.target as HTMLSelectElement).value as typeof soundShow;
+    renderSound();
+  });
+  /** Stations on / off: a switched-off station never plays unless you pick it directly in Music. */
+  function renderStationSwitches(st: typeof listens.data.tracks) {
+    const off = new Set(favs.data.offStations);
+    const secOf = new Map<string, number>();
+    for (const t of catalog.tracks) secOf.set(t.station, (secOf.get(t.station) ?? 0) + (st[t.id]?.sec ?? 0));
+    const live = catalog.stations.filter((x) => x.status === 'live');
+    $('#ms-stations').innerHTML =
+      `<p class="hint ms-st-note">${off.size ? `${off.size} station${off.size === 1 ? ' is' : 's are'} off and won't play. Tap to turn back on.` : 'Tap a station you don\'t like to turn it off. It won\'t play until you turn it back on.'}</p>` +
+      live
+        .map(
+          (x) => `<button class="ms-st${off.has(x.id) ? ' off' : ''}" data-off-station="${x.id}" aria-pressed="${!off.has(x.id)}" style="--c:${stationColor(x.id)}">
+          <i aria-hidden="true"></i><span>${esc(x.name)}</span><small>${off.has(x.id) ? 'Off' : secOf.get(x.id) ? fmtDur(secOf.get(x.id)!) : 'On'}</small></button>`,
+        )
+        .join('');
+  }
+  $('#ms-stations').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-off-station]');
+    if (!b) return;
+    const id = b.dataset.offStation!;
+    const nowOff = favs.toggle('offStations', id); // the favorites listener refreshes Music and the map
+    renderSound();
+    status(nowOff ? `${stationName(id)} is off. It won't play unless you pick it in Music.` : `${stationName(id)} is back on.`, 'info');
+    // Turning off the station that is playing moves on to something else.
+    const cur = engine?.current;
+    if (nowOff && cur?.station === id && !engine!.paused && !(saved.filters.stations === id && !saved.region)) {
+      const n = pickNext();
+      if (n) void engine!.transitionTo(n);
+    }
   });
   $('#ms-reset').addEventListener('click', () =>
     askFirst('Clear your listening history? Favorites and "not for me" stay.', () => {
@@ -1256,7 +1359,7 @@ async function main() {
   };
   function renderContinue() {
     const playing = !!engine && !engine.paused && !!engine.current;
-    const modeName = { music: 'Music only', soundscapes: 'Soundscapes only', fusion: 'Music and sounds' }[saved.mode];
+    const modeName = { music: 'Music only', soundscapes: 'Ambiance only', fusion: 'Music and ambiance' }[saved.mode];
     const sounds = saved.layers.filter((l): l is NonNullable<typeof l> => !!l && !l.muted).map((l) => soundName(l.id));
     const scene = envOf(saved.scene);
     $('#cl-title').textContent = playing ? `Now playing: ${engine!.current!.title}` : selectionText();
@@ -1360,6 +1463,7 @@ async function main() {
           for (const r of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) r.checked = r.value === 'fusion';
           engine?.setMode('fusion');
           save();
+          document.dispatchEvent(new Event('ariosifi:mode'));
         }
         await startListening(tr); // plays now; radio then continues with your current choice
         status(`Playing "${tr.title}". Afterwards, music continues with ${selectionText().toLowerCase()}.`, 'info');
@@ -1413,6 +1517,7 @@ async function main() {
   $('#nope-track').addEventListener('click', nopeTrack);
   favs.onChange(() => {
     setBlocked(favs.data.blocked);
+    setOffStations(favs.data.offStations);
     renderMapPoints();
     engine?.setUpcoming?.(upcomingList(5));
     if (saved.tab !== 'flow') renderDiscover();
@@ -1570,47 +1675,37 @@ async function main() {
   // Re-sync the preview when the stage closes.
   new MutationObserver(() => syncPreview()).observe($('#stage'), { attributes: true, attributeFilter: ['hidden'] });
 
+  // Scenes on one screen: dropdowns over a large preview of the chosen scene (no card grid to scroll).
   function renderScenes() {
-    const card = (e: Environment | null) => {
-      const id = e?.id ?? '';
-      const on = saved.scene === id;
-      return `<div class="card scene${on ? ' active' : ''}"${e ? ` data-env="${esc(e.id)}"` : ''} style="--bg:${e ? esc(e.gradient) : 'none'};--c:${e ? e.color : '#0b0f17'}">
-        <button class="card-main" data-scene="${esc(id)}" aria-pressed="${on}">
-          <span class="card-name">${e ? esc(e.name) : 'No scene'}</span>
-          <span class="card-sub">${e ? esc(e.description) : 'Plain background'}</span>
-          ${e ? `<span class="card-meta">${esc(e.collection)}${on ? ' · showing' : ''}</span>` : ''}
-        </button>
-        ${e ? `<button class="small" data-load-env="${esc(id)}">Load complete…</button>` : ''}
-      </div>`;
-    };
-    $('#scene-cards').innerHTML = [card(null), ...catalog.environments.map(card)].join('');
-    if (saved.view === 'scenes') queueMicrotask(paintThumbs);
-    $('#preset-cards').innerHTML = catalog.presets
-      .map((p) => {
-        const e = p.environment ? envOf(p.environment) : null;
-        return `<div class="card scene"${e ? ` data-env="${esc(e.id)}"` : ''} style="--bg:${e ? esc(e.gradient) : 'none'};--c:${e?.color ?? '#0b0f17'}">
-          <button class="card-main" data-preset="${esc(p.id)}">
-            <span class="card-name">${esc(p.name)}</span>
-            <span class="card-sub">${esc([e?.name, ...(p.sounds ?? []).map((s) => soundName(s.id))].filter(Boolean).join(' · '))}</span>
-            <span class="card-meta">Preview…</span>
-          </button>
-        </div>`;
-      })
-      .join('');
+    const env = envOf(saved.scene);
+    const sel = $<HTMLSelectElement>('#sc-scene');
+    sel.innerHTML =
+      `<option value="">No scene</option>` +
+      [...new Set(catalog.environments.map((e) => e.collection))]
+        .map((c) => `<optgroup label="${esc(c[0].toUpperCase() + c.slice(1))}">${catalog.environments.filter((e) => e.collection === c).map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</optgroup>`)
+        .join('');
+    sel.value = saved.scene;
+    $('#sc-env').innerHTML =
+      `<option value="">Choose…</option>` +
+      (catalog.presets.length ? `<optgroup label="Ready-made">${catalog.presets.map((p) => `<option value="preset:${esc(p.id)}">${esc(p.name)}</option>`).join('')}</optgroup>` : '') +
+      `<optgroup label="Scene with its sounds">${catalog.environments.map((e) => `<option value="env:${esc(e.id)}">${esc(e.name)}</option>`).join('')}</optgroup>`;
+    $('#sc-name').textContent = env ? env.name : 'No scene';
+    $('#sc-desc').textContent = env ? env.description : 'Plain background';
+    const box = $('#sc-stage');
+    box.style.setProperty('--bg', env ? sceneImage(env, 960, 600) : 'none');
+    box.style.setProperty('--c', env?.color ?? '#0b0f17');
   }
-  $('#scene-cards').addEventListener('click', (ev) => {
-    const t = ev.target as HTMLElement;
-    const load = t.closest<HTMLButtonElement>('[data-load-env]');
-    if (load) return previewBundle({ kind: 'env', env: envOf(load.dataset.loadEnv!)! });
-    const b = t.closest<HTMLButtonElement>('[data-scene]');
-    if (!b) return;
-    applyScene(b.dataset.scene!);
+  $('#sc-scene').addEventListener('change', (ev) => {
+    applyScene((ev.target as HTMLSelectElement).value);
     const env = envOf(saved.scene);
     status(env ? `Scene: ${env.name}. Your music and sounds didn't change.` : 'Scene cleared.', 'info');
   });
-  $('#preset-cards').addEventListener('click', (ev) => {
-    const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-preset]');
-    const p = b && catalog.presets.find((x) => x.id === b.dataset.preset);
+  $('#sc-env').addEventListener('change', (ev) => {
+    const el = ev.target as HTMLSelectElement;
+    const [kind, id] = el.value.split(':');
+    el.value = '';
+    if (kind === 'env' && envOf(id)) previewBundle({ kind: 'env', env: envOf(id)! });
+    const p = kind === 'preset' && catalog.presets.find((x) => x.id === id);
     if (p) previewBundle({ kind: 'preset', preset: p });
   });
 
@@ -1687,6 +1782,7 @@ async function main() {
         saved.busMuted.music = false;
         $('#mix-rows [data-bus=music]').classList.remove('muted');
         $('#mix-rows [data-bus=music] .mix-pill').setAttribute('aria-pressed', 'true');
+        modeFromMixer();
       }
       $<HTMLInputElement>('#vol-music').value = String(p.music.volume);
       paintFills();

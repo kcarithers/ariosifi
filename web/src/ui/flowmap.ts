@@ -92,6 +92,9 @@ export class FlowMap {
           <span class="fm-corner tr" aria-hidden="true">Active focus</span>
           <span class="fm-corner bl" aria-hidden="true">Quiet background</span>
           <span class="fm-corner br" aria-hidden="true">Immersive</span>
+          <span class="fm-in-axis y" aria-hidden="true">Energy →</span>
+          <span class="fm-in-axis x" aria-hidden="true">Attention →</span>
+          <span class="fm-in-read" aria-hidden="true"></span>
           <div class="fm-actual" title="Now playing" aria-hidden="true"></div>
           <div class="fm-target" title="Your target" aria-hidden="true"></div>
         </div>
@@ -475,6 +478,11 @@ export class FlowMap {
         n === 0 ? 'No tracks sit right here yet, so the closest available ones will play.' : n < 3 ? `Only ${n} track${n === 1 ? '' : 's'} near here so far; nearby tracks fill in.` : '';
     }
     const area = this.region ? `<span class="tgt-key">◌</span> Playing from ${escHtml(this.region.name ?? 'your shape')}` : '';
+    const inRead = this.plot.querySelector<HTMLElement>('.fm-in-read');
+    if (inRead) {
+      const p = this.target.classList.contains('holding') || !a ? v : a;
+      inRead.textContent = this.region ? (this.region.name ?? 'Your shape') : `${a && p === a ? 'Playing' : 'Target'} · energy ${toPercent(p.energy)}% · attention ${toPercent(p.attention)}%`;
+    }
     this.readout.innerHTML =
       (area ||
       `<span class="tgt-key">○</span> Your target: attention ${toPercent(v.attention)}%, energy ${toPercent(v.energy)}%`) +

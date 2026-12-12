@@ -161,9 +161,18 @@ export function setBlocked(ids: Iterable<string>) {
   for (const id of ids) blocked.add(id);
 }
 
+const offStations = new Set<string>();
+/** Stations switched off in My Sound: skipped everywhere, except when that station is picked directly. */
+export function setOffStations(ids: Iterable<string>) {
+  offStations.clear();
+  for (const id of ids) offStations.add(id);
+}
+
 export function eligible(tracks: Track[], ctx: RankContext): Track[] {
   const f = ctx.filters ?? {};
-  return tracks.filter((t) => ctx.entitledTiers.includes(t.tier) && isPlayable(t) && !blocked.has(t.id) && matchesFilters(t, f));
+  return tracks.filter(
+    (t) => ctx.entitledTiers.includes(t.tier) && isPlayable(t) && !blocked.has(t.id) && (!offStations.has(t.station) || (f.stations?.length === 1 && f.stations[0] === t.station)) && matchesFilters(t, f),
+  );
 }
 
 /** Rank eligible candidates: hard filters first, then distance, then transition suitability among near ties. */
