@@ -926,7 +926,7 @@ async function main() {
       const keep = (other && other !== tab) || (!other && saved.region);
       const cur = keep ? '__keep' : saved.filters[tab];
       pickSel.innerHTML =
-        (keep ? `<option value="__keep">${esc(other ? labelOf(other, saved.filters[other]) : regionName())}</option>` : '') +
+        (keep ? `<option value="__keep">Choose ${FACET_LABEL[tab]}…</option>` : '') +
         `<option value="">Any ${FACET_LABEL[tab]}</option>` +
         valuesOf(tab)
           .map((o) => {
