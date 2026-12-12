@@ -1,4 +1,5 @@
-import { defineConfig } from 'vite';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, type Plugin } from 'vite';
 
 // Media is served from the ariosifi R2 bucket through a same-origin path (/r2/...), so the browser
 // never makes a cross-origin request and the bucket needs no CORS rule. Production does the same
@@ -6,4 +7,31 @@ import { defineConfig } from 'vite';
 const R2 = 'https://pub-d2fa6d1c290d40c29ca5098107e19ef1.r2.dev';
 const proxy = { '/r2': { target: R2, changeOrigin: true, rewrite: (p: string) => p.replace(/^\/r2/, '') } };
 
-export default defineConfig({ server: { proxy }, preview: { proxy } });
+/**
+ * The support / privacy address published on the info pages (Google Play links to them).
+ * PLACEHOLDER: empty until Kyle picks the address; the pages then show a highlighted "email pending" marker.
+ */
+const CONTACT_EMAIL = '';
+
+/** Fills {{contact}} in the info pages with a mailto link (or the pending marker). */
+const contact = (): Plugin => ({
+  name: 'ariosifi-contact',
+  transformIndexHtml: (html) =>
+    html.replaceAll(
+      '{{contact}}',
+      CONTACT_EMAIL
+        ? `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`
+        : '<mark class="pending">[contact email pending]</mark>',
+    ),
+});
+
+// The app plus the public info pages Google Play links to (privacy, terms, delete data, support).
+// On Vercel, cleanUrls serves /privacy from privacy.html (see vercel.json).
+const pages = ['index', 'privacy', 'terms', 'delete-data', 'support'];
+
+export default defineConfig({
+  server: { proxy },
+  preview: { proxy },
+  plugins: [contact()],
+  build: { rollupOptions: { input: Object.fromEntries(pages.map((p) => [p, fileURLToPath(new URL(`./${p}.html`, import.meta.url))])) } },
+});
