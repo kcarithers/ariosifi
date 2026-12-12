@@ -26,7 +26,10 @@
   "dependencies": {
     "@capacitor/android": "^9.1.1",
     "@capacitor/core": "^9.1.1",
-    "@capacitor/ios": "^9.1.1"
+    "@capacitor/ios": "^9.1.1",
+    "@revenuecat/purchases-capacitor": "^15.2.0",
+    "@revenuecat/purchases-js": "^1.82.0",
+    "@supabase/supabase-js": "^2.120.0"
   },
   "engines": {
     "node": ">=24"

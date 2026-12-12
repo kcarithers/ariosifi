@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 
 // Media is served from the ariosifi R2 bucket through a same-origin path (/r2/...), so the browser
 // never makes a cross-origin request and the bucket needs no CORS rule. Production does the same
@@ -25,13 +25,28 @@ const contact = (): Plugin => ({
     ),
 });
 
+/**
+ * The info pages describe accounts and Plus only once accounts are switched on (VITE_SUPABASE_URL set for the
+ * build). Text between <!--if:accounts--> … <!--/if:accounts--> shows then; <!--if:no-accounts--> … shows before.
+ */
+const accountsBlocks = (on: boolean): Plugin => ({
+  name: 'ariosifi-accounts-blocks',
+  transformIndexHtml: (html) =>
+    html
+      .replace(/<!--if:(no-)?accounts-->([\s\S]*?)<!--\/if:(?:no-)?accounts-->/g, (_m, no, body) => ((!!no) !== on ? body : ''))
+      .replace(on ? /Delete your data</g : /$^/, 'Delete your account<'),
+});
+
 // The app plus the public info pages Google Play links to (privacy, terms, delete data, support).
 // On Vercel, cleanUrls serves /privacy from privacy.html (see vercel.json).
 const pages = ['index', 'privacy', 'terms', 'delete-data', 'support'];
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const accounts = !!(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL ?? process.env.VITE_SUPABASE_URL);
+  return {
   server: { proxy },
   preview: { proxy },
-  plugins: [contact()],
+  plugins: [contact(), accountsBlocks(accounts)],
   build: { rollupOptions: { input: Object.fromEntries(pages.map((p) => [p, fileURLToPath(new URL(`./${p}.html`, import.meta.url))])) } },
+};
 });

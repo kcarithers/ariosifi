@@ -20,8 +20,10 @@
         <p>
           Ariosifi is instrumental music and ambient sound for focus and everyday listening, made by Quillfire Labs
           (“we”). It works on the web at ariosifi.app and as an Android app. This policy explains what information
-          Ariosifi uses and where it is kept. The short version: <b>we don’t collect personal information</b>. There are
-          no accounts, no ads, no analytics and no tracking, and what you do in the app stays on your device.
+<!--if:no-accounts-->          Ariosifi uses and where it is kept. The short version: <b>we don’t collect personal information</b>. There are
+          no accounts, no ads, no analytics and no tracking, and what you do in the app stays on your device.<!--/if:no-accounts--><!--if:accounts-->          Ariosifi uses and where it is kept. The short version: if you create an account we keep your email address and
+          your subscription status, and nothing else about you. There are no ads, no analytics and no tracking, and your
+          listening stays on your device.<!--/if:accounts-->
         </p>
 
         <h2>What stays on your device</h2>
@@ -34,10 +36,34 @@
           <li>Whether you have seen the first-run tips</li>
         </ul>
         <p>
-          This information is never sent to us or anyone else. We can’t see it, and it doesn’t follow you to another device
-          or browser. You can delete it at any time; see <a href="/delete-data.html">Delete your data</a>.
+<!--if:no-accounts-->          This information is never sent to us or anyone else. We can’t see it, and it doesn’t follow you to another device
+          or browser.<!--/if:no-accounts--><!--if:accounts-->          This information is never sent to us or anyone else, even if you have an account. We can’t see it, and it doesn’t
+          follow you to another device or browser.<!--/if:accounts--> You can delete it at any time; see <a href="/delete-data.html">Delete your data</a>.
         </p>
 
+<!--if:accounts-->
+        <h2>Your account and subscription</h2>
+        <p>
+          Ariosifi gives you 7 days of full use, then needs an Ariosifi Plus subscription. To subscribe, or to use Plus on
+          another device, you create an account with your email address (or sign in with Google). We keep:
+        </p>
+        <ul>
+          <li>Your email address and account id, stored with <b>Supabase</b>, our account and database provider.</li>
+          <li>When your 7 free days began, so they don’t restart on a new device.</li>
+          <li>Whether your subscription is active, when it renews or ends, and which store it was bought in.</li>
+        </ul>
+        <p>
+          Payments are handled by <b>Google Play</b> (in the Android app) or by <b>Stripe</b> (on the web), through
+          <b>RevenueCat</b>, which tells us whether your subscription is active. We never see or store your card details.
+          These providers process your information under their own privacy policies to take payments and prevent fraud.
+        </p>
+        <p>
+          We use this information only to run your account and subscription and to answer you. You can delete your account
+          at any time in the app (Account → Delete account) or as described in
+          <a href="/delete-data.html">Delete your account</a>. We then delete your account data within 30 days, except
+          payment records the stores or the law require to be kept.
+        </p>
+<!--/if:accounts-->
         <h2>Streaming music and sounds</h2>
         <p>
           The track list and audio files are stored with <b>Cloudflare R2</b>. On the web they are delivered through
@@ -50,7 +76,7 @@
 
         <h2>What we don’t do</h2>
         <ul>
-          <li>No accounts or sign-in, so we don’t ask for your name, email address or password.</li>
+<!--if:no-accounts-->          <li>No accounts or sign-in, so we don’t ask for your name, email address or password.</li><!--/if:no-accounts--><!--if:accounts-->          <li>We don’t ask for your name or a password, and we don’t see your card details.</li><!--/if:accounts-->
           <li>No advertising, analytics or tracking tools, and no tracking cookies.</li>
           <li>No access to your microphone, camera, contacts, photos or location.</li>
           <li>We don’t sell or share personal information.</li>
@@ -70,7 +96,7 @@
 
         <h2>Children</h2>
         <p>
-          Ariosifi doesn’t collect personal information from anyone, including children. If you believe a child has sent
+<!--if:no-accounts-->          Ariosifi doesn’t collect personal information from anyone, including children.<!--/if:no-accounts--><!--if:accounts-->          Ariosifi is not directed at children under 13, and we don’t knowingly create accounts for them.<!--/if:accounts--> If you believe a child has sent
           us personal information by email, contact us and we will delete it.
         </p>
 

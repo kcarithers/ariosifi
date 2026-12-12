@@ -630,3 +630,29 @@ body.ob-unsteered .fm-gset.shown .fm-group:not(.holding):not(.on) { animation: o
 @keyframes ob-label { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 45%, transparent); } }
 @media (prefers-reduced-motion: reduce) { body.ob-unsteered .fm-gset.shown .fm-group { animation: none; } }
 body.ob-touring .ob-chip { display: none; }
+
+/* ---- account, sign-in and the Plus paywall (src/ui/account.ts) ---- */
+.acct-chip { min-height: 32px; padding: 4px 12px; border-radius: 999px; font-size: .82rem; color: var(--dim); background: var(--raised); white-space: nowrap; flex: none; }
+.acct-chip[data-state=trial] { color: var(--accent); }
+.acct-chip[data-state=expired] { color: var(--act); border-color: var(--act); }
+.acct-chip[data-state=plus] { color: var(--accent); border-color: var(--accent); }
+#acct-dlg { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: 22px; width: min(420px, 92vw); }
+#acct-dlg::backdrop { background: rgba(5, 9, 10, .7); }
+#acct-dlg h3 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 800; }
+#acct-dlg a { color: var(--accent); }
+.acct-lead { margin-bottom: 10px; }
+.acct-price { margin: 6px 0 10px; font-size: 1.15rem; }
+.acct-perks { margin: 0 0 14px; padding-left: 20px; } .acct-perks li { margin: 5px 0; }
+.acct-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
+.acct-actions.col { flex-direction: column; align-items: stretch; }
+.acct-actions button.big { min-height: 52px; font-size: 1.05rem; }
+.acct-actions .quiet, .acct-actions .danger-quiet { background: transparent; border-color: transparent; color: var(--dim); }
+.acct-actions .danger-quiet { color: #e79a8a; }
+.acct-actions .danger { background: #b5503d; border-color: #b5503d; color: #fff; font-weight: 700; }
+.acct-form label { display: grid; gap: 6px; margin-top: 12px; color: var(--dim); font-size: .9rem; }
+.acct-form input { color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 46px; font-size: 1.05rem; }
+.acct-err { color: var(--act); margin-top: 10px; }
+.acct-warn { color: var(--act); margin: 10px 0; }
+.acct-email { font-weight: 700; } .acct-status { color: var(--dim); margin: 4px 0 6px; } .acct-status[data-state=plus], .acct-status[data-state=trial] { color: var(--accent); }
+.acct-small { margin-top: 12px; } .acct-legal { margin-top: 10px; font-size: .82rem; color: var(--dim); text-align: center; }
+.acct-demo { margin-top: 10px; font-size: .8rem; color: var(--act); text-align: center; }

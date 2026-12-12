@@ -15,13 +15,23 @@
         <span><b>ariosifi</b><small>Quillfire Labs</small></span>
       </a>
       <main>
-        <h1>Delete your Ariosifi data</h1>
+<!--if:no-accounts-->        <h1>Delete your Ariosifi data</h1><!--/if:no-accounts--><!--if:accounts-->        <h1>Delete your Ariosifi account and data</h1><!--/if:accounts-->
         <p class="updated">Last updated December 12, 2026</p>
-        <p>
+<!--if:no-accounts-->        <p>
           Ariosifi has no accounts, so there is no account to delete, and we don’t keep any personal information about
           you on our servers. Everything the app remembers (favorites, “not for me” tracks, stations you turned off,
           shapes, listening history and settings) is stored only on your device, and you can delete it yourself at any time.
-        </p>
+        </p><!--/if:no-accounts--><!--if:accounts-->        <h2>Delete your account</h2>
+        <p>If you created an Ariosifi account, you can delete it and the data we hold for it at any time:</p>
+        <ul>
+          <li><b>In the app or on ariosifi.app:</b> tap <b>Account</b> (top of the screen) → <b>Delete account</b>, type DELETE and confirm. This deletes it right away.</li>
+          <li><b>Without the app:</b> email {{contact}} from the address on your account and ask us to delete it. We will confirm and delete it within 30 days.</li>
+        </ul>
+        <p><b>What is deleted:</b> your account, email address, trial start date and subscription status.</p>
+        <p><b>What may be kept:</b> Google Play, Stripe and RevenueCat keep purchase and tax records for as long as the law requires. We keep nothing else.</p>
+        <p><b>Deleting your account does not cancel your subscription.</b> Cancel it first in Google Play → Subscriptions, or Account → Manage subscription on the web.</p>
+        <h2>Delete what is saved on your device</h2>
+        <p>Your favorites, shapes, listening history and settings are stored only on your device, never in your account. Delete them like this:</p><!--/if:accounts-->
 
         <h2>Android app</h2>
         <ul>
@@ -36,14 +46,14 @@
         </ul>
         <p>Data is deleted right away. Because it never leaves your device, we can’t restore it afterward.</p>
 
-        <h2>What we don’t hold</h2>
+<!--if:no-accounts-->        <h2>What we don’t hold</h2>
         <p>
           We don’t hold an account, profile or listening history for you. Our hosting and storage providers
           (Vercel and Cloudflare) keep standard request logs, such as IP addresses, for a limited time for security and
           reliability; these logs expire on their own and aren’t linked to you.
         </p>
 
-        <h2>Need help or have a question?</h2>
+<!--/if:no-accounts-->        <h2>Need help or have a question?</h2>
         <p>
           Email {{contact}} and we’ll help. If you emailed us before and want that conversation deleted, ask and we will
           delete it within 30 days.
