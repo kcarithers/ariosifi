@@ -16,7 +16,7 @@ import { useNativeEngineIfAvailable } from './audio/native';
 import { Listens } from './state/listens';
 import { breakdown, taste, type Dimension } from './state/insights';
 import { Favorites } from './state/favorites';
-import { DEFAULT_STAGE_PREFS, DISPLAY_MODES, normalizeStagePrefs, Stage, type StagePrefs } from './ui/stage';
+import { DEFAULT_STAGE_PREFS, DISPLAY_MODES, modeAfterToggle, normalizeStagePrefs, Stage, type StagePrefs } from './ui/stage';
 import { Visualizer, VISUALIZERS, type AudioFeed, type VisualizerId } from './ui/visualizers';
 import { NetworkWatch, RetryPolicy } from './state/reliability';
 import { hasRecipe, renderStill } from './ui/scenes/view';
@@ -848,7 +848,8 @@ async function main() {
   const chipsEl = $('#dc-chips');
   const mapEl = $('#flowmap');
   let mapLent = false;
-  let stageMap: Comment | null = null; // marks where the map goes back after full screen // the Flow sheet in full screen has borrowed the map
+  let stageMap: Comment | null = null; // marks where the map goes back after full screen
+  let stageTop: Comment | null = null; // same for the logo bar
   const countFor = (k: Facet, v: string) => eligible(catalog.tracks, { entitledTiers: entitled(), filters: filterFor(k, v) }).length;
   const valuesOf = (k: FacetTab): { v: string; l: string; title?: string }[] => {
     if (k === 'stations') return catalog.stations.filter((s) => s.status === 'live').map((s) => ({ v: s.id, l: favs.data.offStations.includes(s.id) ? `${s.name} (off)` : s.name }));
@@ -1227,6 +1228,21 @@ async function main() {
     r.dispatchEvent(new Event('change', { bubbles: true }));
   }
   document.addEventListener('ariosifi:mode', mixerFromMode);
+  // Music and Ambiance toggles (Kyle 2026-12-11: no Fusion); one always stays on.
+  const paintToggles = () => {
+    for (const b of document.querySelectorAll<HTMLElement>('.mode-togs [data-tog]'))
+      b.setAttribute('aria-pressed', String(b.dataset.tog === 'music' ? saved.mode !== 'soundscapes' : saved.mode !== 'music'));
+  };
+  document.addEventListener('ariosifi:mode', paintToggles);
+  paintToggles();
+  document.querySelector('.mode-togs')?.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-tog]');
+    const m = b && modeAfterToggle(saved.mode, b.dataset.tog as 'music' | 'ambient');
+    const r = m && document.querySelector<HTMLInputElement>(`input[name=mode][value="${m}"]`);
+    if (!r) return;
+    r.checked = true;
+    r.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   mixerFromMode();
 
   const paintFill = (r: HTMLInputElement) => r.style.setProperty('--fill', `${+r.value * 100}%`);
@@ -1647,28 +1663,24 @@ async function main() {
       engine?.seek?.(t);
       renderPosition();
     },
-    onShuffleAll: () => shuffleAll(),
-    onShuffleStation: () => shuffleStation(),
-    onShuffleLikes: () => shuffleLikes(),
-    onRepeat: () => {
-      saved.repeat = !saved.repeat;
-      save();
-      engine?.setUpcoming?.(upcomingList(5));
-      status(saved.repeat ? 'This track will repeat.' : 'Repeat is off.', 'info');
-    },
-    isRepeat: () => !!saved.repeat,
     onNope: () => nopeTrack(),
-    shuffle: () => shuffleState(),
     isFavorite: () => $('#fav-track').getAttribute('aria-pressed') === 'true',
     onOpenChange: (open, slot) => {
       // Full screen shows the map (Scenes are off): move the page's map in, and back out on exit.
+      // The logo bar comes too, so it is the same on every screen (Kyle 2026-12-11).
+      const top = document.querySelector<HTMLElement>('header.top')!;
       if (open && !stageMap) {
         stageMap = document.createComment('map');
         mapEl.before(stageMap);
         slot.append(mapEl);
+        stageTop = document.createComment('top');
+        top.before(stageTop);
+        slot.closest('#stage')?.querySelector('.st-brand')?.append(top);
       } else if (!open && stageMap) {
         stageMap.replaceWith(mapEl);
         stageMap = null;
+        stageTop?.replaceWith(top);
+        stageTop = null;
       }
       renderMapPoints();
     },
@@ -1712,7 +1724,7 @@ async function main() {
   const lent: [HTMLElement, Comment, boolean][] = [];
   const preview = new Visualizer($<HTMLCanvasElement>('#viz-preview'), feed);
   function syncPreview() {
-    const show = saved.view === 'scenes' && saved.stage.visualizer !== 'none' && saved.stage.mode !== 'audio' && saved.stage.mode !== 'minimal';
+    const show = saved.view === 'scenes' && saved.stage.visualizer !== 'none' && saved.stage.mode !== 'audio';
     $('#viz-preview').hidden = !show;
     preview.setStyle(saved.stage.visualizer);
     if (show && !stage.isOpen) preview.start();

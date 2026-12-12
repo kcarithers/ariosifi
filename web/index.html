@@ -53,10 +53,13 @@
           <button id="cl-resume" class="primary big">Resume</button>
         </div>
         <section class="modes-row" aria-label="Listening options">
-          <fieldset class="modes"><legend class="sr-only">Mode</legend>
-            <label><input type="radio" name="mode" value="music" /><span>Music</span></label>
-            <label><input type="radio" name="mode" value="soundscapes" /><span>Ambiance</span></label>
-            <label><input type="radio" name="mode" value="fusion" /><span>Fusion</span></label>
+          <div class="modes mode-togs" role="group" aria-label="What plays">
+            <button type="button" data-tog="music" aria-pressed="false">Music</button>
+            <button type="button" data-tog="ambient" aria-pressed="false">Ambiance</button>
+          </div>
+          <!-- What plays is still one value (both on = "fusion"); the two toggles above set it. -->
+          <fieldset hidden><legend>Mode</legend>
+            <input type="radio" name="mode" value="music" /><input type="radio" name="mode" value="soundscapes" /><input type="radio" name="mode" value="fusion" />
           </fieldset>
         </section>
         <h2>Stations</h2>
