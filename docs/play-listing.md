@@ -1,7 +1,8 @@
 # Google Play listing
 
 Paste into Play Console → Grow users → Store presence → Main store listing. Keep it in step with what the
-app does today: Android and the web app only (no iOS yet), English only, no paid plan yet.
+app does today: Android and the web app only (no iOS yet), English only. Pricing (Kyle, 2026-12-12): 7-day free
+trial with full use, then $9.99 a year; no free tier after the trial.
 Media lives in `docs/play-store/` and is rebuilt with the scripts in `web/scripts/store-media/` (see the end).
 
 ## App name (30 max)
@@ -10,11 +11,13 @@ Ariosifi: Focus Music Map
 
 ## Short description (80 max)
 
-Instrumental focus music on a map you can steer. No lyrics, just flow.
+Instrumental focus music and ambient sounds. No ads, no lyrics. 7 days free.
 
 ## Full description (4,000 max)
 
-Ariosifi is instrumental music for focus, study, reading and calm. Every song sits on a map by how much energy it has and how much attention it asks for. Hold anywhere on the map and the music moves there: lively background music for chores, quiet background for reading, or immersive tracks for deep work. Nothing in the catalog has lyrics or spoken words, so it stays out of the way of your thoughts.
+Ariosifi is instrumental music and ambient sound made for working, studying and focus, with no commercials and no lyrics. A whole year costs less than one month of a typical music streaming subscription.
+
+Every song sits on a map by how much energy it has and how much attention it asks for. Hold anywhere on the map and the music moves there: lively background music for chores, quiet background for reading, or immersive tracks for deep work. Nothing in the catalog has lyrics or spoken words, so it stays out of the way of your thoughts.
 
 THE MAP
 • Every dot is a song, coloured by its station
@@ -40,6 +43,11 @@ MY SOUND
 MADE FOR LONG SESSIONS
 • Short crossfades between songs, playback that keeps going with the screen off, and controls on the lock screen
 • A short first-run tour shows you how holding the map works
+
+PRICING
+• Try everything free for 7 days
+• Then $9.99 a year for the full app: every station, Look, sound and feature
+• No ads or commercials
 
 About the music: every track is instrumental and was created with AI music tools, then reviewed and sorted into stations by hand. Tracks with any sung or spoken words are removed.
 
@@ -85,7 +93,7 @@ Play takes a YouTube link: public or unlisted, ads off, embeddable, no timecode 
 YouTube title: Ariosifi: instrumental focus music on a map you can steer
 
 YouTube description:
-Ariosifi is instrumental focus music laid out on a map by energy and attention. Hold anywhere to steer the mood, pick a station, genre or activity, layer rain or fire underneath, and see what helps you focus. No lyrics, just music.
+Ariosifi is instrumental focus music and ambient sound, with no commercials, laid out on a map by energy and attention. Hold anywhere to steer the mood, pick a station, genre or activity, layer rain or fire underneath, and see what helps you focus. No lyrics, just music. Try it free for 7 days, then $9.99 a year.
 Music in this video is from the app's catalog: instrumental tracks created with AI music tools.
 Try it at https://ariosifi.app
 
@@ -114,3 +122,7 @@ hearts (see `lib.mjs`), so My Sound has something to show.
 - Screenshots still match the current screens (map dropdowns, Looks list, Ambiance, My Sound).
 - The Android launcher icon is still Capacitor's placeholder; it should match `icon-1024.png` before release.
 - Data safety form: no account, no ads, listening history stays on the device.
+- Pricing in the text must match the app before it goes live: the 7-day trial and the $9.99/year subscription have to be
+  set up in Play Console and built into the app (today the app unlocks everything with no billing).
+- Play asks listings not to name other apps or brands, so the value line compares to "a typical music streaming
+  subscription" rather than naming YouTube or Spotify.
