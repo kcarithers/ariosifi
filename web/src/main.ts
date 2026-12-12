@@ -835,7 +835,11 @@ async function main() {
     syncPreview();
     if (v === 'sound') renderSound();
   };
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.views [data-view]')) b.addEventListener('click', () => showView(b.dataset.view as View));
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.views [data-view]'))
+    b.addEventListener('click', () => {
+      if (stage.isOpen) stage.close(); // a tab in full screen leaves it for that tab
+      showView(b.dataset.view as View);
+    });
   $('#go-discover').addEventListener('click', () => showView('music'));
   $('#go-ambiance').addEventListener('click', () => showView('ambiance'));
   $('#go-home').addEventListener('click', () => showView('home'));
@@ -851,6 +855,10 @@ async function main() {
   let mapLent = false;
   let stageMap: Comment | null = null; // marks where the map goes back after full screen
   let stageTop: Comment | null = null; // same for the logo bar
+  let stageDock: Comment | null = null; // and the player dock
+  const fsBtn = $('#fullscreen');
+  const FS_ENTER = fsBtn.innerHTML;
+  const FS_EXIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z" /></svg>';
   const countFor = (k: Facet, v: string) => eligible(catalog.tracks, { entitledTiers: entitled(), filters: filterFor(k, v) }).length;
   const valuesOf = (k: FacetTab): { v: string; l: string; title?: string }[] => {
     if (k === 'stations') return catalog.stations.filter((s) => s.status === 'live').map((s) => ({ v: s.id, l: favs.data.offStations.includes(s.id) ? `${s.name} (off)` : s.name }));
@@ -1677,11 +1685,27 @@ async function main() {
         stageTop = document.createComment('top');
         top.before(stageTop);
         slot.closest('#stage')?.querySelector('.st-brand')?.append(top);
+        // The bottom is the page's own player and four tabs, so full screen looks like the normal
+        // screen with the map behind it (Kyle 2026-12-12). It has to live inside the stage, because
+        // browser full screen only shows the stage element.
+        stageDock = document.createComment('dock');
+        dockEl.before(stageDock);
+        slot.closest('#stage')?.querySelector('.st-dock')?.append(dockEl);
+        slot.closest('#stage')?.classList.add('has-dock');
+        fsBtn.innerHTML = FS_EXIT;
+        fsBtn.setAttribute('aria-label', 'Exit full screen');
+        fsBtn.title = 'Exit full screen';
       } else if (!open && stageMap) {
         stageMap.replaceWith(mapEl);
         stageMap = null;
         stageTop?.replaceWith(top);
         stageTop = null;
+        stageDock?.replaceWith(dockEl);
+        stageDock = null;
+        slot.closest('#stage')?.classList.remove('has-dock');
+        fsBtn.innerHTML = FS_ENTER;
+        fsBtn.setAttribute('aria-label', 'Full-screen environment');
+        fsBtn.title = 'Full screen';
       }
       renderMapPoints();
     },
@@ -1784,7 +1808,7 @@ async function main() {
     stage.open(envOf(saved.scene), opener);
   };
   $('#open-stage').addEventListener('click', (e) => openStage(e.currentTarget as HTMLElement));
-  $('#fullscreen').addEventListener('click', (e) => openStage(e.currentTarget as HTMLElement));
+  $('#fullscreen').addEventListener('click', (e) => (stage.isOpen ? stage.close() : openStage(e.currentTarget as HTMLElement)));
   // Re-sync the preview when the stage closes.
   new MutationObserver(() => syncPreview()).observe($('#stage'), { attributes: true, attributeFilter: ['hidden'] });
 

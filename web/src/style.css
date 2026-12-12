@@ -578,3 +578,14 @@ body.v-music .music-one .fm-plot { border: 0; border-radius: 0; } /* Kyle 2026-1
 body.v-music main, body.v-fit main { padding-bottom: calc(var(--dock-h, 190px) + 6px); }
 body.v-music #view-discover > .mu-bar { margin: auto 0 0; padding-top: 6px; }
 .dock { padding-top: 6px; }
+/* Kyle 2026-12-12: full screen = the normal screen with the map behind it. The page's own player
+   and four tabs sit at the bottom (moved into .st-dock), the toggles are centred, and the player's
+   full-screen button is the way out (also Esc). */
+#stage.has-dock .st-np, #stage.has-dock .st-controls, #stage.has-dock .st-bar, #stage.has-dock .st-exit, #stage.has-dock .st-sheet { display: none !important; }
+#stage.has-dock .st-top { justify-content: center; }
+#stage.has-dock .st-modes { flex: 0 1 300px; margin: 0; }
+#stage.has-dock .st-map { bottom: var(--dock-h, 190px); }
+#stage.has-dock .st-ui { bottom: var(--dock-h, 190px); }
+#stage .st-dock .dock { z-index: 6; text-shadow: none; color: var(--text, #eef2ec); }
+#stage.idle .st-dock .dock { opacity: 1; pointer-events: auto; }
+#stage.has-dock .st-ui { padding-right: max(10px, env(safe-area-inset-right)); padding-bottom: 0; }

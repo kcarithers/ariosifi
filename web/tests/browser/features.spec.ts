@@ -326,66 +326,47 @@ test('Scenes are drawn pictures: the preview shows the scene and full screen pai
   await expect(canvas).toBeHidden();
 });
 
-test('Full screen: the map fills the screen under the logo bar; Map and Mixer open as sheets, change only their own layer, and give the page its controls back', async ({ page }) => {
+test('Full screen: the normal screen with the map behind it; the page player and four tabs at the bottom; tabs and the button leave', async ({ page }) => {
   await page.goto('/');
   await page.click('#play');
   await waitPlaying(page);
   await page.waitForTimeout(1200);
-  const starts = await A(page, 'sw.engine.snapshot().layers[0].startCount');
   await page.click('#fullscreen');
-  const first = await current(page);
-
-  // The map is the full-screen picture; the Map sheet holds its dropdowns.
   await expect(page.locator('#stage .st-map .fm-plot')).toBeVisible();
-  await expect(page.locator('#stage [data-sheet="scene"]')).toHaveCount(0);
-  await page.click('#stage [data-sheet="flow"]');
-  await expect(page.locator('#stage .st-sheet #mu-look')).toBeVisible();
-  await page.selectOption('#stage #mu-look', 'fireflies');
-  expect(await A(page, 'sw.map.sky.style')).toBe('fireflies');
-  // Mixer: the same sliders the page has (one of each control).
-  await page.click('#stage [data-sheet="mixer"]');
-  await expect(page.locator('#stage #vol-music')).toBeVisible();
-  expect(await current(page)).toBe(first);
-  // A station can be chosen from the Map sheet without leaving.
-  await page.click('#stage [data-sheet="flow"]');
-  await page.selectOption('#stage #mu-mode', 'stations');
-  await page.selectOption('#stage #mu-pick', 'ancient-kingdoms');
-  await page.waitForFunction(() => (window as any).__ariosifi.engine.current?.station === 'ancient-kingdoms', null, { timeout: 15000 });
-  expect(await A(page, 'sw.engine.snapshot().layers[0].startCount')).toBe(starts); // background sound never restarted
 
-  // Kyle 2026-12-11: no Display (eye) menu, no shuffle row, no Fusion; the same logo bar as the page; clock without AM/PM.
-  await expect(page.locator('#stage .st-view, #stage .st-shf, #stage [data-sheet="radio"]')).toHaveCount(0);
+  // Kyle 2026-12-12: the bottom is the page's own player card and four tabs; no Map/Mixer buttons, no ×.
+  await expect(page.locator('#stage .st-dock .dock .player')).toBeVisible();
+  await expect(page.locator('#stage .st-dock .views [data-view]')).toHaveCount(4);
+  await expect(page.locator('#stage [data-sheet]').first()).toBeHidden();
+  await expect(page.locator('#stage .st-exit')).toBeHidden();
   await expect(page.locator('#stage .st-brand header.top')).toBeVisible();
   await expect(page.locator('#stage .st-clock')).toHaveText(/^\d{1,2}:\d\d$/);
   await expect(page.locator('#stage .st-modes [data-tog]')).toHaveCount(2);
+  // The toggles are centred.
+  const t = (await page.locator('#stage .st-modes').boundingBox())!;
+  const vw = page.viewportSize()!.width;
+  expect(Math.abs(t.x + t.width / 2 - vw / 2)).toBeLessThan(3);
+  await expect(page.locator('#stage #seek')).toBeEnabled();
 
-  // The song bar: position.
-  await page.click('#stage [data-sheet="flow"]'); // close the sheet
-  await expect(page.locator('#stage .st-seek')).toBeEnabled();
-  await expect(page.locator('#stage .st-dur')).not.toHaveText('0:00');
-
-  // "Not for me" asks first: Cancel changes nothing; OK stops the track and it is never picked again.
-  await page.waitForTimeout(4000); // let the switch settle on one track
-  const turnedDown = await current(page);
-  await page.click('#stage .st-nope');
-  await expect(page.locator('#confirm')).toBeVisible();
-  await page.click('#confirm-cancel');
-  expect(await A(page, 'sw.favs.data.blocked.length')).toBe(0);
-  expect(await current(page)).toBe(turnedDown);
-  await page.click('#stage .st-nope');
-  await page.click('#confirm-ok');
-  await page.waitForFunction((id) => (window as any).__ariosifi.engine.current?.id !== id, turnedDown, { timeout: 15000 });
-  expect(await A(page, 'sw.favs.data.blocked')).toContain(turnedDown);
-  expect(await A(page, `sw.pickNext()?.id !== ${JSON.stringify(turnedDown)}`)).toBe(true);
-
-  // What plays can be switched without leaving, and leaving hands every control back to the page.
-  await page.click('#stage .st-modes [data-tog="ambient"]'); // Ambiance off: music only
+  // What plays can be switched without leaving.
+  await page.click('#stage .st-modes [data-tog="ambient"]');
   expect(await A(page, 'sw.saved.mode')).toBe('music');
+
+  // The player's full-screen button leaves, and every control goes back to the page.
+  await page.click('#stage #fullscreen');
+  await expect(page.locator('#stage')).toBeHidden();
+  await expect(page.locator('body > .dock')).toHaveCount(1);
+  await expect(page.locator('#view-discover #flowmap')).toHaveCount(1);
+  // A tab in full screen leaves it for that tab.
+  await page.click('#fullscreen');
+  await page.click('#stage .views [data-view="mixer"]');
+  await expect(page.locator('#stage')).toBeHidden();
+  await expect(page.locator('#view-mixer')).toBeVisible();
+  // Esc leaves too.
+  await page.click('#fullscreen');
   await page.keyboard.press('Escape');
   await expect(page.locator('#stage')).toBeHidden();
-  await expect(page.locator('#view-discover #flowmap')).toHaveCount(1);
-  await expect(page.locator('#view-home #favs-block')).toHaveCount(1);
-  await expect(page.locator('main > #view-mixer, main > #view-scenes')).toHaveCount(2);
+  await expect(page.locator('body > .dock')).toHaveCount(1);
 });
 
 test('Android plays songs straight from the audio element; fades follow element volume', async ({ page }) => {
@@ -415,7 +396,7 @@ test('Full screen fills a phone held upright with the map, and gives it back on 
   await page.click('#fullscreen');
   const box = (await page.locator('#stage .st-map .fm-plot').boundingBox())!;
   expect(box.width).toBeGreaterThan(380);
-  expect(box.height).toBeGreaterThan(800); // no rotating needed
+  expect(box.height).toBeGreaterThan(560); // no rotating needed; the player and tabs sit below it
   await page.keyboard.press('Escape');
   await expect(page.locator('#view-discover #flowmap .fm-plot')).toBeVisible();
 });

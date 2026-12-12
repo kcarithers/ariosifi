@@ -160,6 +160,7 @@ export class Stage {
         </div>
       </section>
       <nav class="st-bar" style="--n:${SHEETS.length}" aria-label="Controls">${SHEETS.map((x) => `<button data-sheet="${x.id}" aria-pressed="false">${line(x.icon)}<span>${x.name}</span></button>`).join('')}</nav>
+      <div class="st-dock"></div>
 `;
     const q = (s: string) => r.querySelector(s) as HTMLElement;
     for (const k of ['bg', 'scene', 'viz', 'ui', 'exit', 'clock', 'np', 'title', 'sub', 'play', 'prev', 'next', 'fav', 'nope', 'seek', 'time', 'dur', 'hint', 'modes', 'bar', 'sheet', 'sheet-title', 'sheet-x', 'tall', 'lent', 'radio-own', 'search', 'now-title', 'now-sub', 'now-play', 'now-prev', 'now-next'])
@@ -296,7 +297,8 @@ export class Stage {
     this.tickClock();
     this.syncDrawing();
     this.wake();
-    (this.el.exit as HTMLButtonElement).focus({ preventScroll: true });
+    // Focus inside the stage so Esc reaches it (the × is hidden when the page player is lent).
+    (this.el.exit.offsetParent ? this.el.exit : this.el.modes.querySelector<HTMLElement>('[data-tog]'))?.focus({ preventScroll: true });
   }
 
   close() {
