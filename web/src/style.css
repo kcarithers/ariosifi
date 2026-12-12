@@ -524,7 +524,7 @@ body.v-music .music-one .fm-plot { border-top: 3px solid #3a4a52; border-bottom:
 @media (min-width: 700px) { body.v-music #view-discover > .mu-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* Dots, shapes and markers sit in an inset frame so none touch the borders (Kyle). sky.ts reads --fm-pad. */
 .fm-plot { --fm-pad: 12px; }
-.music-one .fm-plot, .st-map .fm-plot { --fm-pad: 20px; }
+.music-one .fm-plot, .st-map .fm-plot { --fm-pad: 5px; }
 .fm-frame { position: absolute; inset: var(--fm-pad); pointer-events: none; }
 /* Top corner labels hug the top border. */
 .music-one .fm-corner.tl, .music-one .fm-corner.tr { top: 0; padding-top: 4px; }
