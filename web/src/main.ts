@@ -169,6 +169,7 @@ async function main() {
     if (msg === 'Playing.' && mind) return showMind();
     el.classList.remove('mind-in');
     el.textContent = msg;
+    el.title = msg; // the full text when a phone cuts it short
     el.dataset.kind = kind;
     if (kind === 'info' && mind) statusTimer = window.setTimeout(showMind, 5000);
   };
@@ -257,7 +258,7 @@ async function main() {
   const pickNext = (): Track | null => {
     const r = ranked();
     if (!r.ranked.length) {
-      status(`No tracks match ${activeFilterText()} yet. Use "Show all music" or pick another option to keep listening.`, 'warn');
+      status(`No tracks match ${activeFilterText()} yet. Pick another option, or All music under Browse by.`, 'warn');
       return null;
     }
     const cur = engine?.current?.id;
@@ -1177,7 +1178,7 @@ async function main() {
     engine?.setUpcoming?.(upcomingList(5));
     const r = rank(catalog.tracks, saved.target, rankCtx());
     if (!r.ranked.length) {
-      status(`No tracks match ${activeFilterText()} yet. Pick another option to keep listening.`, 'warn');
+      status(`No tracks match ${activeFilterText()} yet. Pick another option, or All music under Browse by.`, 'warn');
       return; // keep healthy playback; never drop the user's constraint silently
     }
     const cur = engine?.current;
@@ -1232,6 +1233,12 @@ async function main() {
       if (engine && !engine.paused) setBus(k, busVol(k));
     });
     pill.addEventListener('click', () => {
+      // Music or Ambiance always stays on (same rule as the toggles); All mutes everything.
+      const other = k === 'music' ? 'ambient' : k === 'ambient' ? 'music' : null;
+      if (other && !saved.busMuted?.[k] && saved.busMuted?.[other]) {
+        status('Music or Ambiance stays on.');
+        return;
+      }
       saved.busMuted = { ...saved.busMuted, [k]: !saved.busMuted?.[k] };
       save();
       paint();
@@ -1455,7 +1462,7 @@ async function main() {
     for (const t of catalog.tracks) secOf.set(t.station, (secOf.get(t.station) ?? 0) + (st[t.id]?.sec ?? 0));
     const live = catalog.stations.filter((x) => x.status === 'live');
     $('#ms-stations').innerHTML =
-      `<p class="hint ms-st-note">${off.size ? `${off.size} station${off.size === 1 ? ' is' : 's are'} off and won't play. Tap to turn back on.` : 'Tap a station you don\'t like to turn it off. It won\'t play until you turn it back on.'}</p>` +
+      `<p class="hint ms-st-note">${off.size ? `${off.size} station${off.size === 1 ? ' is' : 's are'} off and won't come up on their own. Tap to turn back on.` : 'Tap a station to turn it off. It won\'t come up on its own, but you can still pick it in Music.'}</p>` +
       live
         .map(
           (x) => `<button class="ms-st${off.has(x.id) ? ' off' : ''}" data-off-station="${x.id}" aria-pressed="${!off.has(x.id)}" style="--c:${stationColor(x.id)}">
@@ -1469,7 +1476,7 @@ async function main() {
     const id = b.dataset.offStation!;
     const nowOff = favs.toggle('offStations', id); // the favorites listener refreshes Music and the map
     renderSound();
-    status(nowOff ? `${stationName(id)} is off. It won't play unless you pick it in Music.` : `${stationName(id)} is back on.`, 'info');
+    status(nowOff ? `${stationName(id)} is off. It won't come up on its own.` : `${stationName(id)} is back on.`, 'info');
     // Turning off the station that is playing moves on to something else.
     const cur = engine?.current;
     if (nowOff && cur?.station === id && !engine!.paused && !(saved.filters.stations === id && !saved.region)) {

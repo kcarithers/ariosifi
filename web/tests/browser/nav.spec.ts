@@ -51,6 +51,11 @@ test('Ambiance pre-mixes sounds in dropdown slots; the Mixer has All, Music, Amb
   await expect(page.locator('#mix-rows [data-bus="music"]')).toHaveClass(/muted/);
   expect(await A(page, 'sw.saved.busMuted.music')).toBe(true);
   expect(await A(page, 'sw.saved.mode')).toBe('soundscapes'); // music muted = Ambiance only
+  // Ambiance is now the last one on: it can't be muted too, so Mixer and Home stay in agreement.
+  await page.click('#mix-rows [data-bus="ambient"] .mix-pill');
+  await expect(page.locator('#mix-rows [data-bus="ambient"]')).not.toHaveClass(/muted/);
+  expect(await A(page, 'sw.saved.busMuted.ambient')).toBeFalsy();
+  expect(await A(page, 'sw.saved.mode')).toBe('soundscapes');
   await page.click('#mix-rows [data-bus="music"] .mix-pill');
   expect(await A(page, 'sw.saved.busMuted.music')).toBe(false);
   expect(await A(page, 'sw.saved.mode')).toBe('fusion');
