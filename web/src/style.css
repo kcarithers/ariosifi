@@ -568,3 +568,9 @@ body.v-music .music-one .fm-plot { border: 0; border-radius: 0; } /* Kyle 2026-1
 .ms-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; text-align: center; }
 .ms-tile { display: flex; flex-direction: column; line-height: 1.15; font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-tile b { font-size: 1rem; }
+/* Kyle 2026-12-11: no dark panel or grid squares; the map sits on the app's background, with only the two centre lines. */
+.flow-mini, .fm-plot { background-color: transparent;
+  background-image: linear-gradient(to right, transparent calc(50% - .5px), rgba(255,255,255,.1) calc(50% - .5px), rgba(255,255,255,.1) calc(50% + .5px), transparent calc(50% + .5px)),
+    linear-gradient(to bottom, transparent calc(50% - .5px), rgba(255,255,255,.1) calc(50% - .5px), rgba(255,255,255,.1) calc(50% + .5px), transparent calc(50% + .5px));
+  background-size: 100% 100%; background-position: 0 0; }
+#stage[data-scenes=false] .st-bg { background: var(--bg); } /* full screen uses the same background as the page */
