@@ -4,6 +4,7 @@ import { createEngine } from './audio/create';
 import { facet, loadCatalog, type Catalog, type Environment, type Preset, type Track } from './catalog';
 import { LatestCommit } from './flow/latest';
 import { mindPhrase } from './state/mind';
+import { SCENES_ENABLED } from './features';
 import { distance, eligible, ENERGY_BANDS, energyBand, hullOf, isPlayable, matchesFilters, nearCount, rank, regionCenter, setBlocked, setOffStations, type HardFilters, type MapPoint } from './flow/map';
 import { FlowMap, MAP_NAME, shapeIcon, type Region } from './ui/flowmap';
 import { StarSky } from './ui/sky';
@@ -27,11 +28,15 @@ const FACET_LABEL: Record<Facet, string> = {
   instruments: 'instrument', environments: 'environment', favorites: 'favorites',
 };
 
-type Tab = Exclude<Facet, 'favorites'> | 'flow';
+type Tab = Exclude<Facet, 'favorites'> | 'flow' | 'shapes';
+type FacetTab = Exclude<Tab, 'flow' | 'shapes'>;
+/** All music and Shapes both show the plain map (no facet coloring). */
+const isFlow = (t: Tab): t is 'flow' | 'shapes' => t === 'flow' || t === 'shapes';
 const VIEWS = ['home', 'music', 'ambiance', 'mixer', 'scenes', 'sound'] as const;
 type View = (typeof VIEWS)[number];
 /** Old names still open the right section (saved sessions, `?view=discover` links). */
-const toView = (v: unknown): View | null => (v === 'discover' ? 'music' : VIEWS.includes(v as View) ? (v as View) : null);
+const toView = (v: unknown): View | null =>
+  v === 'discover' || (v === 'scenes' && !SCENES_ENABLED) ? 'music' : VIEWS.includes(v as View) ? (v as View) : null;
 /** Phones have no Home button (Kyle 2026-12-11): Home is the PC landing page, reached from the logo. */
 const isPhone = () => matchMedia('(max-width: 699px)').matches;
 type Bus = 'master' | 'music' | 'ambient';
@@ -543,7 +548,7 @@ async function main() {
       if (r) {
         // A drawn shape is its own choice: it replaces any station, genre... pick.
         for (const f of FACETS) saved.filters[f] = '';
-        saved.tab = 'flow';
+        saved.tab = 'shapes';
       }
       queueMicrotask(() => renderDiscover());
       if (r && !same) {
@@ -650,7 +655,7 @@ async function main() {
   /** Stars for what the current choice can play. A chosen station shows the whole sky, with its own stars lit and outlined. */
   const renderMapPoints = () => {
     const tab = saved.tab;
-    const k: Facet | null = tab === 'flow' ? (saved.filters.stations ? 'stations' : null) : tab;
+    const k: Facet | null = isFlow(tab) ? (saved.filters.stations ? 'stations' : null) : tab;
     const sel = k ? saved.filters[k] : '';
     // In a mode, every track is shown, colored by its value in that mode; the chosen value's tracks are lit.
     const all = k ? eligible(catalog.tracks, { entitledTiers: entitled() }) : eligible(catalog.tracks, { entitledTiers: entitled(), filters: baseFilters() });
@@ -665,7 +670,7 @@ async function main() {
       return v ? `hsl(${hueOf(v)} 72% 66%)` : '#5a6670';
     };
     const selF = k && sel ? filterFor(k, sel) : null;
-    const pts = all.map((t) => ({ attention: t.attention, energy: t.energy, hi: !!selF && matchesFilters(t, selF), color: groupColor(t), id: t.id, fav: favs.has('tracks', t.id) }));
+    const pts = all.map((t) => ({ attention: t.attention, energy: t.energy, hi: !!selF && matchesFilters(t, selF), color: groupColor(t), id: t.id, fav: favs.has('tracks', t.id), tags: [...facet(t, 'instruments'), ...facet(t, 'moods')] }));
     map.setPoints(pts);
     homeSky.setPoints(pts);
     const st = k === 'stations' ? sel : '';
@@ -800,9 +805,10 @@ async function main() {
   // touches background sounds or the scene; music moves at the next safe boundary.
   const chipsEl = $('#dc-chips');
   const mapEl = $('#flowmap');
-  let mapLent = false; // the Flow sheet in full screen has borrowed the map
+  let mapLent = false;
+  let stageMap: Comment | null = null; // marks where the map goes back after full screen // the Flow sheet in full screen has borrowed the map
   const countFor = (k: Facet, v: string) => eligible(catalog.tracks, { entitledTiers: entitled(), filters: filterFor(k, v) }).length;
-  const valuesOf = (k: Exclude<Tab, 'flow'>): { v: string; l: string; title?: string }[] => {
+  const valuesOf = (k: FacetTab): { v: string; l: string; title?: string }[] => {
     if (k === 'stations') return catalog.stations.filter((s) => s.status === 'live').map((s) => ({ v: s.id, l: favs.data.offStations.includes(s.id) ? `${s.name} (off)` : s.name }));
     if (k === 'energy') return ENERGY_BANDS.map((b) => ({ v: b, l: `${b} energy` }));
     if (k === 'environments') return catalog.themes.map((t) => ({ v: t.id, l: t.name, title: t.description }));
@@ -819,9 +825,9 @@ async function main() {
   // Each Discover tab gets its own live map: tracks colored by that tab's choices.
   const facetField = new FacetField($('#dc-field'), (v) => {
     const k = saved.tab;
-    if (k !== 'flow') askSwitch(k, v);
+    if (!isFlow(k)) askSwitch(k, v);
   });
-  const renderFacetField = (k: Exclude<Tab, 'flow'>) => {
+  const renderFacetField = (k: FacetTab) => {
     const pool = eligible(catalog.tracks, { entitledTiers: entitled() });
     const points = pool.map((t) => ({ attention: t.attention, energy: t.energy }));
     const groups = valuesOf(k).map((o) => {
@@ -852,17 +858,23 @@ async function main() {
   const renderDiscover = () => {
     const tab = saved.tab;
     modeSel.value = tab;
-    if (tab === 'flow') {
-      $('#mu-pick-l').textContent = 'Zone';
+    if (tab === 'shapes') {
+      $('#mu-pick-l').textContent = 'Shape';
       const zones = constellations.list;
       const k = activeFacet();
-      const cur = k ? 'keep' : saved.region?.id ? `zone:${saved.region.id}` : saved.region ? 'shape' : 'all';
       pickSel.innerHTML =
         (k ? `<option value="keep">Now: ${esc(labelOf(k, saved.filters[k]))}</option>` : '') +
-        `<option value="all">Everything (steer anywhere)</option>` +
+        (zones.length ? '<option value="">Pick a shape…</option>' : '<option value="">No shapes yet: pick Box or Free to draw one</option>') +
         (saved.region && !saved.region.id ? `<option value="shape">Your shape</option>` : '') +
-        zones.map((z) => `<option value="zone:${esc(z.id)}">${esc(z.name)}</option>`).join('') +
-        (saved.region?.id ? `<option value="rename">Rename "${esc(saved.region.name ?? 'shape')}"…</option><option value="delete">Delete "${esc(saved.region.name ?? 'shape')}"</option>` : '');
+        zones.map((z) => `<option value="zone:${esc(z.id)}">${esc(z.name)}</option>`).join('');
+      pickSel.value = k ? 'keep' : saved.region?.id ? `zone:${saved.region.id}` : saved.region ? 'shape' : '';
+    } else if (tab === 'flow') {
+      $('#mu-pick-l').textContent = 'Choice';
+      const k = activeFacet();
+      const cur = k ? 'keep' : saved.region ? 'keep' : 'all';
+      pickSel.innerHTML =
+        (k ? `<option value="keep">Now: ${esc(labelOf(k, saved.filters[k]))}</option>` : saved.region ? `<option value="keep">Now: ${esc(regionName())}</option>` : '') +
+        `<option value="all">Everything (steer anywhere)</option>`;
       pickSel.value = cur;
     } else {
       $('#mu-pick-l').textContent = { stations: 'Station', genres: 'Genre', moods: 'Mood', energy: 'Energy', activities: 'Activity', instruments: 'Instrument', environments: 'Environment' }[tab];
@@ -883,7 +895,7 @@ async function main() {
     renderMapPoints();
     renderTool();
     // Chips for the full-screen Radio sheet (it borrows them, with search): the mode's choices, or stations.
-    const ct: Exclude<Tab, 'flow'> = tab === 'flow' ? 'stations' : tab;
+    const ct: FacetTab = isFlow(tab) ? 'stations' : tab;
     const cc = saved.filters[ct];
     chipsEl.innerHTML =
       `<button class="chip${cc ? '' : ' active'}" data-facet="${ct}" data-value="" aria-pressed="${!cc}">Any ${FACET_LABEL[ct]}</button>` +
@@ -905,12 +917,12 @@ async function main() {
   pickSel.addEventListener('change', () => {
     const v = pickSel.value;
     const tab = saved.tab;
-    if (tab !== 'flow') {
+    if (!isFlow(tab)) {
       if (v === '__keep') return;
       void switchNow(tab, v);
       return;
     }
-    if (v === 'keep') return;
+    if (v === 'keep' || v === '' || v === 'shape') return;
     if (v === 'all') {
       clearRegion();
       setFilter(null, '');
@@ -918,15 +930,6 @@ async function main() {
       for (const f of FACETS) saved.filters[f] = '';
       map.selectConstellation(v.slice(5));
       void playRegion();
-    } else if (v === 'rename' && saved.region?.id) {
-      const name = (prompt('Name this shape', saved.region.name ?? '') ?? '').trim();
-      if (name) renameShape(saved.region.id, name);
-    } else if (v === 'delete' && saved.region?.id) {
-      constellations.remove(saved.region.id);
-      saved.region = { ...saved.region, id: undefined, name: undefined };
-      map.setRegion(saved.region);
-      save();
-      status('Zone deleted. The shape stays until you pick something else.', 'info');
     }
     renderDiscover();
   });
@@ -934,30 +937,40 @@ async function main() {
   lookSel.value = map.sky.style;
   lookSel.addEventListener('change', () => mapEl.querySelector<HTMLButtonElement>(`.fm-looks [data-look="${lookSel.value}"]`)?.click());
   const toolSel = $<HTMLSelectElement>('#mu-tool');
-  /** Tool: Steer / Box / Draw, then every saved shape, so a shape is one tap away. */
+  /** Draw (Kyle 2026-12-11): Point / Box / Free, then Save current… and Delete current for the shape in use. */
   function renderTool() {
-    const zones = constellations.list;
+    const r = saved.region;
     toolSel.innerHTML =
-      `<option value="steer">Steer</option><option value="box">Box</option><option value="lasso">Draw</option>` +
-      (zones.length ? `<optgroup label="Your shapes">${zones.map((z) => `<option value="zone:${esc(z.id)}">${esc(z.name)}</option>`).join('')}</optgroup>` : '');
-    toolSel.value = saved.region?.id && zones.some((z) => z.id === saved.region!.id) ? `zone:${saved.region.id}` : map.mode;
+      `<option value="steer">Point</option><option value="box">Box</option><option value="lasso">Free</option>` +
+      (r ? `<optgroup label="${esc(r.name ?? 'This shape')}"><option value="save">Save current…</option>${r.id ? '<option value="delete">Delete current</option>' : ''}</optgroup>` : '');
+    toolSel.value = map.mode;
   }
-  const renameShape = (id: string, name: string) => {
-    constellations.rename(id, name);
-    if (saved.region?.id === id) {
-      saved.region = { ...saved.region, name: name.slice(0, 40) };
-      map.setRegion(saved.region);
-      save();
-    }
-    status(`Renamed to "${name}".`, 'info');
-  };
   toolSel.addEventListener('change', () => {
     const v = toolSel.value;
-    if (v.startsWith('zone:')) {
-      for (const f of FACETS) saved.filters[f] = '';
-      map.selectConstellation(v.slice(5));
-      void playRegion();
+    const r = saved.region;
+    if (v === 'save' && r) {
+      const name = (prompt('Name this shape', r.name ?? '') ?? '').trim();
+      if (name) {
+        if (r.id) constellations.rename(r.id, name);
+        const c = r.id ? constellations.get(r.id)! : constellations.add(name, r.kind, r.points);
+        saved.region = { ...r, id: c.id, name: c.name };
+        map.setRegion(saved.region);
+        save();
+        status(`Saved "${c.name}". Find it under Shapes.`, 'info');
+      }
       renderDiscover();
+      return;
+    }
+    if (v === 'delete' && r?.id) {
+      askFirst(`Delete the shape "${r.name ?? 'Shape'}"?`, () => {
+        constellations.remove(r.id!);
+        saved.region = { ...r, id: undefined, name: undefined };
+        map.setRegion(saved.region);
+        save();
+        status('Shape deleted. It stays on the map until you pick something else.', 'info');
+        renderDiscover();
+      });
+      renderTool();
       return;
     }
     map.setMode(v as 'steer' | 'box' | 'lasso');
@@ -1073,8 +1086,8 @@ async function main() {
           ? `${th.name}: ${th.description ?? ''} Music from ${th.stations.map(stationName).join(', ')}. Your scene stays as it is.`
           : saved.tab === 'energy'
             ? 'Energy is how driving the music feels, from calm (low) to lively (high).'
-            : saved.tab === 'flow'
-              ? `Every dot is a track you can hear, colored by station. It pulses with what's playing; dashed lines show what comes next. Steer with the ring, or draw a zone.`
+            : isFlow(saved.tab)
+              ? `Every dot is a track you can hear, colored by station. It pulses with what's playing; dashed lines show what comes next. Point with the ring, or draw a shape.`
               : '';
   };
   const onFiltersChanged = () => {
@@ -1548,7 +1561,7 @@ async function main() {
     setOffStations(favs.data.offStations);
     renderMapPoints();
     engine?.setUpcoming?.(upcomingList(5));
-    if (saved.tab !== 'flow') renderDiscover();
+    if (!isFlow(saved.tab)) renderDiscover();
     renderFavButton();
     renderFavs();
     renderStations();
@@ -1603,6 +1616,18 @@ async function main() {
     onNope: () => nopeTrack(),
     shuffle: () => shuffleState(),
     isFavorite: () => $('#fav-track').getAttribute('aria-pressed') === 'true',
+    onOpenChange: (open, slot) => {
+      // Full screen shows the map (Scenes are off): move the page's map in, and back out on exit.
+      if (open && !stageMap) {
+        stageMap = document.createComment('map');
+        mapEl.before(stageMap);
+        slot.append(mapEl);
+      } else if (!open && stageMap) {
+        stageMap.replaceWith(mapEl);
+        stageMap = null;
+      }
+      renderMapPoints();
+    },
     onSheet: (name, body) => {
       // Full-screen sheets borrow the page's own sections, so there is one of each control and
       // opening or closing a sheet changes nothing by itself.
@@ -1627,6 +1652,8 @@ async function main() {
         renderDiscover();
         lend(chipsEl);
         lend($('#favs-block'));
+      } else if (name === 'flow' && !SCENES_ENABLED) {
+        lend($('#view-discover .mu-bar')); // the map itself is already the full-screen picture
       } else if (name === 'flow') {
         mapLent = true;
         lend(mapEl);
@@ -1672,6 +1699,7 @@ async function main() {
     requestAnimationFrame(step);
   };
   const applyScene = (id: string) => {
+    if (!SCENES_ENABLED) id = ''; // Scenes are off: no scene picture behind the page or in full screen
     saved.scene = envOf(id) ? id : '';
     save();
     const env = envOf(saved.scene);
@@ -1831,6 +1859,11 @@ async function main() {
   renderFavs();
   renderFavButton();
   renderSceneBar();
+  if (!SCENES_ENABLED) {
+    document.querySelector('.views [data-view="scenes"]')?.remove();
+    document.querySelector('#go-scenes')?.remove();
+    document.querySelector('#view-scenes')?.setAttribute('hidden', '');
+  }
   applyScene(saved.scene);
   showView(saved.view);
   renderContinue();

@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pick } from './helpers';
 
+import { SCENES_ENABLED } from '../../src/features';
+
 const A = (page: Page, fn: string) => page.evaluate(`(() => { const sw = window.__ariosifi; return ${fn}; })()`) as Promise<any>;
 const current = (page: Page) => A(page, 'sw.engine?.current?.id ?? null');
 const waitPlaying = (page: Page) => page.waitForFunction(() => (window as any).__ariosifi?.engine?.current, null, { timeout: 15000 });
@@ -131,9 +133,9 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
   await page.mouse.down();
   for (let i = 1; i <= 10; i++) await page.mouse.move(...P(0.02 + i * 0.058, 0.6 - i * 0.058));
   await page.mouse.up();
-  // Every drawn shape is kept and listed under Tool.
+  // Every drawn shape is kept: the first dropdown switches to Shapes and the second lists it.
+  await expect(page.locator('#mu-mode')).toHaveValue('shapes');
   await expect(page.locator('#mu-pick option:checked')).toHaveText('Shape 1');
-  await expect(page.locator('#mu-tool option:checked')).toHaveText('Shape 1');
   await waitPlaying(page); // drawing from idle starts the radio inside the shape
   const inside = () =>
     A(page, `(() => { const t = sw.engine.current; const r = sw.saved.region.points; const xs = r.map(p => p.attention), ys = r.map(p => p.energy);
@@ -141,9 +143,9 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
   expect(await A(page, 'sw.saved.region.kind')).toBe('box');
   expect(await inside()).toBe(true);
 
-  // Rename it, then skip: still inside.
+  // Save current… (in the Draw dropdown) names it, then skip: still inside.
   page.once('dialog', (d) => d.accept('Deep work'));
-  await page.selectOption('#mu-pick', 'rename');
+  await page.selectOption('#mu-tool', 'save');
   await expect(page.locator('#mu-pick option:checked')).toHaveText('Deep work');
   await page.click('#skip');
   await page.waitForTimeout(1500);
@@ -158,9 +160,15 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
   await page.mouse.up();
   expect(await A(page, 'sw.saved.region.kind')).toBe('lasso');
   expect(await A(page, 'sw.saved.region.name')).toBe('Shape 2');
-  // A saved shape is one pick away in Tool.
-  await page.selectOption('#mu-tool', { label: 'Deep work' });
+  // A saved shape is one pick away under Shapes.
+  await page.selectOption('#mu-pick', { label: 'Deep work' });
   expect(await A(page, 'sw.saved.region.name')).toBe('Deep work');
+  // Delete current (asks first) takes Shape 2 out of the list... after selecting it.
+  await page.selectOption('#mu-pick', { label: 'Shape 2' });
+  await page.selectOption('#mu-tool', 'delete');
+  await page.click('#confirm-ok');
+  await expect(page.locator('#mu-pick option', { hasText: 'Shape 2' })).toHaveCount(0);
+  await page.selectOption('#mu-tool', 'steer');
 
   // The saved constellation survives a reload, shows on Home, and one tap plays it.
   await page.reload();
@@ -188,6 +196,7 @@ test('No Free/Plus picker in the top bar', async ({ page }) => {
 });
 
 test('Scenes change only visuals; Load Complete previews and applies sounds without touching music', async ({ page }) => {
+  test.skip(!SCENES_ENABLED, 'Scenes are switched off (Kyle 2026-12-11); full screen shows the map');
   await page.goto('/?view=scenes');
   await page.click('#play');
   await waitPlaying(page);
@@ -220,6 +229,7 @@ test('Scenes change only visuals; Load Complete previews and applies sounds with
 });
 
 test('Full screen: visualizer reacts, controls hide when idle and return, Audio Only draws nothing, Esc exits', async ({ page }) => {
+  test.skip(!SCENES_ENABLED, 'Scenes are switched off (Kyle 2026-12-11); full screen shows the map');
   await page.goto('/?view=scenes');
   await page.selectOption('#sc-viz', 'bars');
   await page.click('#play');
@@ -284,6 +294,7 @@ test('Offline: explains, keeps sounds going, and recovers when the connection re
 });
 
 test('Scenes are drawn pictures: the preview shows the scene and full screen paints and animates it', async ({ page }) => {
+  test.skip(!SCENES_ENABLED, 'Scenes are switched off (Kyle 2026-12-11); full screen shows the map');
   await page.goto('/?view=scenes');
   await page.waitForFunction(() => (window as any).__ariosifi?.saved);
   await page.selectOption('#sc-scene', 'mountain-cabin');
@@ -315,7 +326,7 @@ test('Scenes are drawn pictures: the preview shows the scene and full screen pai
   await expect(canvas).toBeHidden();
 });
 
-test('Full screen: Radio, Flow, Mixer and Scene open as sheets, change only their own layer, and give the page its controls back', async ({ page }) => {
+test('Full screen: the map fills the screen; Radio, Map and Mixer open as sheets, change only their own layer, and give the page its controls back', async ({ page }) => {
   await page.goto('/');
   await page.click('#play');
   await waitPlaying(page);
@@ -324,17 +335,16 @@ test('Full screen: Radio, Flow, Mixer and Scene open as sheets, change only thei
   await page.click('#fullscreen');
   const first = await current(page);
 
-  // Flow: the whole map, inside full screen.
+  // The map is the full-screen picture; the Map sheet holds its dropdowns.
+  await expect(page.locator('#stage .st-map .fm-plot')).toBeVisible();
+  await expect(page.locator('#stage [data-sheet="scene"]')).toHaveCount(0);
   await page.click('#stage [data-sheet="flow"]');
-  await expect(page.locator('#stage .fm-plot')).toBeVisible();
+  await expect(page.locator('#stage .st-sheet #mu-look')).toBeVisible();
+  await page.selectOption('#stage #mu-look', 'fireflies');
+  expect(await A(page, 'sw.map.sky.style')).toBe('fireflies');
   // Mixer: the same sliders the page has (one of each control).
   await page.click('#stage [data-sheet="mixer"]');
   await expect(page.locator('#stage #vol-music')).toBeVisible();
-  await expect(page.locator('#stage .fm-plot')).toHaveCount(0);
-  // Scene: a new picture changes nothing you hear.
-  await page.click('#stage [data-sheet="scene"]');
-  await page.selectOption('#stage #sc-scene', 'midnight-studio');
-  expect(await A(page, 'sw.saved.scene')).toBe('midnight-studio');
   expect(await current(page)).toBe(first);
   // Radio: search narrows the list, and a station can be chosen without leaving.
   await page.click('#stage [data-sheet="radio"]');
@@ -345,7 +355,6 @@ test('Full screen: Radio, Flow, Mixer and Scene open as sheets, change only thei
   await page.click('#confirm-ok');
   await page.waitForFunction(() => (window as any).__ariosifi.engine.current?.station === 'ancient-kingdoms', null, { timeout: 15000 });
   expect(await A(page, 'sw.engine.snapshot().layers[0].startCount')).toBe(starts); // background sound never restarted
-  expect(await A(page, 'sw.saved.scene')).toBe('midnight-studio');
 
   // Display: Minimal is one slim bar, Immersive only the picture; a touch brings the buttons back.
   await page.click('#stage [data-sheet="radio"]'); // close the sheet
@@ -447,4 +456,15 @@ test('Android plays songs straight from the audio element; fades follow element 
   expect(after.filter((v) => v.on)).toHaveLength(1);
   expect(after.find((v) => v.on)!.vol).toBeGreaterThan(0.05);
   expect(after.find((v) => !v.on)!.paused).toBe(true);
+});
+
+test('Full screen fills a phone held upright with the map, and gives it back on exit', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await page.goto('http://localhost:4173/?view=music');
+  await page.click('#fullscreen');
+  const box = (await page.locator('#stage .st-map .fm-plot').boundingBox())!;
+  expect(box.width).toBeGreaterThan(380);
+  expect(box.height).toBeGreaterThan(800); // no rotating needed
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#view-discover #flowmap .fm-plot')).toBeVisible();
 });

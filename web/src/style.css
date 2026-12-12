@@ -492,3 +492,29 @@ body.stage-open { overflow: hidden; }
 .ff-label.on { color: #0b1016; background: var(--c); border-color: var(--c); z-index: 1; }
 .ff-caption { margin-top: 6px; min-height: 1.3em; }
 @media (max-width: 600px) { .ff-plot { aspect-ratio: 1.6; } }
+/* Full screen without scenes: the map fills the screen, upright or sideways, under the controls. */
+.st-map { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.st-map[hidden] { display: none; }
+#stage[data-scenes=false] .st-bg::after { display: none; }
+#stage[data-mode=minimal] .st-map, #stage[data-mode=audio] .st-map { display: none; }
+.st-map #flowmap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.st-map .fm-wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); gap: 0; }
+.st-map .fm-plot { aspect-ratio: auto; height: 100%; width: 100%; border: 0; border-radius: 0; }
+.st-map .fm-axis, .st-map .fm-tools, .st-map .fm-region, .st-map .fm-saved, .st-map .fm-readout, .st-map .fm-coverage, .st-map .fm-looks, .st-map .fm-modes, .st-map .fm-tip, .st-map .fm-in-read, .st-map .fm-corner { display: none !important; }
+.st-map .fm-in-axis { display: block; position: absolute; pointer-events: none; color: rgba(238,242,236,.75); font-weight: 700; font-size: .72rem; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+.st-map .fm-in-axis.y { left: 8px; top: 50%; transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl; }
+.st-map .fm-in-axis.x { bottom: 50%; right: 10px; transform: none; }
+
+/* Slim top: the state-of-mind line sits beside the logo, not under it (Kyle 2026-12-11). */
+.top { justify-content: flex-start; }
+.top #status { flex: 1; min-width: 0; margin: 0 !important; height: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+body.v-fit .top { margin-bottom: 6px; }
+body.v-fit .maker { display: none; }
+body.v-fit .logo { width: 32px; height: 32px; border-radius: 10px; }
+body.v-fit .brand h1 { font-size: 1.25rem; }
+/* Music: the map takes the middle; the four dropdowns sit in one compact row just above the player. */
+body.v-music #view-discover > .mu-bar { order: 2; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 6px 0 0; }
+body.v-music #view-discover > #flowmap { order: 1; }
+body.v-music #view-discover > .mu-bar select { min-height: 38px; font-size: .82rem; padding-left: 8px; padding-right: 18px; background-position: right 4px center; }
+@media (orientation: landscape) { .st-map .fm-in-axis.x { right: 160px; } }
+@media (max-width: 480px) { body.v-music #view-discover > .mu-bar select { font-size: .78rem; padding-left: 6px; padding-right: 16px; } }
