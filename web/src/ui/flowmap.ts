@@ -105,7 +105,7 @@ export class FlowMap {
       </div>
       <div class="fm-wrap">
         <span class="fm-axis fm-y" aria-hidden="true">Energy →</span>
-        <div class="fm-plot" role="group" tabindex="0" aria-label="${MAP_NAME}: every dot is a track. Arrow keys move the target; the sliders below do the same.">
+        <div class="fm-plot" role="group" tabindex="0" aria-label="${MAP_NAME}: every dot is a track. Arrow keys move the target (up and down for energy, left and right for attention, Shift for bigger steps); music changes after a one second pause.">
           <canvas class="fm-sky" aria-hidden="true"></canvas>
           <span class="fm-corner tl" aria-hidden="true">Lively background</span>
           <span class="fm-corner tr" aria-hidden="true">Active focus</span>
@@ -424,6 +424,17 @@ export class FlowMap {
     this.o.onRegion?.(r);
   }
 
+  /** A freshly drawn shape: only kept and played if it holds tracks; otherwise the old choice stays. */
+  private applyDrawn(r: Region) {
+    if ((this.o.countIn?.(r.points) ?? 1) === 0) {
+      const msg = 'No tracks inside that shape. Draw around some dots.';
+      this.live.textContent = msg;
+      this.holdTip(this.plot, msg, 2600);
+      return;
+    }
+    this.applyRegion(r);
+  }
+
   private countText(points: MapPoint[]) {
     const n = this.o.countIn?.(points) ?? 0;
     return n === 0 ? 'no tracks inside yet' : `${n} track${n === 1 ? '' : 's'} inside`;
@@ -511,14 +522,17 @@ export class FlowMap {
       this.render(null);
       this.o.onInput(this.value);
       if (t) clearTimeout(t);
-      t = setTimeout(() => this.commit(), HOLD_MS);
+      t = setTimeout(() => {
+        this.live.textContent = `Energy ${Math.round(this.value.energy * 100)}, attention ${Math.round(this.value.attention * 100)}.`;
+        this.commit();
+      }, HOLD_MS);
     });
   }
 
   private tipEl: HTMLElement | null = null;
   private tipTimer: ReturnType<typeof setTimeout> | null = null;
   /** "Hold for a second" beside where a tap landed (Kyle 2026-12-11: holding isn't obvious). */
-  private holdTip(at: HTMLElement) {
+  private holdTip(at: HTMLElement, text = 'Hold for a second to choose', ms = 1800) {
     if (!this.tipEl) {
       this.tipEl = document.createElement('p');
       this.tipEl.className = 'fm-holdtip';
@@ -527,17 +541,17 @@ export class FlowMap {
     }
     const p = this.plot.getBoundingClientRect();
     const r = at.getBoundingClientRect();
-    this.tipEl.textContent = 'Hold for a second to choose';
+    this.tipEl.textContent = text;
     const half = this.tipEl.offsetWidth / 2 + 6;
     const x = Math.min(p.width - half, Math.max(half, r.left + r.width / 2 - p.left));
     const y = r.top - p.top;
     this.tipEl.style.left = `${x}px`;
-    this.tipEl.style.top = `${y < 60 ? y + r.height + 34 : y - 10}px`;
+    this.tipEl.style.top = at === this.plot ? `${p.height / 2}px` : `${y < 60 ? y + r.height + 34 : y - 10}px`;
     this.tipEl.classList.remove('shown');
     void this.tipEl.offsetWidth;
     this.tipEl.classList.add('shown');
     if (this.tipTimer) clearTimeout(this.tipTimer);
-    this.tipTimer = setTimeout(() => this.tipEl?.classList.remove('shown'), 1800);
+    this.tipTimer = setTimeout(() => this.tipEl?.classList.remove('shown'), ms);
   }
 
   setActual(p: MapPoint | null) {
@@ -644,13 +658,13 @@ export class FlowMap {
         if (this.mode === 'box') {
           const b = pts[1] ?? pts[0];
           if (Math.abs(b.attention - pts[0].attention) < 0.03 || Math.abs(b.energy - pts[0].energy) < 0.03) return; // a tap, not a box
-          this.applyRegion({ kind: 'box', points: boxOf(pts[0], b) });
+          this.applyDrawn({ kind: 'box', points: boxOf(pts[0], b) });
         } else {
           const xs = pts.map((p) => p.attention);
           const ys = pts.map((p) => p.energy);
           if (pts.length < 5 || (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)) < 0.002) return;
           const step = Math.ceil(pts.length / 120); // keep saved shapes small
-          this.applyRegion({ kind: 'lasso', points: pts.filter((_, i) => i % step === 0) });
+          this.applyDrawn({ kind: 'lasso', points: pts.filter((_, i) => i % step === 0) });
         }
         return;
       }

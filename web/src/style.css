@@ -626,3 +626,13 @@ body.ob-unsteered .fm-gset.shown .fm-group:not(.holding):not(.on) { animation: o
 @keyframes ob-label { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 45%, transparent); } }
 @media (prefers-reduced-motion: reduce) { body.ob-unsteered .fm-gset.shown .fm-group { animation: none; } }
 body.ob-touring .ob-chip { display: none; }
+
+/* QA 2026-12-12: tap areas reach 44 px without changing the look; status may wrap to 2 lines on phones. */
+.ob-help, #now-sub { position: relative; }
+.ob-help::after, #now-sub::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
+@media (max-width: 480px) {
+  body .top #status:not([data-kind=mind]) { height: auto; max-height: 2.4em; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; font-size: .74rem; line-height: 1.2; }
+  .mix-row { grid-template-columns: minmax(132px, 46%) 1fr; gap: 10px; }
+  .amb-slot { grid-template-columns: minmax(150px, 58%) 1fr; }
+  .mix-pill { padding: 0 12px; gap: 6px; font-size: .95rem; }
+}
