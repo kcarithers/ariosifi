@@ -65,6 +65,13 @@ export class Constellations {
     return c;
   }
 
+  rename(id: string, name: string) {
+    const c = this.list.find((x) => x.id === id);
+    if (!c || !name.trim()) return;
+    c.name = name.trim().slice(0, 40);
+    this.persist();
+  }
+
   remove(id: string) {
     this.list = this.list.filter((c) => c.id !== id);
     this.persist();
@@ -75,7 +82,7 @@ export class Constellations {
   }
 
   defaultName() {
-    return `Zone ${this.list.length + 1}`;
+    return `Shape ${this.list.length + 1}`;
   }
 
   onChange(fn: () => void) {

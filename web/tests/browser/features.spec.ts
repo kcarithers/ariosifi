@@ -131,7 +131,9 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
   await page.mouse.down();
   for (let i = 1; i <= 10; i++) await page.mouse.move(...P(0.02 + i * 0.058, 0.6 - i * 0.058));
   await page.mouse.up();
-  await expect(page.locator('#mu-pick')).toHaveValue('shape');
+  // Every drawn shape is kept and listed under Tool.
+  await expect(page.locator('#mu-pick option:checked')).toHaveText('Shape 1');
+  await expect(page.locator('#mu-tool option:checked')).toHaveText('Shape 1');
   await waitPlaying(page); // drawing from idle starts the radio inside the shape
   const inside = () =>
     A(page, `(() => { const t = sw.engine.current; const r = sw.saved.region.points; const xs = r.map(p => p.attention), ys = r.map(p => p.energy);
@@ -139,9 +141,9 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
   expect(await A(page, 'sw.saved.region.kind')).toBe('box');
   expect(await inside()).toBe(true);
 
-  // Save it as a constellation, then skip: still inside.
+  // Rename it, then skip: still inside.
   page.once('dialog', (d) => d.accept('Deep work'));
-  await page.selectOption('#mu-pick', 'save');
+  await page.selectOption('#mu-pick', 'rename');
   await expect(page.locator('#mu-pick option:checked')).toHaveText('Deep work');
   await page.click('#skip');
   await page.waitForTimeout(1500);
@@ -155,13 +157,16 @@ test('Starmap: draw a box and a freeform shape, play only inside, save and repla
   for (let i = 1; i <= 24; i++) await page.mouse.move(...P(c[0] + 0.2 * Math.cos((i / 24) * 6.283), c[1] + 0.2 * Math.sin((i / 24) * 6.283)));
   await page.mouse.up();
   expect(await A(page, 'sw.saved.region.kind')).toBe('lasso');
-  expect(await A(page, 'sw.saved.region.name ?? null')).toBe(null);
+  expect(await A(page, 'sw.saved.region.name')).toBe('Shape 2');
+  // A saved shape is one pick away in Tool.
+  await page.selectOption('#mu-tool', { label: 'Deep work' });
+  expect(await A(page, 'sw.saved.region.name')).toBe('Deep work');
 
   // The saved constellation survives a reload, shows on Home, and one tap plays it.
   await page.reload();
   await page.click('#go-home');
-  await expect(page.locator('#hf-consts .cst')).toContainText('Deep work');
-  await page.click('#hf-consts .cst');
+  await expect(page.locator('#hf-consts .cst', { hasText: 'Deep work' })).toBeVisible();
+  await page.click('#hf-consts .cst >> text=Deep work');
   await waitPlaying(page);
   expect(await A(page, 'sw.saved.region.name')).toBe('Deep work');
   expect(await inside()).toBe(true);
