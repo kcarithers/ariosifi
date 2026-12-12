@@ -831,6 +831,7 @@ async function main() {
     for (const s of document.querySelectorAll<HTMLElement>('section[data-view]')) s.hidden = s.dataset.view !== v;
     document.body.classList.toggle('v-music', v === 'music');
     document.body.classList.toggle('v-fit', v === 'music' || !!document.querySelector(`section[data-view="${v}"].fit-view`));
+    scrollTo(0, 0); // a tab never opens part-way down (the logo bar stays in view)
     syncPreview();
     if (v === 'sound') renderSound();
   };
@@ -1361,10 +1362,10 @@ async function main() {
       p ? `<g class="${cls}"><circle cx="${X(p)}" cy="${Y(p)}" r="2.6"/><text x="${X(p)}" y="${(+Y(p) - 4).toFixed(2)}">${label}</text></g>` : '';
     $('#ms-map').innerHTML = `<svg viewBox="0 0 100 62.5" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Your listening on the energy and attention map">
       <path class="ms-grid" d="M50 0V62.5M0 31.25H100"/>${dots.join('')}
-      ${mark(tz.heard, 'ms-c heard', 'You listen')}${mark(tz.fav, 'ms-c fav', 'You love')}${mark(tz.nope, 'ms-c nope', 'Not for you')}
+      ${heard.length ? mark(tz.heard, 'ms-c heard', 'You listen') : ''}${mark(tz.fav, 'ms-c fav', 'You love')}${mark(tz.nope, 'ms-c nope', 'Not for you')}
       <text class="ms-ax" x="1.5" y="4">Lively</text><text class="ms-ax" x="1.5" y="61">Calm</text><text class="ms-ax end" x="98.5" y="61">Engaging →</text></svg>`;
     const pct = (v: number) => `${Math.round(v * 100)}%`;
-    $('#ms-taste').textContent = tz.heard
+    $('#ms-taste').textContent = tz.heard && heard.length
       ? `What you hear averages ${pct(tz.heard.energy)} energy and ${pct(tz.heard.attention)} attention.` +
         (tz.fav ? ` Your favorites sit at ${pct(tz.fav.energy)} energy, ${pct(tz.fav.attention)} attention.` : '') +
         (tz.nope ? ` Tracks you turned down average ${pct(tz.nope.energy)} energy, ${pct(tz.nope.attention)} attention.` : '')
@@ -1966,7 +1967,8 @@ async function main() {
   }, 500);
 
   (window as any).__ariosifi = { listens, engine, catalog, saved, map, homeSky, steer, startListening, pickNext, history, favs, stage, retry, net, energyBand };
-  $('#now').textContent = saved.lastTrack && resumeTrack() ? 'Press Play to pick up where you left off' : 'Press Play to start';
+  const rt = saved.lastTrack ? resumeTrack() : null;
+  $('#now').textContent = rt ? `Resume ${rt.title}` : 'Press Play to start';
   setPlayIcon(false);
   renderPosition();
 }

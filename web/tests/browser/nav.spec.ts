@@ -118,7 +118,7 @@ test('Resume picks up mid-song where you left off', async ({ page }) => {
   await page.waitForFunction(() => ((window as any).__ariosifi.saved.lastPos ?? 0) >= 19, null, { timeout: 5000 });
   await page.waitForTimeout(300);
   await page.reload();
-  await expect(page.locator('#now')).toHaveText('Press Play to pick up where you left off');
+  await expect(page.locator('#now')).toHaveText(/^Resume /);
   await page.click('#play');
   await page.waitForFunction(() => (window as any).__ariosifi?.engine?.current, null, { timeout: 15000 });
   expect(await A(page, 'sw.engine.current.id')).toBe(id);
