@@ -71,7 +71,7 @@ export class FlowMap {
     o.root.innerHTML = `
       <div class="fm-tools">
         <div class="fm-modes" role="group" aria-label="What dragging on the ${MAP_NAME} does">
-          <button type="button" data-mode="steer" aria-pressed="true" title="Drag the target to steer the radio"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Steer</button>
+          <button type="button" data-mode="steer" aria-pressed="true" title="Point at the music you want"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Point</button>
           <button type="button" data-mode="box" aria-pressed="false" title="Drag a box around the music you want"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5" stroke-dasharray="3 2.5"/></svg>Box</button>
           <button type="button" data-mode="lasso" aria-pressed="false" title="Draw any shape around the music you want"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14c-2-4 1-9 7-9s9 3 8 7-6 5-9 4-5 1-4 4"/></svg>Draw</button>
         </div>

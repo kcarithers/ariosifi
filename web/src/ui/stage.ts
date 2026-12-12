@@ -7,6 +7,7 @@
 // Minimal (one slim bar) and Immersive (only the picture). Esc or the Exit button always leaves.
 
 import type { Environment } from '../catalog';
+import { SCENES_ENABLED } from '../features';
 import { hasRecipe, SceneView } from './scenes/view';
 import { Visualizer, VISUALIZERS, isVisualizerId, type AudioFeed, type VisualizerId } from './visualizers';
 
@@ -65,16 +66,20 @@ export interface StageOptions {
   onNope: () => void;
   /** Which shuffle is on: every station, the playing station, the liked tracks, or another kind of choice. */
   shuffle: () => 'all' | 'station' | 'likes' | 'other';
+  /** Without scenes, full screen shows the map: the page lends it into `slot` while open. */
+  onOpenChange?: (open: boolean, slot: HTMLElement) => void;
 }
 
 export type SheetName = 'radio' | 'flow' | 'mixer' | 'scene';
 export type StageView = 'all' | 'min' | 'imm';
-const SHEETS: { id: SheetName; name: string; icon: string }[] = [
+const ALL_SHEETS: { id: SheetName; name: string; icon: string }[] = [
   { id: 'radio', name: 'Radio', icon: '<rect x="3" y="8" width="18" height="12" rx="3"/><path d="m7 8 9-5"/><circle cx="8.5" cy="14" r="2.5"/><path d="M14 12h4M14 16h4"/>' },
   { id: 'flow', name: 'Flowfield', icon: '<path d="M2 12h3l3-6 4 12 4-12 3 6h3"/>' },
   { id: 'mixer', name: 'Mixer', icon: '<path d="M5 3v18M12 3v18M19 3v18"/><path d="M2 8h6M9 16h6M16 9h6"/>' },
   { id: 'scene', name: 'Scene', icon: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.4"/><path d="m3 17 5-5 4 4 4-6 5 5"/>' },
 ];
+// Without scenes the map is the picture: the Map sheet holds its dropdowns, and there is no Scene sheet.
+const SHEETS = SCENES_ENABLED ? ALL_SHEETS : ALL_SHEETS.filter((x) => x.id !== 'scene').map((x) => (x.id === 'flow' ? { ...x, name: 'Map' } : x));
 const MODES = [
   ['music', 'Music'],
   ['soundscapes', 'Ambiance'],
@@ -128,6 +133,7 @@ export class Stage {
     r.hidden = true;
     r.innerHTML = `
       <div class="st-bg" aria-hidden="true"><canvas class="st-scene"></canvas></div>
+      <div class="st-map"${SCENES_ENABLED ? ' hidden' : ''}></div>
       <canvas class="st-viz" aria-hidden="true"></canvas>
       <p class="st-hint" aria-hidden="true">Audio only. Tap, move or press a key for controls.</p>
       <div class="st-ui">
@@ -359,6 +365,7 @@ export class Stage {
         /* not allowed here: the fixed overlay is the fallback */
       }
     }
+    if (!SCENES_ENABLED) this.o.onOpenChange?.(true, this.o.root.querySelector('.st-map')!);
     this.clockTimer = setInterval(() => this.tickClock(), 15000);
     this.tickClock();
     this.syncDrawing();
@@ -371,6 +378,7 @@ export class Stage {
     if (!this.isOpen) return;
     this.setSheet(null); // the page gets its controls back
     this.isOpen = false;
+    if (!SCENES_ENABLED) this.o.onOpenChange?.(false, this.o.root.querySelector('.st-map')!);
     this.o.root.hidden = true;
     document.body.classList.remove('stage-open');
     this.viz.stop();
@@ -414,6 +422,15 @@ export class Stage {
   /** Draw only when something can see it. */
   private syncDrawing() {
     const p = this.prefs;
+    this.o.root.dataset.scenes = String(SCENES_ENABLED);
+    if (!SCENES_ENABLED) {
+      // The map is the picture (it draws itself); scenes and the visualizer stay off.
+      this.viz.stop();
+      this.scene.stop();
+      this.el.viz.hidden = true;
+      this.el.scene.hidden = true;
+      return;
+    }
     const show = this.isOpen && !document.hidden && (p.mode === 'scene' || p.mode === 'visualizer') && this.viz.style !== 'none';
     this.el.viz.hidden = !show;
     if (show) this.viz.start();

@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 
 const A = (page: any, fn: string) => page.evaluate(`(() => { const sw = window.__ariosifi; return ${fn}; })()`);
 
-test('Sections are Music, Ambiance, Mixer, Scenes; no Home button; the logo opens Home', async ({ page }) => {
+test('Sections are Music, Ambiance, Mixer, My Sound (Scenes are off); no Home button; the logo opens Home', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.views button')).toHaveText(['Music', 'Ambiance', 'Mixer', 'My Sound', 'Scenes']);
+  await expect(page.locator('.views button')).toHaveText(['Music', 'Ambiance', 'Mixer', 'My Sound']);
   await expect(page.locator('#view-home')).toBeVisible();
   await page.click('.views [data-view="music"]');
   await expect(page.locator('#dc-h')).toHaveText('Music');
@@ -12,6 +12,8 @@ test('Sections are Music, Ambiance, Mixer, Scenes; no Home button; the logo open
   await expect(page.locator('#view-home')).toBeVisible();
   // Old links still work.
   await page.goto('/?view=discover');
+  await expect(page.locator('#view-discover')).toBeVisible();
+  await page.goto('/?view=scenes'); // Scenes are switched off: old links land on Music
   await expect(page.locator('#view-discover')).toBeVisible();
 });
 

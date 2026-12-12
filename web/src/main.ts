@@ -4,6 +4,7 @@ import { createEngine } from './audio/create';
 import { facet, loadCatalog, type Catalog, type Environment, type Preset, type Track } from './catalog';
 import { LatestCommit } from './flow/latest';
 import { mindPhrase } from './state/mind';
+import { SCENES_ENABLED } from './features';
 import { distance, eligible, ENERGY_BANDS, energyBand, hullOf, isPlayable, matchesFilters, nearCount, rank, regionCenter, setBlocked, setOffStations, type HardFilters, type MapPoint } from './flow/map';
 import { FlowMap, MAP_NAME, shapeIcon, type Region } from './ui/flowmap';
 import { StarSky } from './ui/sky';
@@ -34,7 +35,8 @@ const isFlow = (t: Tab): t is 'flow' | 'shapes' => t === 'flow' || t === 'shapes
 const VIEWS = ['home', 'music', 'ambiance', 'mixer', 'scenes', 'sound'] as const;
 type View = (typeof VIEWS)[number];
 /** Old names still open the right section (saved sessions, `?view=discover` links). */
-const toView = (v: unknown): View | null => (v === 'discover' ? 'music' : VIEWS.includes(v as View) ? (v as View) : null);
+const toView = (v: unknown): View | null =>
+  v === 'discover' || (v === 'scenes' && !SCENES_ENABLED) ? 'music' : VIEWS.includes(v as View) ? (v as View) : null;
 /** Phones have no Home button (Kyle 2026-12-11): Home is the PC landing page, reached from the logo. */
 const isPhone = () => matchMedia('(max-width: 699px)').matches;
 type Bus = 'master' | 'music' | 'ambient';
@@ -803,7 +805,8 @@ async function main() {
   // touches background sounds or the scene; music moves at the next safe boundary.
   const chipsEl = $('#dc-chips');
   const mapEl = $('#flowmap');
-  let mapLent = false; // the Flow sheet in full screen has borrowed the map
+  let mapLent = false;
+  let stageMap: Comment | null = null; // marks where the map goes back after full screen // the Flow sheet in full screen has borrowed the map
   const countFor = (k: Facet, v: string) => eligible(catalog.tracks, { entitledTiers: entitled(), filters: filterFor(k, v) }).length;
   const valuesOf = (k: FacetTab): { v: string; l: string; title?: string }[] => {
     if (k === 'stations') return catalog.stations.filter((s) => s.status === 'live').map((s) => ({ v: s.id, l: favs.data.offStations.includes(s.id) ? `${s.name} (off)` : s.name }));
@@ -934,11 +937,11 @@ async function main() {
   lookSel.value = map.sky.style;
   lookSel.addEventListener('change', () => mapEl.querySelector<HTMLButtonElement>(`.fm-looks [data-look="${lookSel.value}"]`)?.click());
   const toolSel = $<HTMLSelectElement>('#mu-tool');
-  /** Draw (Kyle 2026-12-11): Steer / Box / Free, then Save current… and Delete current for the shape in use. */
+  /** Draw (Kyle 2026-12-11): Point / Box / Free, then Save current… and Delete current for the shape in use. */
   function renderTool() {
     const r = saved.region;
     toolSel.innerHTML =
-      `<option value="steer">Steer</option><option value="box">Box</option><option value="lasso">Free</option>` +
+      `<option value="steer">Point</option><option value="box">Box</option><option value="lasso">Free</option>` +
       (r ? `<optgroup label="${esc(r.name ?? 'This shape')}"><option value="save">Save current…</option>${r.id ? '<option value="delete">Delete current</option>' : ''}</optgroup>` : '');
     toolSel.value = map.mode;
   }
@@ -1084,7 +1087,7 @@ async function main() {
           : saved.tab === 'energy'
             ? 'Energy is how driving the music feels, from calm (low) to lively (high).'
             : isFlow(saved.tab)
-              ? `Every dot is a track you can hear, colored by station. It pulses with what's playing; dashed lines show what comes next. Steer with the ring, or draw a zone.`
+              ? `Every dot is a track you can hear, colored by station. It pulses with what's playing; dashed lines show what comes next. Point with the ring, or draw a shape.`
               : '';
   };
   const onFiltersChanged = () => {
@@ -1613,6 +1616,18 @@ async function main() {
     onNope: () => nopeTrack(),
     shuffle: () => shuffleState(),
     isFavorite: () => $('#fav-track').getAttribute('aria-pressed') === 'true',
+    onOpenChange: (open, slot) => {
+      // Full screen shows the map (Scenes are off): move the page's map in, and back out on exit.
+      if (open && !stageMap) {
+        stageMap = document.createComment('map');
+        mapEl.before(stageMap);
+        slot.append(mapEl);
+      } else if (!open && stageMap) {
+        stageMap.replaceWith(mapEl);
+        stageMap = null;
+      }
+      renderMapPoints();
+    },
     onSheet: (name, body) => {
       // Full-screen sheets borrow the page's own sections, so there is one of each control and
       // opening or closing a sheet changes nothing by itself.
@@ -1637,6 +1652,8 @@ async function main() {
         renderDiscover();
         lend(chipsEl);
         lend($('#favs-block'));
+      } else if (name === 'flow' && !SCENES_ENABLED) {
+        lend($('#view-discover .mu-bar')); // the map itself is already the full-screen picture
       } else if (name === 'flow') {
         mapLent = true;
         lend(mapEl);
@@ -1682,6 +1699,7 @@ async function main() {
     requestAnimationFrame(step);
   };
   const applyScene = (id: string) => {
+    if (!SCENES_ENABLED) id = ''; // Scenes are off: no scene picture behind the page or in full screen
     saved.scene = envOf(id) ? id : '';
     save();
     const env = envOf(saved.scene);
@@ -1841,6 +1859,11 @@ async function main() {
   renderFavs();
   renderFavButton();
   renderSceneBar();
+  if (!SCENES_ENABLED) {
+    document.querySelector('.views [data-view="scenes"]')?.remove();
+    document.querySelector('#go-scenes')?.remove();
+    document.querySelector('#view-scenes')?.setAttribute('hidden', '');
+  }
   applyScene(saved.scene);
   showView(saved.view);
   renderContinue();
