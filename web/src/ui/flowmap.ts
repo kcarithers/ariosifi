@@ -225,40 +225,87 @@ export class FlowMap {
     this.placeGroups();
   }
 
+  /** At most this many names show at once; sets take turns, fading in and out (Kyle 2026-12-11). */
+  private static readonly NAMES_AT_ONCE = 8;
+  private static readonly NAMES_TURN_MS = 5000;
+  private batches: HTMLElement[] = [];
+  private batchAt = 0;
+  private batchTimer: ReturnType<typeof setInterval> | null = null;
+  private holdingName = false;
+
   private placeGroups() {
     const box = this.o.root.querySelector<HTMLElement>('.fm-groups')!;
     const r = this.frame();
-    if (!this.groups.length || r.width < 50) {
-      box.innerHTML = '';
-      return;
-    }
-    // Chosen group first, then the biggest; a label that would cover another moves a little or is left out.
-    const order = [...this.groups].filter((g) => g.points.length >= 3 || g.v === this.groupSel).sort((a, b) => (b.v === this.groupSel ? 1 : 0) - (a.v === this.groupSel ? 1 : 0) || b.points.length - a.points.length);
-    const placed: { x: number; y: number; w: number; h: number }[] = [];
-    const html: string[] = [];
+    box.innerHTML = '';
+    this.batches = [];
+    if (!this.groups.length || r.width < 50) return this.runBatches();
+    // The chosen name always shows; the rest go, biggest first, into sets of up to 8 (7 beside the chosen one).
+    // In each set a name that would cover another moves a little, or waits for a later set.
     const h = 20;
-    for (const g of order) {
+    type Box = { x: number; y: number; w: number };
+    const spotFor = (g: MapGroup, taken: Box[]): Box | null => {
       const xs = g.points.map((p) => p.attention).sort((a, b) => a - b);
       const ys = g.points.map((p) => p.energy).sort((a, b) => a - b);
       const w = Math.min(160, g.label.length * 6.4 + 18);
       const cx = xs[xs.length >> 1] * r.width;
       const cy = (1 - ys[ys.length >> 1]) * r.height;
-      let spot: { x: number; y: number } | null = null;
       for (const [dx, dy] of [[0, 0], [0, -h], [0, h], [w * 0.6, 0], [-w * 0.6, 0], [0, -2 * h], [0, 2 * h], [w * 0.6, -h], [-w * 0.6, h]]) {
         const x = Math.min(r.width - w / 2, Math.max(w / 2, cx + dx));
         const y = Math.min(r.height - h / 2, Math.max(h / 2, cy + dy));
-        if (!placed.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 2 && Math.abs(q.y - y) < h + 1)) {
-          spot = { x, y };
-          break;
-        }
+        if (!taken.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 2 && Math.abs(q.y - y) < h + 1)) return { x, y, w };
       }
-      if (!spot) continue;
-      placed.push({ ...spot, w, h });
-      html.push(
-        `<button type="button" class="fm-group${g.v === this.groupSel ? ' on' : ''}" data-v="${escHtml(g.v)}" tabindex="-1" style="left:${spot.x.toFixed(1)}px;top:${spot.y.toFixed(1)}px;max-width:${w + 4}px;--c:${g.color}">${escHtml(g.label)}</button>`,
-      );
+      return null;
+    };
+    const btn = (g: MapGroup, s: Box) =>
+      `<button type="button" class="fm-group${g.v === this.groupSel ? ' on' : ''}" data-v="${escHtml(g.v)}" tabindex="-1" style="left:${s.x.toFixed(1)}px;top:${s.y.toFixed(1)}px;max-width:${s.w + 4}px;--c:${g.color}">${escHtml(g.label)}</button>`;
+    const sel = this.groups.find((g) => g.v === this.groupSel);
+    const fixed: Box[] = [];
+    if (sel) {
+      const s = spotFor(sel, []);
+      if (s) {
+        fixed.push(s);
+        box.insertAdjacentHTML('beforeend', `<div class="fm-gset fixed">${btn(sel, s)}</div>`);
+      }
     }
-    box.innerHTML = html.join('');
+    const cap = FlowMap.NAMES_AT_ONCE - fixed.length;
+    let left = this.groups.filter((g) => g !== sel && g.points.length >= 3).sort((a, b) => b.points.length - a.points.length);
+    while (left.length && this.batches.length < 12) {
+      const taken = [...fixed];
+      const html: string[] = [];
+      const later: MapGroup[] = [];
+      for (const g of left) {
+        const s = html.length < cap ? spotFor(g, taken) : null;
+        if (!s) {
+          later.push(g);
+          continue;
+        }
+        taken.push(s);
+        html.push(btn(g, s));
+      }
+      if (!html.length) break;
+      const set = document.createElement('div');
+      set.className = 'fm-gset';
+      set.innerHTML = html.join('');
+      box.append(set);
+      this.batches.push(set);
+      left = later;
+    }
+    this.batchAt %= Math.max(1, this.batches.length);
+    this.runBatches();
+  }
+
+  private runBatches() {
+    this.batches.forEach((b, i) => b.classList.toggle('shown', i === this.batchAt));
+    if (this.batches.length > 1 && !this.batchTimer)
+      this.batchTimer = setInterval(() => {
+        if (this.holdingName || document.hidden || this.batches.length < 2) return;
+        this.batchAt = (this.batchAt + 1) % this.batches.length;
+        this.batches.forEach((b, i) => b.classList.toggle('shown', i === this.batchAt));
+      }, FlowMap.NAMES_TURN_MS);
+    else if (this.batches.length <= 1 && this.batchTimer) {
+      clearInterval(this.batchTimer);
+      this.batchTimer = null;
+    }
   }
 
   private bindGroups() {
@@ -270,6 +317,7 @@ export class FlowMap {
     const cancel = () => {
       if (timer) clearTimeout(timer);
       timer = null;
+      this.holdingName = false;
       btn?.classList.remove('holding');
       btn = null;
       holdPath.setAttribute('d', '');
@@ -281,6 +329,7 @@ export class FlowMap {
       e.preventDefault();
       cancel();
       btn = b;
+      this.holdingName = true;
       start = { x: e.clientX, y: e.clientY };
       b.setPointerCapture(e.pointerId);
       const g = this.groups.find((x) => x.v === b.dataset.v);
@@ -293,6 +342,7 @@ export class FlowMap {
       b.classList.add('holding');
       timer = setTimeout(() => {
         timer = null;
+        this.holdingName = false;
         const v = g.v;
         b.classList.remove('holding');
         btn = null;
