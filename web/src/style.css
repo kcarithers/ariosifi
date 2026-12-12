@@ -339,7 +339,7 @@ button.icon svg { width: 22px; height: 22px; fill: currentColor; }
 #seek::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); border: 0; }
 #seek::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--ink); border: 0; }
 #seek:disabled::-webkit-slider-thumb { background: #5b6b68; }
-.views { max-width: 820px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 4px 0 6px; }
+.views { max-width: 820px; margin: 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 4px 0 6px; }
 .views button { display: flex; flex-direction: column; align-items: center; gap: 2px; background: transparent; border: 0; border-radius: 12px; color: var(--dim); padding: 4px 2px; min-height: 48px; font-size: .74rem; font-weight: 600; }
 .views button svg { width: 24px; height: 24px; padding: 2px 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; border-radius: 999px; box-sizing: content-box; }
 .views button.active { color: var(--accent); }
